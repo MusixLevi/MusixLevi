@@ -31,22 +31,15 @@
   header h1{margin:0;font-size:clamp(30px,6vw,52px);line-height:.98;font-weight:900;letter-spacing:-.02em;text-transform:uppercase}
   header h1 .o{color:var(--acc)}
   header p{margin:10px 0 0;color:var(--mut);font-size:15px;line-height:1.5;max-width:640px}
-  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-  .badge{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.06em;
-    border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 11px}
-  .badge b{color:var(--acc)}
   .grid{display:grid;gap:16px}
   @media(min-width:920px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);align-items:start}
     .preview-col{position:sticky;top:14px}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
   .card+.card{margin-top:16px}
-  .card h2{margin:0 0 4px;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-  .card h2 .n{color:var(--acc);font-family:"JetBrains Mono",monospace;margin-right:8px}
-  .hint{margin:0 0 14px;color:var(--mut);font-size:13px;line-height:1.5}
   /* preview */
   .stage{position:relative;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line);display:grid;place-items:center;min-height:200px}
   .stage canvas{display:block;max-width:100%}
-  .formatline{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:var(--acc);margin:12px 0 0;text-align:center}
+  .formatline{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:var(--acc);margin:0}
   .stage.dragover{outline:2px dashed var(--acc);outline-offset:-8px}
   .dropmsg{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;width:max-content;max-width:calc(100% - 24px);text-align:center;pointer-events:none;
     background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14);
@@ -55,11 +48,6 @@
   .playbtn{flex:0 0 auto;width:56px;height:56px;border-radius:50%;border:0;background:var(--acc);color:#161006;
     font-size:20px;font-weight:900;display:grid;place-items:center}
   .playbtn:active{transform:scale(.96)}
-  .iconbtn{flex:0 0 auto;min-width:48px;height:48px;border-radius:14px;border:1px solid var(--line);
-    background:var(--panel2);color:var(--ink);font-size:17px}
-  .time{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mut);white-space:nowrap}
-  .time b{color:var(--ink)}
-  .seek{flex:1;min-width:40px}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0}
   input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#2c2c36}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;
@@ -81,7 +69,7 @@
   .mini:hover{color:var(--bad)}
   /* controls */
   .ctl{margin-top:16px}
-  .ctl:first-of-type{margin-top:6px}
+  .ctl:first-child{margin-top:0}
   .ctl-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
   .ctl label{font-weight:700;font-size:14.5px}
   .val{display:flex;align-items:center;gap:6px;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mut)}
@@ -94,27 +82,6 @@
   .seg button small{display:block;font-size:10.5px;font-weight:600;color:var(--dim);margin-top:2px;font-family:"JetBrains Mono",monospace}
   .seg button[aria-pressed=true]{background:var(--acc);color:#161006}
   .seg button[aria-pressed=true] small{color:#5a4300}
-  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-  .preset{min-height:58px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
-    font-weight:800;font-size:13.5px;padding:8px 6px;line-height:1.2}
-  .preset small{display:block;color:var(--acc);font-family:"JetBrains Mono",monospace;font-size:11px;margin-top:3px}
-  .preset.max{border-color:var(--acc);background:linear-gradient(160deg,rgba(255,176,32,.16),rgba(255,92,40,.10))}
-  .ratios{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-  .ratio{min-height:82px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);
-    font-weight:800;font-size:14px;padding:10px 4px 8px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
-  .ratio .shape{display:block;border:2px solid currentColor;border-radius:4px;margin-bottom:5px;opacity:.85}
-  .ratio small{display:block;font-size:10px;font-weight:600;color:var(--dim);font-family:"JetBrains Mono",monospace;line-height:1.3}
-  .ratio[aria-pressed=true]{background:var(--acc);color:#161006;border-color:var(--acc)}
-  .ratio[aria-pressed=true] small{color:#5a4300}
-  .switchrow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;
-    background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-  .switchrow .t{font-weight:700;font-size:14.5px}
-  .switchrow .s{color:var(--mut);font-size:12.5px;margin-top:2px;line-height:1.4}
-  .switch{flex:0 0 auto;width:58px;height:36px;border-radius:999px;border:1px solid var(--line);background:#2c2c36;position:relative;padding:0}
-  .switch::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#8b877e;transition:.18s}
-  .switch[aria-checked=true]{background:var(--acc);border-color:var(--acc)}
-  .switch[aria-checked=true]::after{left:26px;background:#161006}
-  .switch:disabled{opacity:.35}
   .swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .sw{width:44px;height:44px;border-radius:50%;border:2px solid #34343f;padding:0}
   .sw[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
@@ -148,7 +115,6 @@
   .err{display:none;margin-top:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.45);
     color:#ffc9c9;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55}
   .err.on{display:block}
-  footer{color:var(--dim);font-size:12.5px;line-height:1.6;margin-top:22px;text-align:center}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -157,17 +123,7 @@
 <div class="wrap">
   <header>
     <h1>Spinning Vinyl<br><span class="o">Video Maker</span></h1>
-    <p>Your cover becomes a spinning picture-disc record under a glassy, prism-shine finish with prominent vinyl grooves. Resize the image to fit the disc, pick a matte background, set the spin, and export in 4K · 60fps or 1080p · 60fps to save to your gallery.</p>
-    <div class="badges">
-      <span class="badge"><b>4K · 60 FPS</b></span>
-      <span class="badge"><b>1080P · 60 FPS</b></span>
-      <span class="badge"><b>1:1 · 9:16 · 16:9 · 21:9</b></span>
-      <span class="badge" id="badgeFps"><b>EXACT FPS</b> EXPORT</span>
-      <span class="badge">MATTE BACKGROUNDS</span>
-      <span class="badge">GLASS · PRISM SHINE · GROOVES</span>
-      <span class="badge" id="badgeMp4"><b>MP4</b> FAST FRAME-BY-FRAME EXPORT</span>
-      <span class="badge">NO ACCOUNT · NO UPLOAD</span>
-    </div>
+    <p>Upload your cover and audio, set the spin, and export your spinning vinyl video.</p>
   </header>
 
   <div class="grid">
@@ -179,21 +135,15 @@
           <div class="dropmsg" id="dropmsg">Drop a cover image here</div>
         </div>
         <div class="transport">
-          <button class="playbtn" id="playBtn" aria-label="Play preview">▶</button>
-          <button class="iconbtn" id="restartBtn" aria-label="Restart preview">↺</button>
-          <input class="seek" type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek preview">
-          <div class="time"><b id="tCur">0.0s</b> / <span id="tDur">10.0s</span></div>
+          <button class="playbtn" id="playBtn" aria-label="Pause preview">❚❚</button>
+          <p class="formatline" id="formatLine">Export 3840×3840 · 60fps</p>
         </div>
-        <p class="formatline" id="formatLine">1:1 Square · export 3840×3840 · 60fps</p>
-        <p class="note" id="previewNote">Preview is a smaller, smooth copy. Your export renders at the full resolution and frame rate you pick below.</p>
       </section>
     </div>
 
     <!-- CONTROLS -->
     <div>
       <section class="card">
-        <h2><span class="n">01</span>Cover &amp; audio</h2>
-        <p class="hint">Square cover art works best — it fills the whole disc. Audio is mixed into the exported video.</p>
         <div class="uploads">
           <div>
             <button class="up" id="imgBtn" type="button">
@@ -210,95 +160,13 @@
             <div class="rowline"><span class="sub" id="audName"></span><button class="mini" id="audClear" hidden>Remove audio</button></div>
           </div>
         </div>
-        <div class="ctl">
-          <div class="ctl-head"><label>Resize image to fit the record</label></div>
-          <div class="seg" id="fitSeg" role="group" aria-label="Image fit on record">
-            <button type="button" data-fit="fill" aria-pressed="true">Fill disc<small>CROPS EDGES</small></button>
-            <button type="button" data-fit="fit" aria-pressed="false">Fit whole image<small>NOTHING CROPPED</small></button>
-          </div>
-          <div class="sub">Fill covers the whole record. Fit whole image shows the entire picture inside the disc. Then fine-tune with zoom and position.</div>
-        </div>
-        <div class="ctl">
-          <div class="ctl-head"><label for="imgZoom">Image zoom</label>
-            <span class="val"><input id="imgZoomNum" type="number" min="40" max="300" step="1" value="100"> %</span></div>
-          <input type="range" id="imgZoom" min="40" max="300" step="1" value="100">
-        </div>
-        <div class="ctl">
-          <div class="ctl-head"><label for="imgX">Move left / right</label>
-            <span class="val"><input id="imgXNum" type="number" min="-60" max="60" step="1" value="0"> %</span></div>
-          <input type="range" id="imgX" min="-60" max="60" step="1" value="0">
-        </div>
-        <div class="ctl">
-          <div class="ctl-head"><label for="imgY">Move up / down</label>
-            <span class="val"><input id="imgYNum" type="number" min="-60" max="60" step="1" value="0"> %</span></div>
-          <input type="range" id="imgY" min="-60" max="60" step="1" value="0">
-          <div class="rowline"><span class="sub">Tip: zoom in, then slide the image so the face / text sits centre-disc.</span><button class="mini" id="frameReset" type="button">Reset framing</button></div>
-        </div>
         <input class="sr" type="file" id="imgInput" accept="image/*">
         <input class="sr" type="file" id="audInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg">
       </section>
 
       <section class="card">
-        <h2><span class="n">02</span>Spin &amp; duration</h2>
-        <p class="hint">Default is a slow spin: one turn every 5 seconds, 2 turns, 10 seconds total.</p>
-
         <div class="ctl">
-          <div class="ctl-head"><label for="secTurn">Seconds per turn</label>
-            <span class="val"><input id="secTurnNum" type="number" min="0.5" max="60" step="0.5" value="5"> sec</span></div>
-          <input type="range" id="secTurn" min="1" max="20" step="0.5" value="5">
-          <div class="sub">Lower = faster spin. 5s is a calm record-player feel; 1.8s is a real 33⅓ RPM vinyl.</div>
-        </div>
-
-        <div class="ctl">
-          <div class="ctl-head"><label for="turns">Number of turns</label>
-            <span class="val"><input id="turnsNum" type="number" min="0.25" max="999" step="0.25" value="2"> turns</span></div>
-          <input type="range" id="turns" min="0.5" max="20" step="0.5" value="2">
-        </div>
-
-        <div class="ctl">
-          <div class="ctl-head"><label>Direction</label></div>
-          <div class="seg" id="dirSeg" role="group" aria-label="Spin direction">
-            <button type="button" data-dir="1" aria-pressed="true">↻ Clockwise</button>
-            <button type="button" data-dir="-1" aria-pressed="false">↺ Counter-clockwise</button>
-          </div>
-        </div>
-
-        <div class="ctl">
-          <div class="ctl-head"><label for="duration">Video duration</label>
-            <span class="val"><input id="durationNum" type="number" min="1" max="1800" step="1" value="10"> sec</span></div>
-          <input type="range" id="duration" min="3" max="120" step="1" value="10">
-          <div class="sub" id="durSub">Duration = turns × seconds per turn. Changing duration adjusts the turns.</div>
-        </div>
-
-        <div class="switchrow">
-          <div><div class="t">Match audio length</div>
-            <div class="s" id="matchSub">Upload audio first — then the video runs the full song.</div></div>
-          <button class="switch" id="matchSwitch" role="switch" aria-checked="false" aria-label="Match audio length" disabled></button>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2><span class="n">03</span>Format &amp; quality</h2>
-        <p class="hint">Pick the shape for where you are posting — the preview and the export both use it, disc centred.</p>
-        <div class="ctl">
-          <div class="ctl-head"><label>Aspect ratio</label></div>
-          <div class="ratios" id="ratioGrid" role="group" aria-label="Aspect ratio">
-            <button class="ratio" type="button" data-ratio="1:1" aria-pressed="true"><span class="shape" style="width:26px;height:26px"></span>1:1 Square<small>INSTAGRAM POST</small></button>
-            <button class="ratio" type="button" data-ratio="9:16" aria-pressed="false"><span class="shape" style="width:16px;height:28px"></span>9:16 Vertical<small>SHORTS · REELS · TIKTOK</small></button>
-            <button class="ratio" type="button" data-ratio="16:9" aria-pressed="false"><span class="shape" style="width:32px;height:18px"></span>16:9 Wide<small>YOUTUBE</small></button>
-            <button class="ratio" type="button" data-ratio="4:5" aria-pressed="false"><span class="shape" style="width:22px;height:28px"></span>4:5 Portrait<small>INSTAGRAM</small></button>
-            <button class="ratio" type="button" data-ratio="3:4" aria-pressed="false"><span class="shape" style="width:21px;height:28px"></span>3:4 Portrait<small>CLASSIC</small></button>
-            <button class="ratio" type="button" data-ratio="21:9" aria-pressed="false"><span class="shape" style="width:36px;height:15px"></span>21:9 Cinematic<small>WIDE FILM</small></button>
-          </div>
-        </div>
-        <div class="presets">
-          <button class="preset max" id="presetMax" type="button">4K<small>3840 · 60 FPS</small></button>
-          <button class="preset" id="presetHigh" type="button">1080p<small>1080 · 60 FPS</small></button>
-          <button class="preset" id="presetFast" type="button">FAST<small>1080 · 30 FPS</small></button>
-        </div>
-
-        <div class="ctl">
-          <div class="ctl-head"><label>Frame rate</label></div>
+          <div class="ctl-head"><label>FPS</label></div>
           <div class="seg" id="fpsSeg" role="group" aria-label="Frames per second">
             <button type="button" data-fps="24" aria-pressed="false">24<small>FPS</small></button>
             <button type="button" data-fps="30" aria-pressed="false">30<small>FPS</small></button>
@@ -317,18 +185,21 @@
           </div>
         </div>
 
-        <div class="meta">
-          <div><div class="k">Format</div><div class="v" id="metaFmt">—</div></div>
-          <div><div class="k">Bitrate</div><div class="v" id="metaRate">—</div></div>
-          <div><div class="k">Est. size</div><div class="v" id="metaSize">—</div></div>
-        </div>
-        <p class="note" id="exactNote"><b>Exact frame rate:</b> export renders frame by frame and stamps every frame at exactly the fps you selected — pick 90fps and the file is 90fps, even if rendering takes longer than the video itself (4K · 90fps can take a while and makes a big file; keep this tab open). If this device's encoder cannot do the exact resolution + fps you picked, the export stops and tells you instead of silently saving a lower frame rate.</p>
-      </section>
-
-      <section class="card">
-        <h2><span class="n">04</span>Look</h2>
         <div class="ctl">
-          <div class="ctl-head"><label>Matte background colour</label><span class="val" id="bgName">Warm cream</span></div>
+          <div class="ctl-head"><label for="secTurn">Spin speed</label>
+            <span class="val"><input id="secTurnNum" type="number" min="0.5" max="60" step="0.5" value="5"> sec / turn</span></div>
+          <input type="range" id="secTurn" min="1" max="20" step="0.5" value="5">
+          <div class="sub">Lower = faster spin. 5s is a calm record-player feel.</div>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="duration">Duration</label>
+            <span class="val"><input id="durationNum" type="number" min="1" max="1800" step="1" value="10"> sec</span></div>
+          <input type="range" id="duration" min="3" max="120" step="1" value="10">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label>Background matte colours</label><span class="val" id="bgName">Warm cream</span></div>
           <div class="swatches" id="swatches">
             <button class="sw" type="button" data-bg="#e8e0d0" data-name="Warm cream" style="background:#e8e0d0" aria-label="Warm cream matte background" title="Warm cream" aria-pressed="true"></button>
             <button class="sw" type="button" data-bg="#f4f1ea" data-name="Off white" style="background:#f4f1ea" aria-label="Off white matte background" title="Off white" aria-pressed="false"></button>
@@ -349,18 +220,8 @@
             <label class="customcol"><input type="color" id="bgCustom" value="#e8e0d0" aria-label="Custom matte background colour">Custom</label>
           </div>
         </div>
-        <div class="ctl">
-          <div class="ctl-head"><label for="discSize">Disc size</label>
-            <span class="val"><input id="discSizeNum" type="number" min="50" max="100" step="1" value="88"> %</span></div>
-          <input type="range" id="discSize" min="55" max="99" step="1" value="88">
-          <div class="sub">How much of the frame's shorter side the record fills.</div>
-        </div>
-      </section>
 
-      <section class="card">
-        <h2><span class="n">05</span>Export &amp; download</h2>
-        <p class="hint" id="exportHint">Renders the spinning disc with your audio mixed in, right here in the browser.</p>
-        <button class="exportbtn" id="exportBtn" type="button">⬇&ensp;Export video</button>
+        <button class="exportbtn" id="exportBtn" type="button">⬇&ensp;Export</button>
         <div class="err" id="errBox" role="alert"></div>
 
         <div class="progress" id="progressBox" aria-live="polite">
@@ -387,9 +248,6 @@
       </section>
     </div>
   </div>
-
-  <footer>Your image and audio never leave this device — the video is rendered locally in your browser.<br>
-  Tip: for a full song, upload the audio and turn on “Match audio length”.</footer>
 </div>
 <audio id="audioEl" preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.min.js"></script>
@@ -711,12 +569,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 window.addEventListener("resize",sizePreview);
 
-function syncTransport(){
-  $("tCur").textContent=fmtT(state.t);
-  $("tDur").textContent=fmtT(state.duration);
-  var seek=$("seek");
-  if(document.activeElement!==seek) seek.value=String(Math.round(1000*state.t/Math.max(0.001,state.duration)));
-}
+function syncTransport(){}
 function setPlaying(on){
   state.playing=on;
   $("playBtn").textContent=on?"❚❚":"▶";
@@ -727,14 +580,6 @@ function setPlaying(on){
   }
 }
 $("playBtn").addEventListener("click",function(){setPlaying(!state.playing)});
-$("restartBtn").addEventListener("click",function(){
-  state.t=0; if(state.audioFile){try{audioEl.currentTime=0}catch(e){}} syncTransport();
-});
-$("seek").addEventListener("input",function(){
-  state.t=state.duration*(Number(this.value)/1000);
-  if(state.audioFile){try{audioEl.currentTime=Math.min(state.t,audioEl.duration||state.t)}catch(e){}}
-  syncTransport();
-});
 audioEl.addEventListener("ended",function(){ /* spin continues silently until loop */ });
 
 /* ---------- settings sync ---------- */
@@ -766,52 +611,27 @@ function canOffline(){
   return !!(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer&&Mp4Muxer.Muxer&&Mp4Muxer.ArrayBufferTarget);
 }
 function refreshMeta(){
-  var mime=pickMime();
-  $("metaFmt").textContent=canOffline()?"MP4":(mime?mime.label:"Not supported");
   var dims=dimsFor(state.res);
-  var br=bitrateFor(dims.w,dims.h,state.fps);
-  $("metaRate").textContent=Math.round(br/1000000)+" Mbps";
-  $("metaSize").textContent="≈ "+fmtBytes(br*state.duration/8 + (state.audioFile?320000*state.duration/8:0));
   Array.prototype.forEach.call(document.querySelectorAll("#resSeg button"),function(b){
     var d=dimsFor(Number(b.getAttribute("data-res")));
     var sm=b.querySelector("small"); if(sm)sm.textContent=d.w+"×"+d.h;
   });
-  $("formatLine").textContent=RATIO_NAMES[state.ratio]+" · export "+dims.w+"×"+dims.h+" · "+state.fps+"fps";
-  var exact=canOffline();
-  $("badgeFps").innerHTML=exact?"<b>EXACT FPS</b> EXPORT":"<b>60 FPS</b> WHERE SUPPORTED";
-  $("badgeMp4").innerHTML=exact?"<b>MP4</b> FAST FRAME-BY-FRAME EXPORT":"<b>MP4</b> WHERE SUPPORTED";
-  $("exactNote").innerHTML=exact
-    ? "<b>Fast, exact export:</b> the background, shadow, shine and centre hole are pre-rendered once, the preview pauses, audio encodes alongside the video, and the hardware encoder is kept fed — so each frame only rotates the disc. Every frame is still stamped at exactly the fps you selected: pick 90fps and the file is 90fps. 4K · 90fps is still a lot of pixels and makes a big file, so keep this tab open; if this device's encoder cannot do the exact resolution + fps you picked, the export stops and tells you instead of silently saving a lower frame rate."
-    : "<b>Frame-rate limit in this browser:</b> it has no frame-by-frame encoder (WebCodecs), so export records in real time and the saved frame rate may fall below your pick at high settings — that is how a 90fps pick can save as only a few fps at 4K. Lower the resolution for a higher frame rate here, or export in a browser with WebCodecs (recent Chrome, Edge or Safari) for an exact frame rate.";
-  $("exportHint").textContent="Exports "+RATIO_NAMES[state.ratio]+" "+dims.w+"×"+dims.h+(exact?" at exactly ":" at ")+state.fps+"fps, "+fmtT(state.duration)+
-    (state.audioFile?", with your audio mixed in.":", silent (no audio uploaded).")+
-    (exact?" Fast frame-by-frame render, so the frame rate in the file matches your pick.":
-      " This browser records in real time, so the frame rate in the file may drop below your pick at high settings.");
+  $("formatLine").textContent="Export "+dims.w+"×"+dims.h+" · "+state.fps+"fps · "+fmtT(state.duration);
 }
 function refreshControls(){
   $("secTurn").value=clamp(state.secPerTurn,1,20);
   $("secTurnNum").value=Math.round(state.secPerTurn*100)/100;
-  $("turns").value=clamp(state.turns,0.5,20);
-  $("turnsNum").value=Math.round(state.turns*100)/100;
   $("duration").value=clamp(state.duration,3,120);
   $("durationNum").value=Math.round(state.duration*10)/10;
-  var lock=state.matchAudio;
-  $("duration").disabled=lock; $("durationNum").disabled=lock;
-  $("durSub").textContent=lock
-    ? "Locked to your audio length ("+fmtT(state.audioDur)+"). Turn off “Match audio length” to set it manually."
-    : "Duration = turns × seconds per turn. Changing duration adjusts the turns.";
   if(state.t>state.duration)state.t=0;
   syncTransport(); refreshMeta();
 }
 function fromSpin(){
-  if(state.matchAudio && state.audioDur>0){ state.duration=state.audioDur; state.turns=state.duration/state.secPerTurn; }
-  else state.duration=state.secPerTurn*state.turns;
+  state.turns=state.duration/state.secPerTurn;
   refreshControls();
 }
 $("secTurn").addEventListener("input",function(){state.secPerTurn=Number(this.value);fromSpin()});
 $("secTurnNum").addEventListener("change",function(){state.secPerTurn=clamp(Number(this.value)||5,0.5,60);fromSpin()});
-$("turns").addEventListener("input",function(){state.turns=Number(this.value); if(state.matchAudio){state.secPerTurn=state.duration/state.turns;} fromSpin()});
-$("turnsNum").addEventListener("change",function(){state.turns=clamp(Number(this.value)||2,0.25,999); if(state.matchAudio){state.secPerTurn=state.duration/state.turns;} fromSpin()});
 $("duration").addEventListener("input",function(){state.duration=Number(this.value);state.turns=state.duration/state.secPerTurn;refreshControls()});
 $("durationNum").addEventListener("change",function(){state.duration=clamp(Number(this.value)||10,1,1800);state.turns=state.duration/state.secPerTurn;refreshControls()});
 
@@ -827,51 +647,9 @@ function segSet(id,attr,val){
   Array.prototype.forEach.call($(id).querySelectorAll("button"),function(x){
     x.setAttribute("aria-pressed",Number(x.getAttribute(attr))===val?"true":"false")});
 }
-segWire("dirSeg","data-dir",function(v){state.dir=v});
 segWire("fpsSeg","data-fps",function(v){state.fps=v;refreshMeta()});
 segWire("resSeg","data-res",function(v){state.res=v;refreshMeta()});
-$("ratioGrid").addEventListener("click",function(e){
-  var b=e.target.closest("button"); if(!b)return;
-  state.ratio=b.getAttribute("data-ratio");
-  Array.prototype.forEach.call(document.querySelectorAll("#ratioGrid button"),function(x){
-    x.setAttribute("aria-pressed",x===b?"true":"false")});
-  sizePreview(); refreshMeta();
-});
-function preset(res,fps){ state.res=res; state.fps=fps; segSet("resSeg","data-res",res); segSet("fpsSeg","data-fps",fps); refreshMeta(); }
-$("presetMax").addEventListener("click",function(){preset(3840,60)});
-$("presetHigh").addEventListener("click",function(){preset(1080,60)});
-$("presetFast").addEventListener("click",function(){preset(1080,30)});
 
-$("matchSwitch").addEventListener("click",function(){
-  if(!state.audioFile||!(state.audioDur>0))return;
-  state.matchAudio=!state.matchAudio;
-  this.setAttribute("aria-checked",state.matchAudio?"true":"false");
-  fromSpin();
-});
-
-/* image framing: fit mode, zoom, position */
-$("fitSeg").addEventListener("click",function(e){
-  var b=e.target.closest("button"); if(!b)return;
-  state.imgFit=b.getAttribute("data-fit");
-  Array.prototype.forEach.call(document.querySelectorAll("#fitSeg button"),function(x){
-    x.setAttribute("aria-pressed",x===b?"true":"false")});
-});
-function frameWire(rangeId,numId,apply){
-  $(rangeId).addEventListener("input",function(){apply(Number(this.value));$(numId).value=this.value});
-  $(numId).addEventListener("change",function(){
-    var v=clamp(Number(this.value)||0,Number($(rangeId).min),Number($(rangeId).max));
-    this.value=v; $(rangeId).value=v; apply(v);
-  });
-}
-frameWire("imgZoom","imgZoomNum",function(v){state.imgZoom=v/100});
-frameWire("imgX","imgXNum",function(v){state.imgX=v/100});
-frameWire("imgY","imgYNum",function(v){state.imgY=v/100});
-$("frameReset").addEventListener("click",function(){
-  state.imgZoom=1; state.imgX=0; state.imgY=0;
-  $("imgZoom").value=100; $("imgZoomNum").value=100;
-  $("imgX").value=0; $("imgXNum").value=0;
-  $("imgY").value=0; $("imgYNum").value=0;
-});
 
 /* look */
 $("swatches").addEventListener("click",function(e){
@@ -883,10 +661,6 @@ $("swatches").addEventListener("click",function(e){
 $("bgCustom").addEventListener("input",function(){
   state.bg=this.value; $("bgName").textContent="Custom matte";
   Array.prototype.forEach.call(document.querySelectorAll(".sw"),function(x){x.setAttribute("aria-pressed","false")});
-});
-$("discSize").addEventListener("input",function(){state.disc=Number(this.value)/100;$("discSizeNum").value=this.value});
-$("discSizeNum").addEventListener("change",function(){
-  var v=clamp(Number(this.value)||88,50,100); state.disc=v/100; $("discSize").value=clamp(v,55,99); this.value=v;
 });
 
 /* ---------- uploads ---------- */
@@ -919,13 +693,10 @@ function loadAudioFile(file){
   probe.addEventListener("loadedmetadata",function(){
     state.audioDur=probe.duration||0;
     $("audInfo").innerHTML='<span class="ok">✓ Audio loaded</span> — '+fmtT(state.audioDur)+' long. It will be mixed into the export.';
-    $("matchSwitch").disabled=false;
-    $("matchSub").textContent="Video runs the full song ("+fmtT(state.audioDur)+"). Spin speed stays, turns adjust.";
-    if(state.matchAudio)fromSpin(); else refreshMeta();
+    refreshMeta();
   });
   probe.addEventListener("error",function(){
     $("audInfo").innerHTML='<span class="ok">✓ Audio loaded</span> — length unknown in this browser; export will still try to mix it.';
-    $("matchSwitch").disabled=true;
   });
 }
 $("imgBtn").addEventListener("click",function(){$("imgInput").click()});
@@ -944,8 +715,6 @@ $("audClear").addEventListener("click",function(){
   $("audBtn").classList.remove("has");
   $("audInfo").textContent="MP3, WAV or M4A. Optional — video can be silent.";
   $("audName").textContent="";this.hidden=true;
-  state.matchAudio=false;$("matchSwitch").setAttribute("aria-checked","false");$("matchSwitch").disabled=true;
-  $("matchSub").textContent="Upload audio first — then the video runs the full song.";
   fromSpin();
 });
 var stage=$("stage");
@@ -1003,7 +772,7 @@ function exportRealtime(warnMsg){
   var actx=null, audioNodes=[];
   function fail(msg){
     state.exporting=false;
-    $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export video";
+    $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
     $("progressBox").classList.remove("on");
     showErr(msg);
     cleanupAudio();
@@ -1039,7 +808,7 @@ function exportRealtime(warnMsg){
       if(wakeLock){try{wakeLock.release()}catch(e){}}
       cleanupAudio();
       state.exporting=false;
-      $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export video";
+      $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
       $("progressBox").classList.remove("on");
       if(cancelExport){ showErr("Export cancelled — no file was made."); return; }
       var type=(rec.mimeType||mime.m||"video/webm").split(";")[0];
@@ -1532,7 +1301,7 @@ async function exportOffline(){
     if(aenc){try{aenc.close()}catch(e){}}
     if(wakeLock){try{wakeLock.release()}catch(e){}}
     state.exporting=false;
-    $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export video";
+    $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
     $("progressBox").classList.remove("on");
   }
 }
