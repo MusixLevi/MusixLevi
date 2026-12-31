@@ -115,6 +115,13 @@
   .err{display:none;margin-top:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.45);
     color:#ffc9c9;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55}
   .err.on{display:block}
+  .designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:12px}
+  .design{border:1.5px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--ink);
+    padding:8px 8px 10px;text-align:center;min-height:44px}
+  .design canvas{display:block;width:100%;aspect-ratio:1;border-radius:9px;background:#e8e0d0}
+  .design .dn{display:block;font-weight:800;font-size:12.5px;line-height:1.25;margin-top:8px}
+  .design[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
+  .design[aria-pressed=true] .dn{color:var(--acc)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -148,7 +155,7 @@
           <div>
             <button class="up" id="imgBtn" type="button">
               <span class="t">🖼&ensp;Upload cover image</span>
-              <span class="s" id="imgInfo">PNG, JPG or WebP. Becomes the spinning picture disc.</span>
+              <span class="s" id="imgInfo">PNG, JPG or WebP. Used on every disc design below.</span>
             </button>
             <div class="rowline"><span class="sub" id="imgName"></span><button class="mini" id="imgClear" hidden>Remove image</button></div>
           </div>
@@ -162,6 +169,12 @@
         </div>
         <input class="sr" type="file" id="imgInput" accept="image/*">
         <input class="sr" type="file" id="audInput" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg">
+      </section>
+
+      <section class="card">
+        <div class="ctl-head"><label>Disc design</label><span class="val" id="designName">Prism Picture Disc</span></div>
+        <div class="designs" id="designGrid" role="group" aria-label="Disc design"></div>
+        <p class="note" id="designDesc"></p>
       </section>
 
       <section class="card">
@@ -258,7 +271,7 @@ var $=function(id){return document.getElementById(id)};
 var state={
   img:null, imgName:"", imgId:0, audioFile:null, audioURL:"", audioDur:0,
   secPerTurn:5, turns:2, duration:10, dir:1, matchAudio:false,
-  fps:60, res:3840, ratio:"1:1", bg:"#e8e0d0", disc:0.88,
+  fps:60, res:3840, ratio:"1:1", bg:"#e8e0d0", disc:0.88, design:"prism",
   imgFit:"fill", imgZoom:1, imgX:0, imgY:0,
   playing:false, t:0, exporting:false
 };
@@ -282,54 +295,106 @@ function dimsFor(res){
   short-=short%2; if(short<2)short=2;
   return r[0]>=r[1]?{w:res,h:short}:{w:short,h:res};
 }
-/* Picture-disc finish, matched to the BrushCue reference export: the cover
-   fills the disc edge to edge and the light stays fixed while the cover spins
-   under it. Measured against the reference frame (same cover aligned to the
-   disc): the two sheen wedges on the NE–SW diagonal lift dark cover areas by
-   ~+64/255 at their core (crests ~+89), grooves are clearly visible fine
-   concentric creases, and a pastel iridescent tint rides the groove crests
-   inside the sheen. No specular arc, no bloom, no gloss band. The overlay is
-   baked once per disc size (cached), so a frame only costs one drawImage
-   even at 4K. */
-var overlayCache={key:0,canvas:null};
+/* ---------- disc designs ----------
+   Every design is rendered by the same layer pipeline for preview and
+   export, so the exported video always matches the preview exactly.
+   sheen.peak is the maximum alpha of the reflection wedge: the Prism
+   design is measured from Tony's reference video, where the wedges lift
+   near-black cover areas by only ~+40/255 with a muted spectral tint —
+   dim prismatic light, never a blown white shine. */
+var DESIGNS=[
+ {id:"prism",name:"Prism Picture Disc",desc:"Your cover edge to edge with the soft, dim rainbow-prism reflection from your reference — broad spectral wedges, fine grooves, no white glare.",
+  base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0.023,
+  sheen:{peak:0.17,pow:4,tint:0.72,groove:0.055,base:0.012,freq:110,hue:0}},
+ {id:"classic",name:"Classic Black Vinyl",desc:"Black grooved vinyl with your cover as the centre label, like a real record.",
+  base:"disc",stops:[[0,"#26262c"],[0.6,"#141418"],[1,"#0a0a0d"]],labelR:0.38,labelBg:"#111114",rim:"rgba(0,0,0,0.6)",holeR:0.023,
+  sheen:{peak:0.13,pow:5,tint:0.35,groove:0.09,base:0.01,freq:96,hue:0.1}},
+ {id:"matte",name:"Matte Black Picture",desc:"Your cover edge to edge with almost no reflection — flat matte finish, faint grooves only.",
+  base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0.023,
+  sheen:{peak:0.025,pow:4,tint:0.3,groove:0.03,base:0.004,freq:110,hue:0}},
+ {id:"holo",name:"Holographic Rainbow",desc:"Your cover under a strong holographic rainbow sheen that shifts colour across the grooves.",
+  base:"cover",labelR:0,rim:"rgba(30,20,50,0.55)",holeR:0.023,
+  sheen:{peak:0.30,pow:3.5,tint:1,groove:0.07,base:0.02,freq:120,hue:0.05}},
+ {id:"clear",name:"Clear Glass Disc",desc:"Transparent glass disc — your cover shows through softly, with a polished glass rim and hub.",
+  base:"clear",labelR:0,rim:"rgba(255,255,255,0.5)",holeR:0.03,hubR:0.14,
+  sheen:{peak:0.12,pow:5,tint:0.2,groove:0.035,base:0.015,freq:100,hue:0.55}},
+ {id:"gold",name:"Gold Disc",desc:"Award-style gold metal disc with your cover as the centre label.",
+  base:"disc",stops:[[0,"#f3d27a"],[0.45,"#d9a83c"],[0.8,"#b9821e"],[1,"#8a5f10"]],labelR:0.34,labelBg:"#7a5410",rim:"rgba(90,60,8,0.65)",holeR:0.023,
+  sheen:{peak:0.22,pow:5,tint:0.25,groove:0.05,base:0.02,freq:100,hue:0.13}},
+ {id:"chrome",name:"Silver Chrome",desc:"Mirror chrome metal disc with your cover as the centre label.",
+  base:"disc",stops:[[0,"#f2f4f6"],[0.45,"#c3c9d1"],[0.8,"#8d959f"],[1,"#5f666f"]],labelR:0.34,labelBg:"#4c525a",rim:"rgba(40,44,50,0.6)",holeR:0.023,
+  sheen:{peak:0.26,pow:6,tint:0.08,groove:0.04,base:0.02,freq:100,hue:0.6}},
+ {id:"cd",name:"CD Disc",desc:"Compact disc: silver surface, your cover printed on it, clear hub and rainbow diffraction.",
+  base:"disc",stops:[[0,"#e8ebee"],[0.5,"#c9ced6"],[1,"#9aa1ab"]],labelR:0.62,labelBg:"#aeb5bf",rim:"rgba(70,76,86,0.55)",holeR:0.055,hubR:0.17,
+  sheen:{peak:0.26,pow:3,tint:1,groove:0.045,base:0.015,freq:170,hue:0.2}},
+ {id:"neon",name:"Neon Glow Rim",desc:"Black vinyl, cover label, and a glowing neon rim — made for dark backgrounds.",
+  base:"disc",stops:[[0,"#1d1d24"],[0.6,"#101014"],[1,"#08080b"]],labelR:0.38,labelBg:"#0c0c10",rim:"rgba(0,0,0,0.6)",holeR:0.023,glow:"255,46,166",
+  sheen:{peak:0.07,pow:5,tint:0.5,groove:0.07,base:0.008,freq:96,hue:0.8}},
+ {id:"retro",name:"Retro Label",desc:"Vintage pressing: black vinyl with cream and orange label rings around your cover.",
+  base:"disc",stops:[[0,"#242428"],[0.6,"#131316"],[1,"#0a0a0c"]],labelR:0.30,labelBg:"#f0e3c8",rings:true,rim:"rgba(0,0,0,0.6)",holeR:0.023,
+  sheen:{peak:0.12,pow:5,tint:0.3,groove:0.09,base:0.01,freq:96,hue:0.1}},
+ {id:"white",name:"White Vinyl",desc:"Clean white pressing with your cover as the centre label.",
+  base:"disc",stops:[[0,"#ffffff"],[0.6,"#f1eee7"],[1,"#ddd8cc"]],labelR:0.38,labelBg:"#e6e1d4",rim:"rgba(120,112,96,0.5)",holeR:0.023,
+  sheen:{peak:0.05,pow:5,tint:0.3,groove:0.10,base:0.005,freq:96,hue:0.1}},
+ {id:"crimson",name:"Crimson Vinyl",desc:"Deep red coloured vinyl with your cover as the centre label.",
+  base:"disc",stops:[[0,"#8e1620"],[0.6,"#6d0f18"],[1,"#470810"]],labelR:0.38,labelBg:"#3d060c",rim:"rgba(40,4,8,0.65)",holeR:0.023,
+  sheen:{peak:0.14,pow:5,tint:0.4,groove:0.08,base:0.01,freq:96,hue:0}},
+ {id:"splatter",name:"Splatter Vinyl",desc:"Black vinyl splattered with colour, your cover as the centre label. Every export splatters the same way.",
+  base:"disc",stops:[[0,"#202026"],[0.6,"#121216"],[1,"#0a0a0d"]],labelR:0.36,labelBg:"#0e0e12",splatter:true,rim:"rgba(0,0,0,0.6)",holeR:0.023,
+  sheen:{peak:0.12,pow:5,tint:0.35,groove:0.08,base:0.01,freq:96,hue:0.1}},
+ {id:"galaxy",name:"Galaxy Nebula",desc:"Your cover washed in purple nebula with stars and a prism sheen over the top.",
+  base:"cover",labelR:0,tint:"rgba(72,32,150,0.20)",stars:true,rim:"rgba(24,14,48,0.6)",holeR:0.023,
+  sheen:{peak:0.18,pow:4,tint:0.85,groove:0.05,base:0.012,freq:110,hue:0.7}},
+ {id:"square",name:"Square Cover Card",desc:"No disc — your square cover art itself spinning, with a soft prism light across it.",
+  base:"square",labelR:0,rim:"rgba(20,16,14,0.35)",holeR:0,
+  sheen:{peak:0.10,pow:4,tint:0.5,groove:0,base:0.008,freq:110,hue:0}}
+];
+function designById(id){
+  for(var i=0;i<DESIGNS.length;i++)if(DESIGNS[i].id===id)return DESIGNS[i];
+  return DESIGNS[0];
+}
+var overlayCache={key:"",canvas:null};
 function smoothstep(a,b,x){ var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
-function discOverlay(R){
+/* Spectral palette the prism wedges are tinted with, by radius: red at the
+   hub through orange, green and blue to purple at the rim. */
+var SPECTRAL=[[255,92,92],[255,172,82],[242,232,128],[112,232,164],[92,192,255],[172,122,255],[255,112,196]];
+function spectralAt(phase,out){
+  var n=SPECTRAL.length, p=((phase%1)+1)%1*n, i=Math.floor(p)%n, f=p-Math.floor(p);
+  var a=SPECTRAL[i], b=SPECTRAL[(i+1)%n];
+  out[0]=a[0]+(b[0]-a[0])*f; out[1]=a[1]+(b[1]-a[1])*f; out[2]=a[2]+(b[2]-a[2])*f;
+}
+function discOverlay(R,cfg){
   var D=Math.round(R*2);
   var q=D>1600?Math.round(D/128)*128:Math.round(D/64)*64;
   q=clamp(q,256,2048);
-  if(overlayCache.key===q&&overlayCache.canvas)return overlayCache.canvas;
+  var key=cfg.id+"|"+q;
+  if(overlayCache.key===key&&overlayCache.canvas)return overlayCache.canvas;
+  var sh=cfg.sheen;
   var c=document.createElement("canvas"); c.width=q; c.height=q;
   var octx=c.getContext("2d");
   var img=octx.createImageData(q,q), data=img.data;
   var half=q/2;
-  // radial lookup tables: groove wave, groove strength, sheen strength, track bands
   var LUT=8192, groove=new Float32Array(LUT), gEnv=new Float32Array(LUT),
       sEnv=new Float32Array(LUT), band=new Float32Array(LUT);
   var bands=[0.36,0.54,0.71,0.86], i, rf;
+  var freq=sh.freq||100;
   for(i=0;i<LUT;i++){
     rf=i/(LUT-1);
-    // two groove scales beat against each other, like real track spacing
-    var ph=rf*Math.PI*2*86, ph2=rf*Math.PI*2*51;
+    var ph=rf*Math.PI*2*freq, ph2=rf*Math.PI*2*freq*0.59;
     groove[i]=(Math.sin(ph)+0.42*Math.sin(ph2+0.9))/1.42;
     var env=smoothstep(0.09,0.34,rf)*(1-0.35*smoothstep(0.96,1,rf));
     var bd=0;
-    for(var b=0;b<bands.length;b++){
-      var dd=(rf-bands[b])/0.009, gg=Math.exp(-dd*dd);
-      bd+=gg; env*=1-0.5*gg;
+    if(sh.groove>0){
+      for(var b=0;b<bands.length;b++){
+        var dd=(rf-bands[b])/0.009, gg=Math.exp(-dd*dd);
+        bd+=gg; env*=1-0.5*gg;
+      }
     }
-    gEnv[i]=env; band[i]=Math.min(1,bd)*0.11*smoothstep(0.09,0.3,rf);
-    sEnv[i]=smoothstep(0.14,0.45,rf)*(1-0.15*smoothstep(0.90,1,rf));
+    gEnv[i]=env; band[i]=Math.min(1,bd)*0.07*smoothstep(0.09,0.3,rf);
+    sEnv[i]=smoothstep(0.12,0.48,rf)*(1-0.18*smoothstep(0.90,1,rf));
   }
-  // pastel iridescent palette (pink / green / blue), mixed well toward white
-  var pal=new Uint8Array(256*3);
-  for(i=0;i<256;i++){
-    var pp=i/255;
-    pal[i*3]  =Math.round(255*(0.60+0.40*Math.cos(Math.PI*2*pp)));
-    pal[i*3+1]=Math.round(255*(0.60+0.40*Math.cos(Math.PI*2*(pp+0.33))));
-    pal[i*3+2]=Math.round(255*(0.60+0.40*Math.cos(Math.PI*2*(pp+0.67))));
-  }
-  // sheen wedges sit on the NE–SW diagonal (-40° / 140°), as in the reference
-  var ca=0.766, sa=-0.643;
+  // Wedge axis on the NE-SW diagonal (-42 degrees), as in the reference.
+  var ca=0.743, sa=-0.669, spec=[0,0,0];
   for(var y=0;y<q;y++){
     var dy=(y+0.5-half)/half;
     for(var x=0;x<q;x++){
@@ -339,174 +404,251 @@ function discOverlay(R){
       var li=Math.min(LUT-1,(rf*LUT)|0);
       var g=groove[li], env2=gEnv[li];
       var cosD=rf>0.001?Math.abs((dx*ca+dy*sa)/rf):0;
-      var w2=cosD*cosD, w6=w2*w2*w2;
-      // narrow bright reflection (cos^16, both sides): tighter angular width
-      // than the old cos^6 wedge, but wedge still peaks at 1 on the diagonal,
-      // so the core brightness stays at the reference-matched level
-      var wedge=w6*w6*w2*w2;
-      var sheen=wedge*sEnv[li];
-      // faint all-over lift plus the bright wedge core, at reference level
-      var light=(0.06+sheen*0.27)*sEnv[li];
-      var tint=sheen*0.24*(0.35+0.65*Math.max(g,0)); // prism iridescence riding groove crests
-      // groove creases keep the broader cos^6 falloff, so their prominence
-      // is unchanged — only the bright reflection itself got narrower
-      var gLight=Math.max(g,0)*0.27*env2*(0.42+0.58*w6);
-      var gDark=Math.max(-g,0)*0.17*env2*(0.38+0.62*w6)+band[li];
-      var edge=smoothstep(0.972,0.998,rf)*0.15;     // slight darkening at the rim
-      var totLight=light+tint+gLight;
-      var net=totLight-gDark-edge;
+      var wedge=Math.pow(cosD,sh.pow);
+      var crest=0.78+0.22*Math.max(g,0); // iridescence rides the groove crests
+      var sheenA=sh.peak*wedge*sEnv[li]*crest;
+      var baseA=sh.base*sEnv[li];
+      var w2=cosD*cosD;
+      var gLight=Math.max(g,0)*sh.groove*env2*(0.35+0.65*w2);
+      var gDark=Math.max(-g,0)*sh.groove*0.85*env2*(0.35+0.65*w2)+band[li];
+      var edge=smoothstep(0.972,0.998,rf)*0.13;
+      var lightA=sheenA+baseA+gLight;
+      var net=lightA-gDark-edge;
       var o=(y*q+x)*4, alpha;
       if(net>=0){
-        if(totLight<=0)continue;
-        var pi=(((rf*2.6+0.12)%1)*255)|0;
-        var white=light+gLight;
-        data[o]  =(255*white+pal[pi*3]*tint)/totLight;
-        data[o+1]=(255*white+pal[pi*3+1]*tint)/totLight;
-        data[o+2]=(255*white+pal[pi*3+2]*tint)/totLight;
-        alpha=Math.min(net,0.52);
+        if(lightA<=0.001)continue;
+        spectralAt(rf*1.35+(sh.hue||0),spec);
+        // tint 0 = dim grey-white light, tint 1 = full spectral colour.
+        // Prism sits at 0.72: clearly rainbow, still muted, never white.
+        var tr=205+(spec[0]-205)*sh.tint, tg=205+(spec[1]-205)*sh.tint, tb=205+(spec[2]-205)*sh.tint;
+        var whiteA=baseA+gLight;
+        data[o]  =(tr*sheenA+238*whiteA)/lightA;
+        data[o+1]=(tg*sheenA+238*whiteA)/lightA;
+        data[o+2]=(tb*sheenA+238*whiteA)/lightA;
+        alpha=Math.min(net,0.5);
       }else{
-        data[o]=22; data[o+1]=19; data[o+2]=17;
-        alpha=Math.min(-net,0.46);
+        data[o]=20; data[o+1]=17; data[o+2]=16;
+        alpha=Math.min(-net,0.44);
       }
-      alpha*=1-smoothstep(0.996,1,rf);              // antialiased edge
+      alpha*=1-smoothstep(0.996,1,rf);
       data[o+3]=Math.round(alpha*255);
     }
   }
   octx.putImageData(img,0,0);
-  overlayCache={key:q,canvas:c};
+  overlayCache={key:key,canvas:c};
   return c;
 }
-function aoLayer(ctx,cx,cy,r,squash,alpha){
-  // One soft elliptical shadow layer: dark warm core fading to nothing.
+function aoLayer(ctx,cx,cy,r,squash,alpha,rgb){
   ctx.save(); ctx.translate(cx,cy); ctx.scale(1,squash);
+  var col=rgb||"43,34,24";
   var g=ctx.createRadialGradient(0,0,r*0.78,0,0,r);
-  g.addColorStop(0,"rgba(43,34,24,"+alpha+")");
-  g.addColorStop(0.55,"rgba(43,34,24,"+(alpha*0.62)+")");
-  g.addColorStop(0.82,"rgba(43,34,24,"+(alpha*0.28)+")");
-  g.addColorStop(1,"rgba(43,34,24,0)");
+  g.addColorStop(0,"rgba("+col+","+alpha+")");
+  g.addColorStop(0.55,"rgba("+col+","+(alpha*0.62)+")");
+  g.addColorStop(0.82,"rgba("+col+","+(alpha*0.28)+")");
+  g.addColorStop(1,"rgba("+col+",0)");
   ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
   ctx.restore();
 }
 /* ---------- pre-rendered layers (fast export) ----------
    Everything except the rotation is static, so it is baked once per
-   size/look into three cached layers:
-     bg   – background colour + ambient-occlusion shadow (opaque, full frame)
-     disc – the cover clipped to a circle at the exact disc diameter
-     top  – fixed grooves/sheen overlay + rim + centre hole (disc-sized)
-   A frame then costs just three drawImages — bg copy, one rotated disc,
-   top copy — with no gradients, clips, strokes or rescaling per frame,
-   even at 4K. Layers are OffscreenCanvas where available. */
+   size/design/look into three cached layers: background + shadow, the
+   rotating disc, and the fixed sheen/rim/hole on top. A frame costs
+   three drawImages even at 4K, in preview and export alike. */
 function makeCanvas(w,h){
   if(window.OffscreenCanvas){ try{ return new OffscreenCanvas(w,h); }catch(e){} }
   var c=document.createElement("canvas"); c.width=w; c.height=h; return c;
 }
+function seededRand(seed){
+  var s=seed>>>0;
+  return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+}
+function roundRectPath(ctx,x,y,w,h,rad){
+  ctx.beginPath();
+  if(ctx.roundRect){ ctx.roundRect(x,y,w,h,rad); return; }
+  ctx.moveTo(x+rad,y); ctx.arcTo(x+w,y,x+w,y+h,rad); ctx.arcTo(x+w,y+h,x,y+h,rad);
+  ctx.arcTo(x,y+h,x,y,rad); ctx.arcTo(x,y,x+w,y,rad); ctx.closePath();
+}
+function drawDefaultArt(ctx,r){
+  var g=ctx.createRadialGradient(0,0,r*0.1,0,0,r);
+  g.addColorStop(0,"#232329"); g.addColorStop(0.6,"#141418"); g.addColorStop(1,"#0b0b0e");
+  ctx.fillStyle=g; ctx.fillRect(-r,-r,r*2,r*2);
+  drawDefaultLabel(ctx,r*0.38);
+  ctx.beginPath(); ctx.arc(0,-r*0.86,r*0.022,0,Math.PI*2); ctx.fillStyle="#ffb020"; ctx.fill();
+}
+function drawDefaultLabel(ctx,lr){
+  var lg=ctx.createLinearGradient(-lr,-lr,lr,lr);
+  lg.addColorStop(0,"#ffb020"); lg.addColorStop(1,"#ff5c28");
+  ctx.beginPath(); ctx.arc(0,0,lr,0,Math.PI*2); ctx.fillStyle=lg; ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,0.35)"; ctx.lineWidth=Math.max(1,lr*0.012); ctx.stroke();
+  ctx.fillStyle="#1a0e02"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font="900 "+(lr*0.30)+"px Archivo,system-ui,sans-serif";
+  ctx.fillText("SPINNING",0,-lr*0.34);
+  ctx.fillText("VINYL",0,lr*0.01);
+  ctx.font="700 "+(lr*0.145)+"px 'JetBrains Mono',monospace";
+  ctx.fillText("YOUR COVER HERE",0,lr*0.42);
+}
+/* Cover image centred at 0,0 covering a square of the given side. */
+function drawCover(ctx,size,allowFit){
+  var iw=state.img.naturalWidth||state.img.width, ih=state.img.naturalHeight||state.img.height;
+  if(allowFit&&state.imgFit==="fit"){
+    var bs=Math.max(size/iw,size/ih), bw=iw*bs, bh=ih*bs;
+    try{ ctx.filter="blur("+Math.max(2,size*0.018)+"px)"; }catch(e){}
+    ctx.drawImage(state.img,-bw/2,-bh/2,bw,bh);
+    try{ ctx.filter="none"; }catch(e){}
+    ctx.fillStyle="rgba(8,8,10,0.52)"; ctx.fillRect(-size/2,-size/2,size,size);
+  }
+  var base=(allowFit&&state.imgFit==="fit")?Math.min(size/iw,size/ih):Math.max(size/iw,size/ih);
+  var sc=base*state.imgZoom, w=iw*sc, h=ih*sc;
+  ctx.drawImage(state.img,-w/2+state.imgX*size,-h/2+state.imgY*size,w,h);
+}
 var layerCache={key:"",bg:null,disc:null,top:null,D:0,ox:0,oy:0,ccx:0,ccy:0};
 function discLayers(W,H){
+  var cfg=designById(state.design);
   var M=Math.min(W,H), R=M*state.disc/2, D=Math.max(2,Math.round(R*2)), r=D/2;
-  var key=W+"x"+H+"|"+state.bg+"|"+D+"|"+state.imgFit+"|"+state.imgZoom.toFixed(3)+"|"+state.imgX.toFixed(3)+"|"+state.imgY.toFixed(3)+"|"+(state.img?state.imgId+"_"+state.img.naturalWidth+"x"+state.img.naturalHeight:"default");
+  var key=W+"x"+H+"|"+state.bg+"|"+D+"|"+cfg.id+"|"+state.imgFit+"|"+state.imgZoom.toFixed(3)+"|"+state.imgX.toFixed(3)+"|"+state.imgY.toFixed(3)+"|"+(state.img?state.imgId+"_"+state.img.naturalWidth+"x"+state.img.naturalHeight:"default");
   if(layerCache.key===key&&layerCache.bg)return layerCache;
   var ox=Math.round(W/2-r), oy=Math.round(H/2-r), ccx=ox+r, ccy=oy+r;
-  // background + soft ambient occlusion beneath the disc: three layered,
-  // blurred-feeling elliptical shadows (radial gradients, no blur filter).
-  // A wide faint ambient pool, a closer mid shadow, and a tighter, darker
-  // contact crescent hugging the underside of the rim — the disc covers
-  // the centres, so only the soft falloff below it shows.
+  var square=cfg.base==="square";
+  // background + soft ambient occlusion beneath the disc
   var bg=makeCanvas(W,H), bctx=bg.getContext("2d",{alpha:false});
   bctx.fillStyle=state.bg; bctx.fillRect(0,0,W,H);
-  aoLayer(bctx,ccx,ccy+r*0.055,r*1.16,0.94,0.16);   // wide ambient pool
-  aoLayer(bctx,ccx,ccy+r*0.04, r*1.07,0.96,0.20);   // mid shadow
-  aoLayer(bctx,ccx,ccy+r*0.028,r*1.025,0.98,0.30);  // contact occlusion at the rim
-  // rotating picture disc, edge to edge with no vinyl border, baked at the
-  // exact export diameter (high-quality resample once, not every frame)
+  if(cfg.glow)aoLayer(bctx,ccx,ccy,r*1.22,0.97,0.30,cfg.glow);
+  if(square){
+    bctx.save();
+    bctx.shadowColor="rgba(30,22,16,0.38)"; bctx.shadowBlur=r*0.09; bctx.shadowOffsetY=r*0.035;
+    bctx.fillStyle=state.bg;
+    roundRectPath(bctx,ox,oy,D,D,r*0.045); bctx.fill();
+    bctx.restore();
+  }else{
+    aoLayer(bctx,ccx,ccy+r*0.055,r*1.16,0.94,0.16);
+    aoLayer(bctx,ccx,ccy+r*0.04, r*1.07,0.96,0.20);
+    aoLayer(bctx,ccx,ccy+r*0.028,r*1.025,0.98,0.30);
+  }
+  // rotating layer
   var disc=makeCanvas(D,D), dctx=disc.getContext("2d");
   dctx.imageSmoothingEnabled=true; dctx.imageSmoothingQuality="high";
   dctx.translate(r,r);
-  dctx.beginPath(); dctx.arc(0,0,r,0,Math.PI*2); dctx.clip();
+  if(square)roundRectPath(dctx,-r,-r,D,D,r*0.045);
+  else{ dctx.beginPath(); dctx.arc(0,0,r,0,Math.PI*2); }
+  dctx.clip();
   dctx.fillStyle="#101013"; dctx.fillRect(-r,-r,D,D);
-  if(state.img){
-    var iw=state.img.naturalWidth||state.img.width, ih=state.img.naturalHeight||state.img.height;
-    if(state.imgFit==="fit"){
-      // dimmed, softened fill behind so the whole image can sit inside the disc
-      var bs=Math.max(D/iw,D/ih), bw=iw*bs, bh=ih*bs;
-      try{ dctx.filter="blur("+Math.max(2,D*0.018)+"px)"; }catch(e){}
-      dctx.drawImage(state.img,-bw/2,-bh/2,bw,bh);
-      try{ dctx.filter="none"; }catch(e){}
-      dctx.fillStyle="rgba(8,8,10,0.52)"; dctx.fillRect(-r,-r,D,D);
-    }
-    var base=(state.imgFit==="fit")?Math.min(D/iw,D/ih):Math.max(D/iw,D/ih);
-    var sc=base*state.imgZoom, w=iw*sc, h=ih*sc;
-    dctx.drawImage(state.img,-w/2+state.imgX*D,-h/2+state.imgY*D,w,h);
-  }else{
-    // default vinyl: black grooves + amber label
-    var g=dctx.createRadialGradient(0,0,r*0.1,0,0,r);
-    g.addColorStop(0,"#232329"); g.addColorStop(0.6,"#141418"); g.addColorStop(1,"#0b0b0e");
+  if(cfg.base==="cover"||square){
+    if(state.img)drawCover(dctx,D,true);
+    else drawDefaultArt(dctx,r);
+    if(cfg.base==="cover"&&cfg.tint){ dctx.fillStyle=cfg.tint; dctx.fillRect(-r,-r,D,D); }
+  }else if(cfg.base==="clear"){
+    dctx.clearRect(-r,-r,D,D);
+    dctx.fillStyle="rgba(235,242,246,0.13)"; dctx.fillRect(-r,-r,D,D);
+    if(state.img){ dctx.save(); dctx.globalAlpha=0.52; drawCover(dctx,D,true); dctx.restore(); }
+    else{ dctx.save(); dctx.globalAlpha=0.45; drawDefaultArt(dctx,r); dctx.restore(); }
+    dctx.fillStyle="rgba(255,255,255,0.07)"; dctx.fillRect(-r,-r,D,D);
+    [0.97,0.90,0.62,0.30].forEach(function(fr){
+      dctx.beginPath(); dctx.arc(0,0,r*fr,0,Math.PI*2);
+      dctx.strokeStyle="rgba(255,255,255,0.22)"; dctx.lineWidth=Math.max(1,r*0.006); dctx.stroke();
+    });
+  }else{ // pressed disc: metal / vinyl / coloured base + cover label
+    var g=dctx.createRadialGradient(0,0,r*0.08,0,0,r);
+    cfg.stops.forEach(function(s){ g.addColorStop(s[0],s[1]); });
     dctx.fillStyle=g; dctx.fillRect(-r,-r,D,D);
-    var lg=dctx.createLinearGradient(-r*0.4,-r*0.4,r*0.4,r*0.4);
-    lg.addColorStop(0,"#ffb020"); lg.addColorStop(1,"#ff5c28");
-    dctx.beginPath(); dctx.arc(0,0,r*0.38,0,Math.PI*2); dctx.fillStyle=lg; dctx.fill();
-    dctx.beginPath(); dctx.arc(0,0,r*0.38,0,Math.PI*2);
-    dctx.strokeStyle="rgba(0,0,0,0.35)"; dctx.lineWidth=Math.max(1,M*0.002); dctx.stroke();
-    dctx.fillStyle="#1a0e02"; dctx.textAlign="center"; dctx.textBaseline="middle";
-    dctx.font="900 "+(r*0.115)+"px Archivo,system-ui,sans-serif";
-    dctx.fillText("SPINNING",0,-r*0.13);
-    dctx.fillText("VINYL",0,r*0.005);
-    dctx.font="700 "+(r*0.055)+"px 'JetBrains Mono',monospace";
-    dctx.fillText("YOUR COVER HERE",0,r*0.16);
-    // marker dot near rim so rotation is visible
-    dctx.beginPath(); dctx.arc(0,-r*0.86,r*0.022,0,Math.PI*2); dctx.fillStyle="#ffb020"; dctx.fill();
+    // fine pressed groove rings (rotate with the disc, very subtle)
+    var rings=110;
+    for(var i=1;i<rings;i++){
+      var rr=r*(0.16+0.83*i/rings);
+      dctx.beginPath(); dctx.arc(0,0,rr,0,Math.PI*2);
+      dctx.strokeStyle=i%2?"rgba(255,255,255,0.035)":"rgba(0,0,0,0.05)";
+      dctx.lineWidth=Math.max(1,D/900); dctx.stroke();
+    }
+    if(cfg.splatter){
+      var rnd=seededRand(987654321), cols=["#ff2ea6","#22d3ee","#facc15","#ffffff","#fb923c","#a78bfa"];
+      for(var s2=0;s2<420;s2++){
+        var ang=rnd()*Math.PI*2, rad=r*(0.40+0.58*Math.pow(rnd(),0.7));
+        var sx=Math.cos(ang)*rad, sy=Math.sin(ang)*rad;
+        var sr=(0.004+rnd()*0.016)*r*(rnd()<0.08?2.4:1);
+        dctx.beginPath(); dctx.arc(sx,sy,sr,0,Math.PI*2);
+        dctx.fillStyle=cols[(rnd()*cols.length)|0]; dctx.globalAlpha=0.55+rnd()*0.45; dctx.fill();
+      }
+      dctx.globalAlpha=1;
+    }
+    // label
+    var lr=r*cfg.labelR;
+    if(cfg.rings){ // retro cream / orange rings around the cover
+      dctx.beginPath(); dctx.arc(0,0,r*0.43,0,Math.PI*2); dctx.fillStyle="#f0e3c8"; dctx.fill();
+      dctx.beginPath(); dctx.arc(0,0,r*0.395,0,Math.PI*2); dctx.fillStyle="#e07b2a"; dctx.fill();
+      dctx.beginPath(); dctx.arc(0,0,r*0.345,0,Math.PI*2); dctx.fillStyle="#f0e3c8"; dctx.fill();
+    }
+    dctx.save();
+    dctx.beginPath(); dctx.arc(0,0,lr,0,Math.PI*2); dctx.clip();
+    dctx.fillStyle=cfg.labelBg||"#111114"; dctx.fillRect(-lr,-lr,lr*2,lr*2);
+    if(state.img)drawCover(dctx,lr*2,false);
+    else drawDefaultLabel(dctx,lr);
+    dctx.restore();
+    dctx.beginPath(); dctx.arc(0,0,lr,0,Math.PI*2);
+    dctx.strokeStyle="rgba(0,0,0,0.4)"; dctx.lineWidth=Math.max(1,r*0.006); dctx.stroke();
+    dctx.beginPath(); dctx.arc(0,0,lr*1.015,0,Math.PI*2);
+    dctx.strokeStyle="rgba(255,255,255,0.14)"; dctx.lineWidth=Math.max(1,r*0.004); dctx.stroke();
   }
-  // fixed grooves + sheen, thin dark rim, small light centre hole
+  if(cfg.stars){
+    var rnd2=seededRand(123456789);
+    for(var n=0;n<260;n++){
+      var ang2=rnd2()*Math.PI*2, rad2=r*Math.sqrt(rnd2());
+      dctx.beginPath(); dctx.arc(Math.cos(ang2)*rad2,Math.sin(ang2)*rad2,Math.max(0.6,r*(0.0012+rnd2()*0.0032)),0,Math.PI*2);
+      dctx.fillStyle="rgba(255,255,255,"+(0.35+rnd2()*0.65)+")"; dctx.fill();
+    }
+    [[-0.4,-0.3,"138,92,255"],[0.45,0.35,"45,212,191"],[0.3,-0.55,"255,92,196"]].forEach(function(nb){
+      var ng=dctx.createRadialGradient(r*nb[0],r*nb[1],0,r*nb[0],r*nb[1],r*0.75);
+      ng.addColorStop(0,"rgba("+nb[2]+",0.13)"); ng.addColorStop(1,"rgba("+nb[2]+",0)");
+      dctx.fillStyle=ng; dctx.fillRect(-r,-r,D,D);
+    });
+  }
+  // fixed top layer: prism sheen + rim + hub/hole. No glass dome, no white
+  // streaks — the reflection is only the dim spectral wedge overlay.
   var top=makeCanvas(D,D), tctx=top.getContext("2d");
   tctx.imageSmoothingEnabled=true; tctx.imageSmoothingQuality="high";
-  tctx.drawImage(discOverlay(r),0,0,D,D);
-  tctx.translate(r,r);
-  // Glassy transparent enclosure over the cover art: a soft dome highlight,
-  // two diagonal glass streaks with a faint prism edge, and a fresnel rim.
-  // Baked into this fixed top layer, so the glass stays still while the
-  // cover spins beneath it — in preview and export alike.
-  tctx.save();
-  tctx.beginPath(); tctx.arc(0,0,r,0,Math.PI*2); tctx.clip();
-  var dome=tctx.createRadialGradient(-r*0.48,-r*0.58,r*0.05,-r*0.30,-r*0.40,r*1.55);
-  dome.addColorStop(0,"rgba(255,255,255,0.20)");
-  dome.addColorStop(0.35,"rgba(255,255,255,0.08)");
-  dome.addColorStop(0.7,"rgba(255,255,255,0)");
-  tctx.fillStyle=dome; tctx.fillRect(-r,-r,D,D);
-  var shade=tctx.createRadialGradient(r*0.55,r*0.62,r*0.1,r*0.4,r*0.5,r*1.5);
-  shade.addColorStop(0,"rgba(10,8,6,0.13)");
-  shade.addColorStop(0.6,"rgba(10,8,6,0)");
-  tctx.fillStyle=shade; tctx.fillRect(-r,-r,D,D);
-  tctx.rotate(-0.62);
-  function glassStreak(x,w,a){
-    var gg=tctx.createLinearGradient(x,0,x+w,0);
-    gg.addColorStop(0,"rgba(255,255,255,0)");
-    gg.addColorStop(0.5,"rgba(255,255,255,"+a+")");
-    gg.addColorStop(1,"rgba(255,255,255,0)");
-    tctx.fillStyle=gg; tctx.fillRect(x,-r*1.5,w,r*3);
+  if(square){
+    tctx.save();
+    roundRectPath(tctx,0,0,D,D,r*0.045); tctx.clip();
+    var ov=D*1.45;
+    tctx.drawImage(discOverlay(r,cfg),(D-ov)/2,(D-ov)/2,ov,ov);
+    tctx.restore();
+    tctx.translate(r,r);
+    roundRectPath(tctx,-r+1,-r+1,D-2,D-2,r*0.045);
+    tctx.strokeStyle=cfg.rim; tctx.lineWidth=Math.max(1,M*0.0022); tctx.stroke();
+  }else{
+    tctx.drawImage(discOverlay(r,cfg),0,0,D,D);
+    tctx.translate(r,r);
+    if(cfg.id==="neon"){
+      tctx.save();
+      tctx.shadowColor="rgba(255,46,166,0.9)"; tctx.shadowBlur=r*0.045;
+      tctx.beginPath(); tctx.arc(0,0,r*0.992,Math.PI*0.05,Math.PI*0.95);
+      tctx.strokeStyle="#ff2ea6"; tctx.lineWidth=Math.max(2,r*0.014); tctx.stroke();
+      tctx.shadowColor="rgba(34,211,238,0.9)";
+      tctx.beginPath(); tctx.arc(0,0,r*0.992,Math.PI*1.05,Math.PI*1.95);
+      tctx.strokeStyle="#22d3ee"; tctx.stroke();
+      tctx.restore();
+    }
+    if(cfg.id==="clear"){
+      tctx.beginPath(); tctx.arc(0,0,r*0.985,Math.PI*1.08,Math.PI*1.62);
+      tctx.strokeStyle="rgba(255,255,255,0.35)"; tctx.lineWidth=Math.max(1,r*0.01); tctx.stroke();
+    }
+    // thin rim, as in the reference
+    tctx.beginPath(); tctx.arc(0,0,r-Math.max(0.5,M*0.0009),0,Math.PI*2);
+    tctx.strokeStyle=cfg.rim; tctx.lineWidth=Math.max(1,M*0.0018); tctx.stroke();
+    if(cfg.hubR){
+      tctx.beginPath(); tctx.arc(0,0,r*cfg.hubR,0,Math.PI*2);
+      tctx.fillStyle="rgba(255,255,255,0.30)"; tctx.fill();
+      tctx.strokeStyle="rgba(90,96,106,0.45)"; tctx.lineWidth=Math.max(1,r*0.006); tctx.stroke();
+      tctx.beginPath(); tctx.arc(0,0,r*cfg.hubR*0.72,0,Math.PI*2);
+      tctx.strokeStyle="rgba(90,96,106,0.30)"; tctx.stroke();
+    }
+    if(cfg.holeR){
+      tctx.beginPath(); tctx.arc(0,0,r*cfg.holeR*1.45,0,Math.PI*2);
+      tctx.strokeStyle="rgba(0,0,0,0.10)"; tctx.lineWidth=Math.max(1,r*0.014); tctx.stroke();
+      // the hole shows the matte background through it, like the reference
+      tctx.beginPath(); tctx.arc(0,0,r*cfg.holeR,0,Math.PI*2);
+      tctx.fillStyle=state.bg; tctx.fill();
+      tctx.strokeStyle="rgba(60,52,44,0.4)"; tctx.lineWidth=Math.max(1,M*0.0014); tctx.stroke();
+    }
   }
-  glassStreak(-r*0.92,r*0.52,0.13);
-  glassStreak(-r*0.30,r*0.16,0.10);
-  glassStreak(r*0.42,r*0.30,0.055);
-  // faint prism fringe along the main glass streak edge
-  var prism=tctx.createLinearGradient(-r*0.42,0,-r*0.30,0);
-  prism.addColorStop(0,"rgba(255,120,180,0)");
-  prism.addColorStop(0.35,"rgba(255,160,120,0.16)");
-  prism.addColorStop(0.55,"rgba(140,255,190,0.16)");
-  prism.addColorStop(0.75,"rgba(120,180,255,0.16)");
-  prism.addColorStop(1,"rgba(190,140,255,0)");
-  tctx.fillStyle=prism; tctx.fillRect(-r*0.42,-r*1.5,r*0.12,r*3);
-  tctx.restore();
-  // fresnel rim light + bevelled glass edge
-  tctx.beginPath(); tctx.arc(0,0,r*0.988,0,Math.PI*2);
-  tctx.strokeStyle="rgba(255,255,255,0.30)"; tctx.lineWidth=Math.max(1,r*0.012); tctx.stroke();
-  tctx.beginPath(); tctx.arc(0,0,r*0.968,0,Math.PI*2);
-  tctx.strokeStyle="rgba(255,255,255,0.10)"; tctx.lineWidth=Math.max(1,r*0.02); tctx.stroke();
-  tctx.beginPath(); tctx.arc(0,0,r-Math.max(0.5,M*0.0009),0,Math.PI*2);
-  tctx.strokeStyle="rgba(30,25,20,0.38)"; tctx.lineWidth=Math.max(1,M*0.0018); tctx.stroke();
-  tctx.beginPath(); tctx.arc(0,0,r*0.034,0,Math.PI*2);
-  tctx.strokeStyle="rgba(0,0,0,0.10)"; tctx.lineWidth=Math.max(1,r*0.016); tctx.stroke();
-  tctx.beginPath(); tctx.arc(0,0,r*0.023,0,Math.PI*2);
-  tctx.fillStyle="#f6f2ea"; tctx.fill();
-  tctx.strokeStyle="rgba(60,52,44,0.35)"; tctx.lineWidth=Math.max(1,M*0.0014); tctx.stroke();
   layerCache={key:key,bg:bg,disc:disc,top:top,D:D,ox:ox,oy:oy,ccx:ccx,ccy:ccy};
   return layerCache;
 }
@@ -657,9 +799,12 @@ $("swatches").addEventListener("click",function(e){
   state.bg=b.getAttribute("data-bg"); $("bgCustom").value=state.bg;
   $("bgName").textContent=b.getAttribute("data-name")||"Matte";
   Array.prototype.forEach.call(document.querySelectorAll(".sw"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+  renderDesignThumbs();
 });
+var bgThumbTimer=null;
 $("bgCustom").addEventListener("input",function(){
   state.bg=this.value; $("bgName").textContent="Custom matte";
+  clearTimeout(bgThumbTimer); bgThumbTimer=setTimeout(renderDesignThumbs,250);
   Array.prototype.forEach.call(document.querySelectorAll(".sw"),function(x){x.setAttribute("aria-pressed","false")});
 });
 
@@ -675,6 +820,7 @@ function loadImageFile(file){
     $("imgInfo").innerHTML='<span class="ok">✓ Cover loaded</span> — '+img.naturalWidth+"×"+img.naturalHeight+"px. Tap to replace.";
     $("imgName").textContent=file.name; $("imgClear").hidden=false;
     $("dropmsg").textContent="Drop another image to replace the cover";
+    renderDesignThumbs();
     if(!state.playing)setPlaying(true);
   };
   img.onerror=function(){showErr("Could not read that image. Try a PNG or JPG.")};
@@ -705,9 +851,10 @@ $("imgInput").addEventListener("change",function(){loadImageFile(this.files[0]);
 $("audInput").addEventListener("change",function(){loadAudioFile(this.files[0]);this.value=""});
 $("imgClear").addEventListener("click",function(){
   state.img=null;state.imgName="";state.imgId++;$("imgBtn").classList.remove("has");
-  $("imgInfo").textContent="PNG, JPG or WebP. Becomes the spinning picture disc.";
+  $("imgInfo").textContent="PNG, JPG or WebP. Used on every disc design below.";
   $("imgName").textContent="";this.hidden=true;
   $("dropmsg").textContent="Drop a cover image here";
+  renderDesignThumbs();
 });
 $("audClear").addEventListener("click",function(){
   state.audioFile=null;state.audioDur=0;audioEl.pause();audioEl.removeAttribute("src");
@@ -817,7 +964,7 @@ function exportRealtime(warnMsg){
       if(!blob.size){ showErr("The recording came out empty — this can happen if the tab was hidden. Keep the tab visible and try again, or lower the resolution."); return; }
       if(resultURL)URL.revokeObjectURL(resultURL);
       resultURL=URL.createObjectURL(blob);
-      var fname="spinning-vinyl-"+state.ratio.replace(":","x")+"-"+W+"x"+H+"-"+fps+"fps."+ext;
+      var fname="spinning-vinyl-"+state.design+"-"+W+"x"+H+"-"+fps+"fps."+ext;
       resultFile=null;
       try{ resultFile=new File([blob],fname,{type:type}); }catch(e){}
       var v=$("resultVideo"); v.style.aspectRatio=W+"/"+H; v.src=resultURL;
@@ -1046,7 +1193,7 @@ async function prepareAudio(dur){
 function finishResult(blob,W,H,fps,frames,framesLabel,note,codecLabel){
   if(resultURL)URL.revokeObjectURL(resultURL);
   resultURL=URL.createObjectURL(blob);
-  var fname="spinning-vinyl-"+state.ratio.replace(":","x")+"-"+W+"x"+H+"-"+fps+"fps.mp4";
+  var fname="spinning-vinyl-"+state.design+"-"+W+"x"+H+"-"+fps+"fps.mp4";
   resultFile=null;
   try{ resultFile=new File([blob],fname,{type:"video/mp4"}); }catch(e){}
   var v=$("resultVideo"); v.style.aspectRatio=W+"/"+H; v.src=resultURL;
@@ -1310,6 +1457,43 @@ $("shareBtn").addEventListener("click",function(){
   if(!resultFile||!navigator.share)return;
   navigator.share({files:[resultFile],title:"Spinning Vinyl Video"}).catch(function(){});
 });
+
+/* ---------- design picker ---------- */
+var designThumbs=[];
+function renderDesignThumbs(){
+  var keep=state.design;
+  designThumbs.forEach(function(th){
+    state.design=th.id;
+    drawDisc(th.ctx,th.canvas.width,th.canvas.height,0);
+  });
+  state.design=keep;
+}
+(function buildDesignPicker(){
+  var grid=$("designGrid");
+  DESIGNS.forEach(function(cfg){
+    var b=document.createElement("button");
+    b.type="button"; b.className="design"; b.setAttribute("data-design",cfg.id);
+    b.setAttribute("aria-pressed",cfg.id===state.design?"true":"false");
+    b.setAttribute("aria-label",cfg.name+" design");
+    var cv=document.createElement("canvas"); cv.width=176; cv.height=176;
+    cv.setAttribute("aria-hidden","true");
+    var nm=document.createElement("span"); nm.className="dn"; nm.textContent=cfg.name;
+    b.appendChild(cv); b.appendChild(nm);
+    b.addEventListener("click",function(){
+      state.design=cfg.id;
+      Array.prototype.forEach.call(grid.querySelectorAll(".design"),function(x){
+        x.setAttribute("aria-pressed",x===b?"true":"false");});
+      $("designName").textContent=cfg.name;
+      $("designDesc").textContent=cfg.desc;
+    });
+    grid.appendChild(b);
+    designThumbs.push({id:cfg.id,canvas:cv,ctx:cv.getContext("2d",{alpha:false})});
+  });
+  var cur=designById(state.design);
+  $("designName").textContent=cur.name;
+  $("designDesc").textContent=cur.desc;
+  renderDesignThumbs();
+})();
 
 refreshControls();
 setPlaying(true);
