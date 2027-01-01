@@ -146,7 +146,7 @@
 <div class="wrap">
   <header>
     <h1>Spinning Vinyl<br><span class="o">Video Maker</span></h1>
-    <p>Upload your cover and audio, pick a disc and an animated background, and export your spinning vinyl video in YouTube 16:9.</p>
+    <p>Upload your cover and audio, pick a disc and a detailed animated collage background, and export your spinning vinyl video in YouTube 16:9.</p>
   </header>
 
   <div class="grid">
@@ -204,7 +204,7 @@
       </section>
 
       <section class="card">
-        <div class="ctl-head"><label>Animated background</label><span class="val" id="bgStyleName">Matte Plain</span></div>
+        <div class="ctl-head"><label>Animated background</label><span class="val" id="bgStyleName">Midnight Scrapbook</span></div>
         <div class="carousel">
           <button class="car-arrow" id="bgPrev" type="button" aria-label="Previous animated background">‹</button>
           <div class="car-viewport" id="bgViewport" tabindex="0" role="group"
@@ -214,7 +214,7 @@
           <button class="car-arrow" id="bgNext" type="button" aria-label="Next animated background">›</button>
         </div>
         <div class="car-dots" id="bgDots" role="group" aria-label="Choose animated background"></div>
-        <input class="design-range" type="range" id="bgRange" min="0" max="13" step="1" value="0"
+        <input class="design-range" type="range" id="bgRange" min="0" max="13" step="1" value="1"
                aria-label="Slide between animated backgrounds">
         <p class="note" id="bgDesc"></p>
         <p class="sub">Every animated background loops seamlessly with your clip — duplicate the video and neither the spin nor the background jumps.</p>
@@ -326,7 +326,7 @@ var $=function(id){return document.getElementById(id)};
 var state={
   img:null, imgName:"", imgId:0, audioFile:null, audioURL:"", audioDur:0,
   secPerTurn:5, turns:2, duration:10, dir:1, matchAudio:false,
-  fps:60, res:3840, ratio:"16:9", bg:"#e8e0d0", bgStyle:0, disc:0.88, design:"prism",
+  fps:60, res:3840, ratio:"16:9", bg:"#e8e0d0", bgStyle:1, disc:0.88, design:"prism",
   imgFit:"fill", imgZoom:1, imgX:0, imgY:0,
   playing:false, t:0, exporting:false
 };
@@ -445,39 +445,41 @@ function designById(id){
 }
 /* ---------- animated backgrounds ----------
    Index 0 is the plain matte colour (swatches below). The rest are
-   music-themed animated scenes with bobbing stickers framing the disc,
-   rendered inside the same shader as the disc so preview, thumbnails
-   and export match exactly. grad/stickers mirror the shader palettes
-   for the 2D fallback renderer. */
+   detailed animated collage scenes — torn paper, film strips, polaroids,
+   tickets, stamps, tape, graffiti, holographic foil, pressed flowers and
+   die-cut stickers over animated waves and patterns — rendered inside the
+   same shader as the disc so preview, thumbnails and export match exactly.
+   grad/stickers mirror the shader palettes for the 2D fallback renderer.
+   Midnight Scrapbook (1) is the default look. */
 var BG_STYLES=[
  {id:"matte",name:"Matte Plain",desc:"Plain matte colour behind the disc — pick any swatch or custom colour in the settings below.",
   grad:["#e8e0d0","#e8e0d0"],accent:"#ffb020",stickers:[]},
- {id:"neon-eq",name:"Neon Equalizer",desc:"Pulsing equalizer bars in cyan and magenta with floating music-note and headphone stickers.",
-  grad:["#1a0840","#05020f"],accent:"#22d3ee",stickers:[["note","#22d3ee"],["phones","#ff2ea6"],["sparkle","#ffd23f"]]},
- {id:"disco",name:"Disco Fever",desc:"Rotating disco light beams and sparkles with disco-ball and gold star stickers.",
-  grad:["#2a0a4a","#0d0221"],accent:"#ff2ea6",stickers:[["disco","#d9e2f2"],["star","#ffd23f"],["sparkle","#ff5cc8"]]},
- {id:"synthwave",name:"Synthwave Cassette",desc:"Retro sunset, glowing grid floor and cassette-tape stickers — pure 80s.",
-  grad:["#1f0538","#f95d3b"],accent:"#ff2e88",stickers:[["cassette","#ffd23f"],["bolt","#22d3ee"],["note","#ff5cc8"]]},
- {id:"boombox",name:"Boombox Pop",desc:"Bold pop colours, halftone dots and speaker, lightning and star stickers.",
-  grad:["#05b8c7","#0a7d8c"],accent:"#ffd23f",stickers:[["speaker","#ff4757"],["bolt","#ffd23f"],["star","#ff5cc8"]]},
- {id:"galaxy",name:"Galaxy Vinyl",desc:"Nebula clouds and twinkling stars with planet, mini-vinyl and note stickers.",
-  grad:["#0a1030","#05060f"],accent:"#8a5cff",stickers:[["planet","#8a5cff"],["vinyl","#14141c"],["note","#2dd4bf"]]},
- {id:"lofi",name:"Lo-Fi Rain",desc:"Warm cosy tones with gentle rain, window light and soft note and heart stickers.",
-  grad:["#eed2ae","#73503a"],accent:"#e08a4c",stickers:[["note","#73503a"],["heart","#e0707f"],["sparkle","#f7e6c0"]]},
- {id:"phonk",name:"Phonk Drift",desc:"Dark red drift energy: speed lines, smoke, checker strip and flame stickers.",
-  grad:["#1a0505","#050505"],accent:"#ff3b1f",stickers:[["flame","#ff3b1f"],["bolt","#ff8a1f"],["pick","#f2ede4"]]},
- {id:"stage",name:"Golden Stage",desc:"Warm stage spotlights, golden bokeh, curtains and microphone and crown stickers.",
-  grad:["#2a1806","#0d0702"],accent:"#ffb020",stickers:[["mic","#ffb020"],["star","#f7e6c0"],["crown","#e08a1f"]]},
- {id:"bubble",name:"Bubble Pop",desc:"Pastel pink bubbles and polka dots with heart, smiley and note stickers.",
-  grad:["#ffc2dd","#cdb4f6"],accent:"#ff5c9e",stickers:[["heart","#ff5c9e"],["smiley","#ffd23f"],["note","#8a5cff"]]},
- {id:"ocean",name:"Ocean Waveform",desc:"Deep teal waves with a glowing sound waveform, bubbles and headphone stickers.",
-  grad:["#063a52","#02141f"],accent:"#22d3ee",stickers:[["phones","#22d3ee"],["note","#f2ede4"],["sparkle","#3b82f6"]]},
- {id:"festival",name:"Festival Confetti",desc:"Concert light beams and bobbing confetti with crown, star and speaker stickers.",
-  grad:["#160a3d","#3d0a2e"],accent:"#ff2ea6",stickers:[["crown","#ffd23f"],["star","#ff5cc8"],["speaker","#22d3ee"]]},
- {id:"punk",name:"Punk Checker",desc:"Scrolling checkerboard with a red slash and guitar-pick and lightning stickers.",
-  grad:["#17171c","#17171c"],accent:"#e8261c",stickers:[["pick","#e8261c"],["bolt","#ffd23f"],["star","#17171c"]]},
- {id:"aurora",name:"Aurora Beats",desc:"Northern-lights ribbons over mountain silhouettes with note and planet stickers.",
-  grad:["#04182b","#02100f"],accent:"#2dd4a7",stickers:[["note","#2dd4a7"],["sparkle","#7dd3fc"],["planet","#a78bfa"]]}
+ {id:"midnight-scrapbook",name:"Midnight Scrapbook",desc:"Dark concrete wall collage: torn paper, a B&W film strip, neon-city polaroids with tape, graffiti tags, chain-link, barcode and holographic foil — smoke drifting through it all.",
+  grad:["#25252b","#0e0e11"],accent:"#ff2ea6",stickers:[["note","#35b6d9"],["sparkle","#eae6dc"],["star","#d94f9e"]]},
+ {id:"golden-hour-collage",name:"Golden Hour Collage",desc:"Dense pastel scrapbook: concert tickets, postage stamps, lyric notebooks, a cassette, pressed flowers, butterflies, rainbow and glitter under washi tape.",
+  grad:["#fbd8b3","#f5a89e"],accent:"#ff8a5c",stickers:[["smiley","#ffcc38"],["star","#fb8cb8"],["heart","#8cbffa"]]},
+ {id:"neon-rain-alley",name:"Neon Rain Alley",desc:"Wet city night: flickering neon signs, rain streaks, glowing bokeh, skyline windows and pink-cyan puddle reflections with taped polaroids.",
+  grad:["#0a1038","#050514"],accent:"#ff2ea6",stickers:[["phones","#19c8f2"],["note","#f240a6"],["sparkle","#f2ede4"]]},
+ {id:"holographic-silk",name:"Holographic Silk",desc:"Iridescent silk waves flowing over pearl lavender, with holographic foil cards, spinning CDs, bubbles and chrome stickers.",
+  grad:["#e6dbfc","#c7d1fc"],accent:"#a78bfa",stickers:[["star","#d1dbe8"],["heart","#fa9ee0"],["sparkle","#8cd9fa"]]},
+ {id:"vintage-ticket-archive",name:"Vintage Ticket Archive",desc:"Sepia paper archive: concert tickets, postage stamps, postmarks, a wax seal, sheet music and pressed flowers under aged tape.",
+  grad:["#f0dbb3","#d1ad80"],accent:"#b97f3c",stickers:[["note","#9e6b40"],["star","#cc9e52"],["flower","#d99473"]]},
+ {id:"pressed-botanical",name:"Pressed Botanical",desc:"Sage grid paper with pressed flowers and leaves, butterflies, a garden polaroid, falling petals and washi tape.",
+  grad:["#ebf0d6","#bdcfae"],accent:"#5f9e5a",stickers:[["flower","#fa9eb8"],["butterfly","#8cccf2"],["leaf","#66ad6b"]]},
+ {id:"chrome-y2k",name:"Chrome Y2K Sticker Pack",desc:"Silver-pink-blue gloss with warped checker bands, halftone dots, holographic cards, CDs, a cassette, rainbow and graffiti.",
+  grad:["#ebd1fa","#9ec7fc"],accent:"#ff5cc8",stickers:[["smiley","#ffd13d"],["star","#d9e0f2"],["heart","#fa73b8"]]},
+ {id:"ocean-topography",name:"Ocean Topography",desc:"Deep teal contour waves with foam edges, light rays, pearl bubbles, shells and an ocean polaroid.",
+  grad:["#085770","#031f3d"],accent:"#22d3ee",stickers:[["phones","#26d1e6"],["note","#f2f7f7"],["sparkle","#59a6fa"]]},
+ {id:"sunset-poster",name:"Sunset Poster",desc:"Banded sunset sun over mountain layers and a glowing perspective grid, with palm silhouettes, a cassette and torn poster paper.",
+  grad:["#240d61","#fd7347"],accent:"#ff2e88",stickers:[["cassette","#fad14d"],["bolt","#33d9f2"],["star","#fa73bf"]]},
+ {id:"noir-jazz-deco",name:"Noir Jazz Deco",desc:"Black and gold art-deco fan rays, sweeping spotlights, smoke, sheet music, a wax seal and vinyl groove rings.",
+  grad:["#1a1208","#080605"],accent:"#ffb020",stickers:[["mic","#fab840"],["crown","#e69e38"],["star","#f7e6c0"]]},
+ {id:"sakura-paper-garden",name:"Sakura Paper Garden",desc:"Blush paper with seigaiha waves, blossom branches, falling petals, a notebook, stamp and washi tape.",
+  grad:["#fce0e0","#f5bdc7"],accent:"#f27fa5",stickers:[["flower","#fcaecf"],["heart","#f280ad"],["sparkle","#fce6eb"]]},
+ {id:"cosmic-collage",name:"Cosmic Collage",desc:"Nebula clouds and twinkling stars with ringed planets, a galaxy polaroid, holographic foil and orbit rings.",
+  grad:["#0a0d33","#050514"],accent:"#8a5cff",stickers:[["planet","#8c6bfa"],["note","#33d9c7"],["sparkle","#ebe6ff"]]},
+ {id:"phonk-night-drive",name:"Phonk Night Drive",desc:"Black-red smoke and light trails over a checker strip and road lanes, with graffiti, chain-link, barcode and a neon polaroid.",
+  grad:["#1f0808","#060505"],accent:"#ff3b1f",stickers:[["flame","#fa471f"],["bolt","#fd992e"],["pick","#f2ede0"]]}
 ];
 var overlayCache={key:"",canvas:null};
 function smoothstep(a,b,x){ var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
@@ -822,13 +824,29 @@ var GL_VERT=[
 "attribute vec2 aPos;",
 "void main(){gl_Position=vec4(aPos,0.0,1.0);}"
 ].join("\n");
-/* Animated music backgrounds, drawn in disc-radius units (d: disc edge
+/* Animated collage backgrounds, drawn in disc-radius units (d: disc edge
    at length 1, x about -2.02..2.02 and y -1.14..1.14 on 16:9, y down).
-   Stickers frame the disc in the side areas. Every motion is periodic
-   in uBgPhase, so the background loops seamlessly with the clip. */
+   Every scene is a layered, textured collage in the spirit of the two
+   reference boards: torn paper, film strips, polaroids, tickets, stamps,
+   tape, graffiti, holographic foil, pressed flowers and die-cut stickers
+   framing the disc, over animated waves, patterns, smoke, rain and light.
+   Every motion is periodic in uBgPhase, so the background loops seamlessly
+   with the clip. */
 var GL_BG_SRC=`
-vec3 bgGrad(vec2 d,vec3 top,vec3 bot){
- return mix(top,bot,clamp(d.y*0.5+0.5,0.0,1.0));}
+float aaD(){return 1.5/uRadius;}
+vec2 rotP(vec2 p,float a){float c=cos(a),s=sin(a);
+ return vec2(c*p.x+s*p.y,-s*p.x+c*p.y);}
+float fbm(vec2 p){float v=0.0;float a=0.5;
+ for(int i=0;i<3;i++){v+=a*vnoise(p);p=p*2.03+vec2(17.3,9.1);a*=0.5;}
+ return v;}
+float fbm3(vec2 p){float v=0.0;float a=0.5;
+ for(int i=0;i<2;i++){v+=a*vnoise(p);p=p*2.11+vec2(13.7,7.9);a*=0.5;}
+ return v;}
+vec2 bobOff(float phase,float seed,float amp){
+ return vec2(sin(6.28318*phase+seed*1.71)*amp,
+             sin(12.56637*phase+seed*2.33)*amp*1.25);}
+float bobRot(float phase,float seed){
+ return sin(6.28318*phase+seed*1.31)*0.018;}
 float bSeg(vec2 p,vec2 a,vec2 b){
  vec2 pa=p-a,ba=b-a;
  float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);
@@ -941,9 +959,1119 @@ float bPlanet(vec2 p){
  vec2 rp=vec2(c*p.x+s*p.y,-s*p.x+c*p.y);
  float ring=abs(bEllipse(rp,vec2(0.95,0.32)))-0.075;
  return min(body,ring);}
+vec3 baseTex(vec2 d,vec3 top,vec3 bot,float seed,float blotch){
+ vec3 col=mix(top,bot,clamp(d.y*0.5+0.5,0.0,1.0));
+ float n=fbm(d*1.35+seed);
+ col*=1.0+(n-0.47)*blotch;
+ col*=1.0+(fbm3(d*5.5+seed*2.0)-0.44)*blotch*0.55;
+ col+=(hash21(floor(d*uRadius*0.85)+seed)-0.5)*0.045;
+ float vig=1.0-smoothstep(0.85,2.35,length(d*vec2(0.72,1.0)));
+ col*=0.72+0.28*vig;
+ return col;}
+float tornSd(vec2 p,vec2 hs,float seed){
+ float n=(vnoise(p*6.0+seed)-0.5)*0.045+(vnoise(p*21.0+seed*3.0)-0.5)*0.016;
+ return bBox(p,hs+vec2(n),0.018);}
+vec3 cardPattern(vec3 tex,vec2 p,vec2 hs,float pattern,vec3 ink,
+                 float phase,float seed){
+ float T=6.28318*phase;
+ if(pattern<0.5){
+  float sd=bBox(p,hs-vec2(0.035),0.012);
+  float line=1.0-smoothstep(0.003,0.009,abs(sd));
+  tex=mix(tex,ink,line*0.38);
+ }else if(pattern<1.5){
+  float rowH=0.075;
+  float ry=(p.y+hs.y)/rowH;
+  float line=1.0-smoothstep(0.015,0.045,abs(fract(ry)-0.92));
+  tex=mix(tex,vec3(0.45,0.62,0.85),line*0.45);
+  float margin=1.0-smoothstep(0.004,0.010,abs(p.x+hs.x-0.085));
+  tex=mix(tex,vec3(0.85,0.42,0.42),margin*0.55);
+  float row=floor(ry);
+  float extent=0.25+0.65*hash21(vec2(row,seed));
+  float wave=0.55+0.20*sin(p.x*34.0+row*7.3+seed)
+             +0.08*sin(p.x*71.0+row*3.1);
+  float inkM=(1.0-smoothstep(0.05,0.13,abs(fract(ry)-wave)))
+    *step(-hs.x+0.13,p.x)*step(p.x,-hs.x+0.13+extent*(hs.x*2.0-0.22));
+  tex=mix(tex,vec3(0.22,0.26,0.38),inkM*0.62);
+ }else if(pattern<2.5){
+  vec2 g=abs(fract(p/0.07)-0.5);
+  float line=smoothstep(0.44,0.5,max(g.x,g.y));
+  tex=mix(tex,ink,line*0.30);
+ }else if(pattern<3.5){
+  vec2 g=p/0.085;
+  vec2 f=fract(g)-0.5;
+  float r=0.10+0.30*clamp(0.5+p.x/(hs.x*2.0)+0.18*sin(T+seed),0.0,1.0);
+  float dotM=1.0-smoothstep(r-0.05,r+0.05,length(f));
+  tex=mix(tex,ink,dotM*0.55);
+ }else if(pattern<4.5){
+  float w=sin((p.y+0.055*sin(p.x*5.5+T+seed))*30.0);
+  float line=smoothstep(0.72,0.96,w);
+  tex=mix(tex,ink,line*0.50);
+  float w2=sin((p.y+0.04*sin(p.x*7.0-T+seed))*30.0+2.1);
+  tex=mix(tex,vec3(1.0),smoothstep(0.85,0.99,w2)*0.28);
+ }else if(pattern<5.5){
+  vec2 g=p*26.0;
+  vec2 id=floor(g);
+  float h=hash21(id+seed);
+  vec2 f=fract(g)-0.5;
+  float tw=0.5+0.5*sin(T*3.0+h*43.0);
+  float spark=(1.0-smoothstep(0.02,0.20,length(f)))*step(0.72,h)*tw;
+  tex+=spectral(h+phase*0.35)*spark*0.85;
+  tex=mix(tex,ink,step(0.93,h)*0.35);
+ }else if(pattern<6.5){
+  vec2 g=vec2(p.x+0.03*sin(p.y*9.0+T),p.y)/0.11;
+  float chk=mod(floor(g.x)+floor(g.y),2.0);
+  tex=mix(tex,ink,chk*0.72);
+ }else if(pattern<7.5){
+  vec2 g=vec2(p.x+phase*0.30,p.y);
+  float row=floor(g.y/0.15);
+  g.x+=mod(row,2.0)*0.15;
+  vec2 f=vec2(fract(g.x/0.30)-0.5,fract(g.y/0.15)-0.5);
+  float ring=abs(length(vec2(f.x*0.30,f.y*0.15+0.075))-0.15);
+  float line=1.0-smoothstep(0.006,0.016,ring);
+  float ring2=abs(length(vec2(f.x*0.30,f.y*0.15+0.075))-0.10);
+  line=max(line,(1.0-smoothstep(0.005,0.013,ring2))*0.7);
+  tex=mix(tex,ink,line*0.55);
+ }else if(pattern<8.5){
+  float v=fbm(p*2.6+seed)+0.035*sin(T+seed);
+  float f=abs(fract(v*9.0)-0.5);
+  tex=mix(tex,ink,smoothstep(0.43,0.5,f)*0.55);
+ }else if(pattern<9.5){
+  float gy=fract((p.y+hs.y)/0.17);
+  float staff=1.0-smoothstep(0.012,0.035,abs(fract(gy*5.0)-0.5)/5.0)
+    *step(gy,0.82);
+  tex=mix(tex,ink,clamp(staff,0.0,1.0)*0.55);
+  vec2 ng=vec2(p.x/0.13,(p.y+hs.y)/0.17);
+  vec2 nid=floor(ng);
+  float h=hash21(nid+seed);
+  vec2 nf=fract(ng)-vec2(0.25+0.5*h,0.25+0.45*hash21(nid+seed+4.0));
+  float note=1.0-smoothstep(0.10,0.16,length(nf*vec2(1.0,1.7)));
+  float stem=(1.0-smoothstep(0.012,0.03,abs(nf.x-0.11)))
+    *step(-0.55,nf.y)*step(nf.y,0.05);
+  tex=mix(tex,ink,max(note,stem)*step(0.25,h)*0.75);
+ }else{
+  float stripe=smoothstep(0.15,0.85,0.5+0.5*sin((p.x+p.y)*17.0+seed));
+  tex=mix(tex,ink,stripe*0.55);
+ }
+ return tex;}
+vec3 paperCard(vec3 col,vec2 d,vec2 pos,vec2 hs,float rot,vec3 paper,
+               vec3 ink,float pattern,float phase,float seed){
+ pos+=bobOff(phase,seed,0.010);
+ rot+=bobRot(phase,seed);
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(length(hs)+0.22)*(length(hs)+0.22))return col;
+ vec2 p=rotP(rel,rot);
+ float sd=tornSd(p,hs,seed);
+ float sdSh=tornSd(p-vec2(0.018,0.030),hs,seed);
+ col=mix(col,col*0.42,(1.0-smoothstep(-0.045,0.055,sdSh))*0.58);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ vec3 tex=paper*(0.90+0.22*fbm3(p*5.0+seed));
+ tex+=(hash21(floor(d*uRadius*0.85)+seed*7.0)-0.5)*0.04;
+ tex*=0.80+0.20*smoothstep(-0.04,0.0,sd);
+ tex=cardPattern(tex,p,hs,pattern,ink,phase,seed);
+ float sweep=mix(-hs.x-0.25,hs.x+0.25,fract(phase+seed*0.137));
+ float dx=p.x+p.y*0.35-sweep;
+ tex+=vec3(1.0)*exp(-dx*dx*42.0)*0.055;
+ return mix(col,tex,m);}
+vec3 tapeStrip(vec3 col,vec2 d,vec2 pos,float len,float wid,float rot,
+               vec3 tint,float phase,float seed){
+ pos+=bobOff(phase,seed,0.010);
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(len+0.12)*(len+0.12))return col;
+ vec2 p=rotP(rel,rot+bobRot(phase,seed));
+ float sd=bBox(p,vec2(len,wid),0.008)
+   +(vnoise(p*34.0+seed)-0.5)*0.010;
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ vec3 tex=tint*(0.92+0.16*fbm3(p*9.0+seed));
+ float fiber=0.5+0.5*sin(p.x*230.0+seed);
+ tex*=0.96+0.07*fiber;
+ float sweep=mix(-len-0.1,len+0.1,fract(phase*1.0+seed*0.21));
+ float dx=p.x-sweep;
+ tex+=vec3(1.0)*exp(-dx*dx*90.0)*0.16;
+ tex*=0.86+0.14*smoothstep(-0.018,0.0,sd);
+ return mix(col,tex,m*0.62);}
+vec3 photoScene(vec2 q,float variant,float phase,float seed){
+ float T=6.28318*phase;
+ vec3 col;
+ if(variant<0.5||variant>3.5&&variant<4.5){
+  bool bw=variant>3.5;
+  col=mix(bw?vec3(0.16,0.16,0.18):vec3(0.05,0.06,0.22),
+          bw?vec3(0.55,0.55,0.58):vec3(0.30,0.08,0.38),
+          clamp(q.y*0.5+0.5,0.0,1.0));
+  col*=0.85+0.35*fbm3(q*2.4+seed);
+  float bx=(q.x*0.5+0.5)*8.0;
+  float bid=floor(bx);
+  float bh=0.25+0.85*hash21(vec2(bid,seed));
+  float ground=0.48;
+  float building=step(ground-bh,q.y)*step(q.y,ground);
+  vec3 bcol=bw?vec3(0.05,0.05,0.06):vec3(0.03,0.03,0.10);
+  col=mix(col,bcol,building*0.92);
+  vec2 wg=vec2(q.x*17.0,q.y*13.0);
+  vec2 wid=floor(wg);
+  vec2 wf=fract(wg);
+  float wh=hash21(wid+seed*3.0);
+  float win=step(0.28,wf.x)*step(wf.x,0.72)*step(0.30,wf.y)*step(wf.y,0.70)
+    *step(0.58,wh)*building;
+  vec3 wcol=bw?vec3(0.95,0.93,0.85)
+    :mix(vec3(1.0,0.72,0.35),vec3(0.35,0.85,1.0),step(0.82,wh));
+  col+=wcol*win*(0.55+0.45*sin(T*2.0+wh*47.0))*0.9;
+  if(!bw){
+   float flick=0.82+0.18*sin(T*4.0+seed)+0.08*sin(T*11.0);
+   float n1=exp(-abs(q.x+0.64)*15.0)*step(-0.55,q.y)*step(q.y,0.18);
+   float n2=exp(-abs(q.x-0.58)*15.0)*step(-0.38,q.y)*step(q.y,0.30);
+   col+=vec3(1.0,0.16,0.62)*n1*0.85*flick;
+   col+=vec3(0.10,0.80,1.0)*n2*0.80;
+   float colId=floor((q.x*0.5+0.5)*9.0);
+   float streak=exp(-abs(fract(q.x*4.5+seed)-0.5)*5.0);
+   vec3 scol=mix(vec3(1.0,0.20,0.62),vec3(0.12,0.78,1.0),
+                 mod(colId,2.0));
+   float street=step(ground,q.y);
+   col=mix(col,vec3(0.02,0.03,0.09),street*0.85);
+   col+=scol*streak*street*(1.0-q.y)*0.55
+     *(0.75+0.25*sin(q.y*34.0-T*2.0));
+   col+=vec3(1.0,0.75,0.45)*exp(-abs(q.y-ground-0.06)*22.0)*0.25;
+  }else{
+   col=mix(col,vec3(0.10,0.10,0.11),step(ground,q.y)*0.8);
+   col+=vec3(0.9)*exp(-abs(q.y-ground-0.05)*26.0)*0.18;
+  }
+ }else if(variant<1.5){
+  col=mix(vec3(0.16,0.10,0.42),vec3(1.0,0.52,0.28),
+          clamp(q.y*0.5+0.5,0.0,1.0));
+  col=mix(col,vec3(1.0,0.78,0.42),
+          exp(-length(q-vec2(0.22,-0.18))*2.2)*0.55);
+  float sun=1.0-smoothstep(0.33,0.36,length(q-vec2(0.22,-0.18)));
+  float gap=step(fract(q.y*7.0),0.30)*smoothstep(-0.05,0.18,q.y);
+  col=mix(col,vec3(1.0,0.84,0.38),sun*(1.0-gap*0.8));
+  float bx=(q.x*0.5+0.5)*7.0;
+  float bh=0.18+0.55*hash21(vec2(floor(bx),seed));
+  float building=step(0.62-bh,q.y);
+  col=mix(col,vec3(0.10,0.05,0.20),building*0.94);
+  vec2 wg=vec2(q.x*15.0,q.y*11.0);
+  float wh=hash21(floor(wg)+seed);
+  vec2 wf=fract(wg);
+  float win=step(0.3,wf.x)*step(wf.x,0.7)*step(0.32,wf.y)*step(wf.y,0.68)
+    *step(0.66,wh)*building;
+  col+=vec3(1.0,0.78,0.45)*win*0.8;
+  col*=0.92+0.16*fbm3(q*3.0+seed);
+ }else if(variant<2.5){
+  col=mix(vec3(0.35,0.75,0.85),vec3(0.02,0.28,0.45),
+          clamp(q.y*0.5+0.5,0.0,1.0));
+  col=mix(col,vec3(1.0,0.88,0.62),
+          exp(-length(q-vec2(-0.35,-0.55))*2.6)*0.65);
+  float moon=1.0-smoothstep(0.17,0.20,length(q-vec2(-0.35,-0.55)));
+  col=mix(col,vec3(1.0,0.94,0.80),moon);
+  for(int k=0;k<4;k++){
+   float fk=float(k);
+   float wy=-0.05+fk*0.26+0.07*sin(q.x*4.0+T+fk*1.9);
+   float dy=(q.y-wy)/0.030;
+   col+=vec3(0.75,0.97,1.0)*exp(-dy*dy)*(0.40-fk*0.06);}
+  float refl=exp(-abs(q.x+0.35)*7.0)*step(-0.1,q.y);
+  col+=vec3(1.0,0.88,0.60)*refl*0.30*(0.7+0.3*sin(q.y*40.0-T*2.0));
+  vec2 fg=q*9.0;
+  float fh=hash21(floor(fg)+seed);
+  float foam=(1.0-smoothstep(0.05,0.22,length(fract(fg)-0.5)))
+    *step(0.80,fh)*step(0.0,q.y);
+  col+=vec3(1.0)*foam*0.5;
+ }else if(variant<3.5){
+  col=mix(vec3(0.03,0.04,0.16),vec3(0.10,0.03,0.24),
+          clamp(q.y*0.5+0.5,0.0,1.0));
+  float neb=fbm(q*1.9+seed+vec2(sin(T)*0.12,cos(T)*0.08));
+  col+=vec3(0.42,0.20,0.85)*smoothstep(0.42,0.78,neb)*0.55;
+  col+=vec3(0.08,0.65,0.75)*smoothstep(0.50,0.85,
+        fbm(q*2.3+seed+7.0))*0.40;
+  col+=vec3(0.90,0.30,0.62)*smoothstep(0.55,0.90,
+        fbm(q*2.8+seed+13.0))*0.32;
+  vec2 sg=q*13.0;
+  float sh=hash21(floor(sg)+seed);
+  float star=(1.0-smoothstep(0.02,0.16,length(fract(sg)-0.5)))
+    *step(0.78,sh);
+  col+=vec3(1.0)*star*(0.55+0.45*sin(T*2.0+sh*51.0));
+  float planet=1.0-smoothstep(0.30,0.33,length(q-vec2(0.38,0.28)));
+  vec3 pcol=mix(vec3(0.85,0.55,0.95),vec3(0.25,0.20,0.65),
+                clamp(q.y*0.8+0.4,0.0,1.0));
+  pcol*=0.9+0.2*sin(q.y*22.0);
+  col=mix(col,pcol,planet);
+  vec2 rp=rotP(q-vec2(0.38,0.28),0.38);
+  float ring=abs(bEllipse(rp,vec2(0.52,0.15)))-0.028;
+  col=mix(col,vec3(0.92,0.85,1.0),
+          (1.0-smoothstep(0.0,0.035,ring))*0.8);
+ }else if(variant<5.5){
+  col=mix(vec3(0.99,0.82,0.86),vec3(0.96,0.62,0.72),
+          clamp(q.y*0.5+0.5,0.0,1.0));
+  float hill=0.35+0.16*sin(q.x*2.6+seed);
+  col=mix(col,vec3(0.45,0.55,0.42),smoothstep(hill,hill+0.05,q.y)*0.85);
+  float branch=bSeg(q,vec2(-1.05,-0.75),vec2(0.55,-0.05))-0.035;
+  float branch2=bSeg(q,vec2(-0.25,-0.42),vec2(0.35,-0.78))-0.024;
+  float bmask=1.0-smoothstep(0.0,0.03,min(branch,branch2));
+  col=mix(col,vec3(0.23,0.14,0.12),bmask);
+  vec2 cg=q*6.0;
+  float ch=hash21(floor(cg)+seed);
+  float cluster=(1.0-smoothstep(0.10,0.42,length(fract(cg)-0.5)))
+    *step(0.45,ch)*step(q.y,0.15);
+  col=mix(col,mix(vec3(1.0,0.72,0.82),vec3(1.0,0.90,0.93),ch),
+          cluster*0.85);
+  vec2 pg=vec2(q.x*7.0,q.y*5.0-phase*2.0);
+  float ph2=hash21(floor(pg)+seed+3.0);
+  float petal=(1.0-smoothstep(0.04,0.20,length(fract(pg)-0.5)))
+    *step(0.82,ph2);
+  col=mix(col,vec3(1.0,0.80,0.88),petal*0.8);
+ }else{
+  col=mix(vec3(0.98,0.72,0.45),vec3(0.85,0.38,0.28),
+          clamp(q.y*0.5+0.5,0.0,1.0));
+  float sun=1.0-smoothstep(0.26,0.30,length(q-vec2(-0.30,-0.42)));
+  col=mix(col,vec3(1.0,0.90,0.62),sun);
+  for(int k=0;k<3;k++){
+   float fk=float(k);
+   float dune=0.05+fk*0.30+0.14*sin(q.x*2.2+fk*2.0+seed);
+   vec3 dc=mix(vec3(0.88,0.55,0.32),vec3(0.55,0.26,0.20),fk*0.4);
+   col=mix(col,dc,smoothstep(dune,dune+0.04,q.y)*0.9);}
+  col*=0.94+0.12*fbm3(q*4.0+seed);
+ }
+ col+=(hash21(floor(q*220.0)+seed)-0.5)*0.035;
+ return col;}
+vec3 polaroid(vec3 col,vec2 d,vec2 pos,float size,float rot,
+              float variant,float phase,float seed){
+ vec2 hs=vec2(size,size*1.24);
+ pos+=bobOff(phase,seed,0.011);
+ rot+=bobRot(phase,seed);
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(length(hs)+0.20)*(length(hs)+0.20))return col;
+ vec2 p=rotP(rel,rot);
+ float sd=tornSd(p,hs,seed);
+ float sdSh=tornSd(p-vec2(0.02,0.034),hs,seed);
+ col=mix(col,col*0.40,(1.0-smoothstep(-0.045,0.06,sdSh))*0.60);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ vec3 tex=vec3(0.965,0.95,0.92)*(0.93+0.12*fbm3(p*6.0+seed));
+ tex*=0.82+0.18*smoothstep(-0.035,0.0,sd);
+ vec2 phs=vec2(size*0.86,size*0.86);
+ vec2 pc=vec2(0.0,-size*0.24);
+ vec2 pq=(p-pc)/phs;
+ if(abs(pq.x)<1.0&&abs(pq.y)<1.0){
+  vec3 photo=photoScene(pq,variant,phase,seed);
+  float sweep=mix(-1.6,1.6,fract(phase+seed*0.17));
+  float dx=pq.x+pq.y*0.45-sweep;
+  photo+=vec3(1.0)*exp(-dx*dx*7.0)*0.10;
+  float innerEdge=max(abs(pq.x),abs(pq.y));
+  photo*=0.78+0.22*(1.0-smoothstep(0.88,1.0,innerEdge));
+  tex=photo;
+ }
+ float capY=size*0.92;
+ float wave=capY+0.018*sin(p.x*46.0+seed);
+ float cap=(1.0-smoothstep(0.004,0.012,abs(p.y-wave)))
+   *step(-size*0.55,p.x)*step(p.x,size*0.42);
+ tex=mix(tex,vec3(0.30,0.32,0.42),cap*0.55);
+ return mix(col,tex,m);}
+vec3 filmStrip(vec3 col,vec2 d,vec2 pos,float rot,float variant,
+               float phase,float seed){
+ vec2 hs=vec2(0.115,0.82);
+ pos+=bobOff(phase,seed,0.008);
+ rot+=sin(6.28318*phase+seed)*0.022;
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>1.05)return col;
+ vec2 p=rotP(rel,rot);
+ float sd=bBox(p,hs,0.015);
+ float sdSh=bBox(p-vec2(0.02,0.03),hs,0.015);
+ col=mix(col,col*0.40,(1.0-smoothstep(-0.04,0.05,sdSh))*0.60);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ vec3 tex=vec3(0.045,0.045,0.055)*(0.85+0.35*fbm3(p*8.0+seed));
+ float fi=clamp(floor((p.y+0.82)/0.41),0.0,3.0);
+ float cy=-0.615+fi*0.41;
+ vec2 q=vec2(p.x/0.070,(p.y-cy)/0.175);
+ if(abs(q.x)<1.0&&abs(q.y)<1.0)
+  tex=photoScene(q,mod(variant+fi,6.0),phase,seed+fi*3.7);
+ float holeRow=fract((p.y+0.82)/0.1025);
+ float hole=step(0.080,abs(p.x))*step(abs(p.x),0.104)
+   *step(0.30,holeRow)*step(holeRow,0.70);
+ tex=mix(tex,vec3(0.88,0.87,0.84),hole*0.92);
+ float edge=1.0-smoothstep(0.004,0.012,abs(abs(p.x)-0.070));
+ tex=mix(tex,vec3(0.75,0.72,0.68),edge*0.35);
+ float sweep=mix(-0.9,0.9,fract(phase+seed*0.11));
+ float dx=p.y-sweep;
+ tex+=vec3(1.0)*exp(-dx*dx*30.0)*0.07;
+ return mix(col,tex,m);}
+vec3 barcodeSticker(vec3 col,vec2 d,vec2 pos,vec2 hs,float rot,
+                    float phase,float seed){
+ col=paperCard(col,d,pos,hs,rot,vec3(0.97,0.96,0.94),
+               vec3(0.10),0.0,phase,seed);
+ vec2 p=rotP(d-pos-bobOff(phase,seed,0.010),rot+bobRot(phase,seed));
+ if(abs(p.x)>hs.x||abs(p.y)>hs.y)return col;
+ float bx=(p.x+hs.x*0.78)/(hs.x*1.56)*26.0;
+ float bh=hash21(vec2(floor(bx),seed));
+ float bar=step(0.42,bh)*step(-hs.y*0.55,p.y)*step(p.y,hs.y*0.38);
+ float lines=(1.0-smoothstep(0.004,0.010,
+   abs(p.y-hs.y*0.62)))*step(abs(p.x),hs.x*0.55);
+ return mix(col,vec3(0.06),max(bar,lines*0.7)*0.92);}
+vec3 ticketCard(vec3 col,vec2 d,vec2 pos,vec2 hs,float rot,vec3 paper,
+                vec3 ink,float phase,float seed){
+ col=paperCard(col,d,pos,hs,rot,paper,ink,0.0,phase,seed);
+ vec2 p=rotP(d-pos-bobOff(phase,seed,0.010),rot+bobRot(phase,seed));
+ if(abs(p.x)>hs.x||abs(p.y)>hs.y)return col;
+ float perfX=hs.x*0.52;
+ float dash=step(0.45,fract((p.y+hs.y)/0.055));
+ float perf=(1.0-smoothstep(0.003,0.009,abs(p.x-perfX)))*dash;
+ col=mix(col,ink,perf*0.65);
+ for(int i=0;i<3;i++){
+  float fi=float(i);
+  float ly=-hs.y*0.48+fi*hs.y*0.42;
+  float len=hs.x*(0.95-fi*0.18)*(0.7+0.3*hash21(vec2(fi,seed)));
+  float line=(1.0-smoothstep(0.006,0.014,abs(p.y-ly)))
+    *step(-hs.x*0.82,p.x)*step(p.x,-hs.x*0.82+len);
+  col=mix(col,ink,line*0.62);}
+ float bx=(p.x-perfX)/(hs.x*0.42)*10.0;
+ float bar=step(0.45,hash21(vec2(floor(bx),seed+5.0)))
+   *step(perfX+0.03,p.x)*step(abs(p.y),hs.y*0.55);
+ col=mix(col,ink,bar*0.75);
+ vec2 sc=p-vec2(-hs.x*0.48,hs.y*0.42);
+ float stampRing=abs(length(sc)-hs.y*0.42);
+ col=mix(col,ink,(1.0-smoothstep(0.004,0.012,stampRing))*0.55);
+ float star=bStar(sc/(hs.y*0.30));
+ col=mix(col,ink,(1.0-smoothstep(-0.05,0.05,star))*0.45);
+ return col;}
+vec3 stampCard(vec3 col,vec2 d,vec2 pos,vec2 hs,float rot,float variant,
+               float phase,float seed){
+ col=paperCard(col,d,pos,hs,rot,vec3(0.97,0.95,0.90),
+               vec3(0.55,0.48,0.40),0.0,phase,seed);
+ vec2 p=rotP(d-pos-bobOff(phase,seed,0.010),rot+bobRot(phase,seed));
+ if(abs(p.x)>hs.x||abs(p.y)>hs.y)return col;
+ vec2 q=p/(hs-vec2(0.045));
+ if(abs(q.x)<1.0&&abs(q.y)<1.0)
+  col=photoScene(q,variant,phase,seed);
+ vec2 dg=p/0.048;
+ float nearEdge=step(0.82,max(abs(p.x)/hs.x,abs(p.y)/hs.y));
+ float dots=(1.0-smoothstep(0.10,0.24,length(fract(dg)-0.5)))*nearEdge;
+ col=mix(col,vec3(0.25,0.22,0.20),dots*0.45);
+ return col;}
+vec3 notebookCard(vec3 col,vec2 d,vec2 pos,vec2 hs,float rot,vec3 paper,
+                  float phase,float seed){
+ col=paperCard(col,d,pos,hs,rot,paper,vec3(0.4),1.0,phase,seed);
+ vec2 p=rotP(d-pos-bobOff(phase,seed,0.010),rot+bobRot(phase,seed));
+ if(abs(p.x)>hs.x+0.03||abs(p.y)>hs.y)return col;
+ float row=fract((p.y+hs.y)/0.11);
+ float ring=abs(length(vec2(p.x+hs.x-0.012,(row-0.5)*0.11))-0.026);
+ col=mix(col,vec3(0.45,0.47,0.52),
+         (1.0-smoothstep(0.004,0.011,ring))*0.85);
+ return col;}
+vec3 holoCard(vec3 col,vec2 d,vec2 pos,vec2 hs,float rot,
+              float phase,float seed){
+ pos+=bobOff(phase,seed,0.011);
+ rot+=bobRot(phase,seed);
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(length(hs)+0.18)*(length(hs)+0.18))return col;
+ vec2 p=rotP(rel,rot);
+ float sd=bBox(p,hs,0.035);
+ float sdSh=bBox(p-vec2(0.018,0.028),hs,0.035);
+ col=mix(col,col*0.42,(1.0-smoothstep(-0.04,0.05,sdSh))*0.58);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ float ang=atan(p.y,p.x);
+ vec3 tex=spectral(ang*0.22+length(p)*1.15-phase+seed*0.13);
+ tex=mix(tex,vec3(0.92,0.95,1.0),0.38);
+ tex*=0.82+0.36*fbm3(p*7.0+seed);
+ float sweep=mix(-hs.x-0.2,hs.x+0.2,fract(phase+seed*0.19));
+ float dx=p.x+p.y*0.5-sweep;
+ tex+=vec3(1.0)*exp(-dx*dx*55.0)*0.35;
+ float star=bStar(p/(hs.y*0.62));
+ tex=mix(tex,vec3(1.0),(1.0-smoothstep(-0.04,0.04,star))*0.35);
+ tex*=0.84+0.16*smoothstep(-0.03,0.0,sd);
+ return mix(col,tex,m);}
+vec3 cassetteArt(vec3 col,vec2 d,vec2 pos,float size,float rot,vec3 body,
+                 vec3 label,float phase,float seed){
+ vec2 hs=vec2(size,size*0.64);
+ pos+=bobOff(phase,seed,0.011);
+ rot+=bobRot(phase,seed);
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(length(hs)+0.18)*(length(hs)+0.18))return col;
+ vec2 p=rotP(rel,rot);
+ float sd=bBox(p,hs,0.055);
+ float sdSh=bBox(p-vec2(0.02,0.032),hs,0.055);
+ col=mix(col,col*0.40,(1.0-smoothstep(-0.04,0.055,sdSh))*0.60);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ vec3 tex=body*(0.82+0.38*clamp(0.5-p.y/(hs.y*2.0),0.0,1.0));
+ tex*=0.92+0.16*fbm3(p*8.0+seed);
+ float labelSd=bBox(p-vec2(0.0,-hs.y*0.28),vec2(hs.x*0.88,hs.y*0.58),0.03);
+ vec3 lab=label*(0.94+0.12*fbm3(p*9.0+seed));
+ float stripe=smoothstep(0.2,0.8,0.5+0.5*sin(p.x*9.0+seed));
+ lab=mix(lab,body,stripe*0.28*step(p.y,-hs.y*0.62));
+ float write=(1.0-smoothstep(0.004,0.010,
+   abs(p.y+hs.y*0.68-0.012*sin(p.x*40.0+seed))))
+   *step(abs(p.x),hs.x*0.55);
+ lab=mix(lab,vec3(0.25,0.28,0.40),write*0.6);
+ tex=mix(tex,lab,1.0-smoothstep(-aaD(),aaD(),labelSd));
+ float winSd=bBox(p-vec2(0.0,-hs.y*0.10),vec2(hs.x*0.62,hs.y*0.34),0.035);
+ tex=mix(tex,vec3(0.07,0.06,0.09),1.0-smoothstep(-aaD(),aaD(),winSd));
+ for(int i=0;i<2;i++){
+  float side=i==0?-1.0:1.0;
+  vec2 rp=p-vec2(side*hs.x*0.36,-hs.y*0.10);
+  float rr=length(rp)/(hs.y*0.30);
+  float reel=1.0-smoothstep(0.92,1.0,rr);
+  float spokes=0.5+0.5*sin(atan(rp.y,rp.x)*3.0-phase*12.56637*side);
+  vec3 reelCol=mix(vec3(0.16,0.14,0.18),vec3(0.96,0.94,0.90),
+                   smoothstep(0.35,0.65,spokes)*step(0.30,rr));
+  reelCol=mix(reelCol,body,1.0-smoothstep(0.22,0.30,rr));
+  tex=mix(tex,reelCol,reel);}
+ float tapeLine=(1.0-smoothstep(0.006,0.014,abs(p.y+hs.y*0.10)))
+   *step(abs(p.x),hs.x*0.36);
+ tex=mix(tex,vec3(0.30,0.18,0.12),tapeLine*0.8);
+ float trap=bQuad(p,vec2(-hs.x*0.62,hs.y),vec2(hs.x*0.62,hs.y),
+                   vec2(hs.x*0.46,hs.y*0.42),vec2(-hs.x*0.46,hs.y*0.42));
+ tex=mix(tex,tex*0.78,(1.0-smoothstep(-aaD(),aaD(),trap))*0.7);
+ float holes=min(length(p-vec2(-hs.x*0.30,hs.y*0.72)),
+                 length(p-vec2(hs.x*0.30,hs.y*0.72)))-hs.y*0.11;
+ tex=mix(tex,vec3(0.08),(1.0-smoothstep(-aaD(),aaD(),holes))*0.9);
+ vec2 sp=abs(p)-hs+vec2(0.045);
+ float screw=length(sp)-0.016;
+ tex=mix(tex,vec3(0.75,0.77,0.80),
+         (1.0-smoothstep(-aaD(),aaD(),screw))*0.9);
+ float sweep=mix(-hs.x-0.2,hs.x+0.2,fract(phase+seed*0.23));
+ float dx=p.x+p.y*0.4-sweep;
+ tex+=vec3(1.0)*exp(-dx*dx*48.0)*0.10;
+ return mix(col,tex,m);}
+vec3 cdArt(vec3 col,vec2 d,vec2 pos,float size,float phase,float seed){
+ pos+=bobOff(phase,seed,0.010);
+ vec2 p=d-pos;
+ float r=length(p);
+ if(r>size+0.16)return col;
+ float sd=r-size;
+ col=mix(col,col*0.42,(1.0-smoothstep(-0.04,0.06,sd))*0.55);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ float ang=atan(p.y,p.x);
+ float rn=r/size;
+ vec3 tex=mix(vec3(0.82,0.85,0.90),
+              spectral(ang*0.16+rn*1.35-phase+seed*0.1),0.62);
+ tex*=0.90+0.10*sin(rn*160.0);
+ float wedge=pow(max(cos(ang-phase*6.28318+seed),0.0),7.0);
+ float wedge2=pow(max(cos(ang-phase*6.28318+3.14159+seed),0.0),7.0);
+ tex+=vec3(1.0)*(wedge+wedge2*0.6)*0.28*smoothstep(0.18,0.45,rn);
+ tex=mix(tex,vec3(0.94,0.95,0.97),1.0-smoothstep(0.16,0.20,rn));
+ tex=mix(tex,vec3(0.55,0.58,0.64),1.0-smoothstep(0.07,0.10,rn));
+ tex*=0.85+0.15*smoothstep(-0.025,0.0,sd);
+ return mix(col,tex,m);}
+float flowerSd(vec2 q){
+ float sd=1e5;
+ for(int i=0;i<6;i++){
+  float a=float(i)*1.0472;
+  vec2 rp=rotP(q,a);
+  sd=min(sd,bEllipse(rp-vec2(0.0,-0.52),vec2(0.34,0.60)));}
+ return sd;}
+vec3 flowerArt(vec3 col,vec2 d,vec2 pos,float size,float rot,vec3 petal,
+               vec3 center,float phase,float seed){
+ pos+=bobOff(phase,seed,0.012);
+ rot+=bobRot(phase,seed)*2.0;
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(size*1.45)*(size*1.45))return col;
+ vec2 q=rotP(rel,rot)/size;
+ float sd=flowerSd(q);
+ float sdSh=flowerSd(q-vec2(0.07,0.10));
+ col=mix(col,col*0.45,(1.0-smoothstep(-0.06,0.10,sdSh-0.10))*0.55);
+ float border=1.0-smoothstep(-aaD()/size,aaD()/size,sd-0.10);
+ col=mix(col,vec3(0.98,0.97,0.95),border);
+ float m=1.0-smoothstep(-aaD()/size,aaD()/size,sd);
+ if(m<=0.001)return col;
+ float r=length(q);
+ vec3 tex=mix(center,petal,smoothstep(0.18,0.85,r));
+ tex=mix(tex,vec3(1.0),smoothstep(0.75,1.12,r)*0.35);
+ float vein=smoothstep(0.92,0.99,abs(sin(atan(q.y,q.x)*3.0+1.5708)));
+ tex*=1.0-vein*0.16*smoothstep(0.25,0.8,r);
+ tex*=0.92+0.16*fbm3(q*5.0+seed);
+ float cen=1.0-smoothstep(0.30,0.36,r);
+ vec3 cenCol=center*(0.85+0.3*hash21(floor(q*22.0)+seed));
+ tex=mix(tex,cenCol,cen);
+ float gloss=exp(-length(q-vec2(-0.35,-0.45))*2.4);
+ tex+=vec3(1.0)*gloss*0.10;
+ return mix(col,tex,m);}
+float butterflySd(vec2 q){
+ float sd=bEllipse(rotP(q-vec2(-0.48,-0.30),0.55),vec2(0.54,0.36));
+ sd=min(sd,bEllipse(rotP(q-vec2(0.48,-0.30),-0.55),vec2(0.54,0.36)));
+ sd=min(sd,bEllipse(rotP(q-vec2(-0.42,0.36),-0.45),vec2(0.45,0.33)));
+ sd=min(sd,bEllipse(rotP(q-vec2(0.42,0.36),0.45),vec2(0.45,0.33)));
+ return sd;}
+vec3 butterflyArt(vec3 col,vec2 d,vec2 pos,float size,float rot,vec3 cA,
+                  vec3 cB,float phase,float seed){
+ pos+=bobOff(phase,seed,0.014);
+ rot+=bobRot(phase,seed)*2.0;
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(size*1.5)*(size*1.5))return col;
+ vec2 q=rotP(rel,rot)/size;
+ float flap=0.74+0.26*sin(18.84956*phase+seed*3.0);
+ vec2 fq=vec2(q.x/flap,q.y);
+ float sd=butterflySd(fq);
+ float sdSh=butterflySd(fq-vec2(0.07,0.10));
+ col=mix(col,col*0.45,(1.0-smoothstep(-0.06,0.10,sdSh-0.09))*0.55);
+ float border=1.0-smoothstep(-aaD()/size,aaD()/size,sd-0.09);
+ col=mix(col,vec3(0.98,0.97,0.95),border);
+ float m=1.0-smoothstep(-aaD()/size,aaD()/size,sd);
+ if(m>0.001){
+  float r=length(fq);
+  vec3 tex=mix(cA,cB,smoothstep(0.10,1.05,r));
+  tex*=0.90+0.20*fbm3(fq*5.0+seed);
+  float spots=min(min(length(fq-vec2(-0.55,-0.38)),
+                      length(fq-vec2(0.55,-0.38))),
+                  min(length(fq-vec2(-0.45,0.42)),
+                      length(fq-vec2(0.45,0.42))))-0.13;
+  tex=mix(tex,vec3(1.0),(1.0-smoothstep(-0.03,0.03,spots))*0.75);
+  float edge=smoothstep(-0.16,0.0,sd);
+  tex=mix(tex,vec3(0.16,0.12,0.20),(1.0-edge)*0.45);
+  col=mix(col,tex,m);}
+ float body=bSeg(q,vec2(0.0,-0.52),vec2(0.0,0.62))-0.10;
+ col=mix(col,vec3(0.14,0.11,0.16),
+         1.0-smoothstep(-aaD()/size,aaD()/size,body));
+ float head=length(q-vec2(0.0,-0.62))-0.15;
+ col=mix(col,vec3(0.14,0.11,0.16),
+         1.0-smoothstep(-aaD()/size,aaD()/size,head));
+ float ant=min(bSeg(q,vec2(0.0,-0.68),vec2(-0.42,-1.02)),
+               bSeg(q,vec2(0.0,-0.68),vec2(0.42,-1.02)))-0.028;
+ col=mix(col,vec3(0.14,0.11,0.16),
+         1.0-smoothstep(-aaD()/size,aaD()/size,ant));
+ return col;}
+vec3 leafArt(vec3 col,vec2 d,vec2 pos,float size,float rot,vec3 leaf,
+             float phase,float seed){
+ pos+=bobOff(phase,seed,0.012);
+ rot+=sin(6.28318*phase+seed)*0.05;
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(size*1.4)*(size*1.4))return col;
+ vec2 q=rotP(rel,rot)/size;
+ float sd=bEllipse(q,vec2(0.42,1.0));
+ sd=max(sd,-bEllipse(q-vec2(0.55,0.0),vec2(0.55,1.15)));
+ float border=1.0-smoothstep(-aaD()/size,aaD()/size,sd-0.08);
+ col=mix(col,col*0.5,(1.0-smoothstep(-0.05,0.08,sd-0.02))*0.35);
+ col=mix(col,vec3(0.97,0.96,0.92),border*0.9);
+ float m=1.0-smoothstep(-aaD()/size,aaD()/size,sd);
+ if(m<=0.001)return col;
+ vec3 tex=leaf*(0.82+0.36*clamp(0.5-q.y*0.4,0.0,1.0));
+ tex*=0.90+0.20*fbm3(q*6.0+seed);
+ float vein=1.0-smoothstep(0.015,0.045,abs(q.x+0.06*sin(q.y*3.0)));
+ tex=mix(tex,vec3(0.92,0.95,0.82),vein*0.55);
+ float sideVein=smoothstep(0.90,0.99,
+   abs(sin((q.y+abs(q.x)*1.4)*9.0)));
+ tex*=1.0-sideVein*0.10;
+ return mix(col,tex,m);}
+vec2 tagPoint(float i){
+ if(i<0.5)return vec2(-1.05,0.22);
+ if(i<1.5)return vec2(-0.72,-0.52);
+ if(i<2.5)return vec2(-0.46,0.34);
+ if(i<3.5)return vec2(-0.20,-0.56);
+ if(i<4.5)return vec2(0.02,0.30);
+ if(i<5.5)return vec2(0.30,-0.46);
+ if(i<6.5)return vec2(0.56,0.24);
+ if(i<7.5)return vec2(0.84,-0.30);
+ return vec2(1.08,0.08);}
+vec3 graffitiTag(vec3 col,vec2 d,vec2 pos,float size,float rot,vec3 paint,
+                 vec3 outline,float phase,float seed){
+ pos+=bobOff(phase,seed,0.006);
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(size*1.45)*(size*1.45))return col;
+ vec2 q=rotP(rel,rot)/size;
+ float sd=1e5;
+ for(int i=0;i<8;i++){
+  float fi=float(i);
+  sd=min(sd,bSeg(q,tagPoint(fi),tagPoint(fi+1.0)));}
+ float under=bSeg(q,vec2(-0.95,0.52),vec2(0.95,0.40));
+ sd=min(sd,under+0.03);
+ float drip1=bSeg(q,vec2(-0.46,0.30),
+   vec2(-0.46,0.30+0.34+0.10*sin(6.28318*phase+seed)));
+ float drip2=bSeg(q,vec2(0.30,-0.10),
+   vec2(0.30,0.28+0.08*sin(6.28318*phase+seed+2.0)));
+ float drips=min(drip1,drip2);
+ float aa=aaD()/size;
+ col=mix(col,outline,1.0-smoothstep(-aa,aa,sd-0.17));
+ col=mix(col,paint,1.0-smoothstep(-aa,aa,sd-0.095));
+ col=mix(col,paint*0.85,1.0-smoothstep(-aa,aa,drips-0.035));
+ float hi=1.0-smoothstep(-aa,aa,sd-0.045);
+ col=mix(col,mix(paint,vec3(1.0),0.55),hi*0.55);
+ float spray=fbm3(q*7.0+seed);
+ col=mix(col,paint,smoothstep(0.62,0.85,spray)
+   *(1.0-smoothstep(0.10,0.42,sd))*0.30);
+ return col;}
+vec3 inkSplat(vec3 col,vec2 d,vec2 pos,float size,vec3 ink,
+              float phase,float seed){
+ pos+=bobOff(phase,seed,0.008);
+ vec2 p=d-pos;
+ float r=length(p);
+ if(r>size*2.2)return col;
+ float ang=atan(p.y,p.x);
+ float wob=0.55+0.50*vnoise(vec2(ang*2.3+seed,seed));
+ float sd=r-size*wob;
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ col=mix(col,ink,m*0.92);
+ for(int i=0;i<7;i++){
+  float fi=float(i);
+  float h=hash21(vec2(fi,seed));
+  float a=h*6.28318+seed;
+  vec2 dp=vec2(cos(a),sin(a))*size*(1.15+h*0.75);
+  float drop=length(p-dp)-size*(0.05+h*0.10);
+  col=mix(col,ink,(1.0-smoothstep(-aaD(),aaD(),drop))*0.9);}
+ float gloss=exp(-length(p-vec2(-size*0.25,-size*0.3))*8.0/size);
+ col+=vec3(1.0)*gloss*m*0.10;
+ return col;}
+vec3 chainLink(vec3 col,vec2 d,vec2 pos,vec2 hs,float rot,float phase,
+               float seed){
+ vec2 p=rotP(d-pos,rot);
+ float region=(1.0-smoothstep(hs.x-0.10,hs.x,abs(p.x)))
+   *(1.0-smoothstep(hs.y-0.10,hs.y,abs(p.y)));
+ if(region<=0.001)return col;
+ float u=(p.x+p.y)*7.5;
+ float v=(p.x-p.y)*7.5;
+ float w1=smoothstep(0.40,0.5,abs(fract(u)-0.5));
+ float w2=smoothstep(0.40,0.5,abs(fract(v)-0.5));
+ float wire=max(w1,w2);
+ float shimmer=0.75+0.25*sin(6.28318*phase+p.x*4.0+seed);
+ vec3 metal=mix(vec3(0.32,0.34,0.38),vec3(0.78,0.82,0.88),wire*shimmer);
+ col=mix(col,col*0.55,region*0.35);
+ col=mix(col,metal,wire*region*0.62);
+ return col;}
+vec3 smokeLayer(vec3 col,vec2 d,vec3 smoke,float amt,float phase,
+                float seed){
+ float T=6.28318*phase;
+ vec2 sp=d*1.25+vec2(sin(T+seed)*0.38,cos(T*1.0+seed)*0.20)+seed;
+ float n=fbm(sp);
+ float n2=fbm3(sp*2.2+4.0);
+ float a=smoothstep(0.48,0.82,n*0.72+n2*0.38)*amt;
+ a*=1.0-smoothstep(0.7,2.3,length(d*vec2(0.75,1.0)));
+ return mix(col,smoke,a);}
+vec3 waveLayers(vec3 col,vec2 d,float baseY,vec3 cA,vec3 cB,vec3 cC,
+                float phase,float seed){
+ float T=6.28318*phase;
+ for(int k=0;k<4;k++){
+  float fk=float(k);
+  float curve=baseY+fk*0.17
+    +0.075*sin(d.x*2.1+T+fk*1.7+seed)
+    +0.032*sin(d.x*4.9-T*2.0+fk*2.3);
+  float fill=smoothstep(curve,curve+0.025,d.y);
+  vec3 wc=mix(cA,cB,fk/3.0);
+  wc=mix(wc,cC,clamp((d.y-curve)*1.4,0.0,1.0)*0.55);
+  wc*=0.92+0.16*fbm3(d*4.0+fk+seed);
+  col=mix(col,wc,fill*0.88);
+  float dy=(d.y-curve)/0.020;
+  col+=vec3(1.0)*exp(-dy*dy)*(0.34-fk*0.05);
+  vec2 fg=d*11.0+fk*7.0;
+  float fh=hash21(floor(fg)+seed);
+  float foam=(1.0-smoothstep(0.04,0.20,length(fract(fg)-0.5)))
+    *step(0.86,fh)*fill;
+  col+=vec3(1.0)*foam*0.35;}
+ return col;}
+vec3 contourLines(vec3 col,vec2 d,vec3 ink,float amt,float phase,
+                  float seed){
+ float v=fbm(d*1.25+seed)+0.035*sin(6.28318*phase+seed);
+ float f=abs(fract(v*10.0)-0.5);
+ float line=smoothstep(0.44,0.5,f);
+ float f2=abs(fract(v*30.0)-0.5);
+ line=max(line,smoothstep(0.46,0.5,f2)*0.45);
+ return mix(col,ink,line*amt);}
+vec3 silkBands(vec3 col,vec2 d,float phase,float seed){
+ float T=6.28318*phase;
+ for(int k=0;k<4;k++){
+  float fk=float(k);
+  float cy=-0.85+fk*0.52+0.24*sin(d.x*1.35+T+fk*1.8+seed)
+    +0.10*sin(d.x*3.1-T*2.0+fk);
+  float dy=(d.y-cy)/0.20;
+  vec3 sc=spectral(fk*0.21+phase*0.35+d.x*0.06+seed*0.05);
+  sc=mix(sc,vec3(1.0),0.35);
+  col+=sc*exp(-dy*dy)*0.30;
+  float edge=(d.y-cy-0.16)/0.018;
+  col+=vec3(1.0)*exp(-edge*edge)*0.10;}
+ return col;}
+vec3 bokehField(vec3 col,vec2 d,float scale,vec3 color,float amt,
+                float phase,float seed){
+ vec2 g=d*scale;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+17.31);
+ vec2 c=(vec2(h,h2)-0.5)*0.55;
+ c+=vec2(sin(6.28318*phase+h*31.0),
+         cos(6.28318*phase+h2*27.0))*0.045;
+ float r=0.10+0.20*h2;
+ float dist=length(f-c);
+ float fill=(1.0-smoothstep(r*0.55,r,dist))*0.35;
+ float ring=(1.0-smoothstep(0.015,0.05,abs(dist-r)))*0.8;
+ float tw=0.55+0.45*sin(12.56637*phase+h*43.0);
+ return col+color*(fill+ring)*amt*tw*step(0.30,h);}
+vec3 glitterField(vec3 col,vec2 d,float scale,float amt,float phase,
+                  float seed){
+ vec2 g=d*scale;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ vec2 c=(vec2(hash21(id+seed+3.0),hash21(id+seed+7.0))-0.5)*0.6;
+ vec2 p=f-c;
+ float tw=0.5+0.5*sin(18.84956*phase+h*57.0);
+ float diamond=1.0-smoothstep(0.02,0.16,abs(p.x)+abs(p.y));
+ float cross=(1.0-smoothstep(0.01,0.05,min(abs(p.x),abs(p.y))))
+   *(1.0-smoothstep(0.10,0.30,max(abs(p.x),abs(p.y))));
+ vec3 gc=spectral(h+phase*0.4);
+ gc=mix(gc,vec3(1.0),0.45);
+ return col+gc*max(diamond,cross*0.8)*amt*tw*step(0.55,h);}
+vec3 dotField(vec3 col,vec2 d,float phase,float scale,vec3 color,
+              float seed,float amt,float radScale){
+ vec2 g=d*scale;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+17.31);
+ vec2 off=(vec2(h,h2)-0.5)*0.62/clamp(radScale,1.0,3.0);
+ float r=(0.035+0.075*h2)*radScale;
+ float tw=0.45+0.55*(1.0-abs(fract(phase*2.0+h*7.31)*2.0-1.0));
+ float a=(1.0-smoothstep(r*0.25,r,length(f-off)))*amt*tw;
+ return col+color*a;}
+vec3 confettiField(vec3 col,vec2 d,float phase,float seed){
+ vec2 g=d*3.4;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+9.17);
+ vec2 c=(vec2(h,h2)-0.5)*0.55;
+ c.y+=sin(12.56637*phase+h*31.0)*0.07;
+ c.x+=sin(6.28318*phase+h2*27.0)*0.05;
+ vec2 p=f-c;
+ float rot=phase*6.28318*(h>0.5?1.0:-1.0)+h*6.28;
+ vec2 rp=rotP(p,rot);
+ float sd=bBox(rp,vec2(0.16,0.065),0.025);
+ vec3 cc=spectral(h*0.92+0.04);
+ cc=mix(cc,vec3(1.0),0.25+0.35*abs(sin(rot*2.0)));
+ float m=(1.0-smoothstep(-0.02,0.02,sd))*step(0.22,h);
+ col=mix(col,col*0.55,m*0.35);
+ return mix(col,cc,m*0.92);}
+vec3 bubbleField(vec3 col,vec2 d,float phase,float seed){
+ vec2 g=d*2.9;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+13.73);
+ float rise=fract(h+phase);
+ vec2 c=vec2((h2-0.5)*0.5+0.05*sin(12.56637*phase+h*40.0),
+             (0.5-rise)*0.78);
+ float r=0.09+0.14*h2;
+ float dist=length(f-c);
+ float fade=sin(3.14159*rise);
+ float ring=(1.0-smoothstep(0.008,0.035,abs(dist-r)))*0.65*fade;
+ col=mix(col,vec3(1.0),ring);
+ vec3 tint=spectral(h+phase*0.3);
+ col+=tint*(1.0-smoothstep(r*0.4,r,dist))*0.14*fade;
+ vec2 hv=f-c-vec2(-r*0.38,-r*0.38);
+ col+=vec3(1.0)*exp(-dot(hv,hv)*220.0)*0.65*fade;
+ return col;}
+vec3 rainLines(vec3 col,vec2 d,float phase,float seed){
+ for(int layer=0;layer<2;layer++){
+  float fl=float(layer);
+  vec2 p=vec2(d.x+d.y*0.34,d.y);
+  vec2 g=vec2(p.x*(7.0+fl*3.0),p.y*(2.1+fl*0.7));
+  vec2 id=floor(g);
+  vec2 f=fract(g)-0.5;
+  float h=hash21(id+seed+fl*19.0);
+  float fall=fract(h+phase*(2.0+fl));
+  vec2 c=vec2((h-0.5)*0.6,(fall-0.5)*0.80);
+  vec2 dv=vec2((f.x-c.x)*3.2,max(abs(f.y-c.y)-0.20,0.0));
+  float fade=sin(3.14159*fall);
+  float a=(1.0-smoothstep(0.012,0.045,length(dv)))
+    *(0.42-fl*0.12)*fade*step(0.18,h);
+  col=mix(col,vec3(0.82,0.90,1.0),a);}
+ vec2 sg=vec2(d.x*6.0,1.0);
+ float sh=hash21(vec2(floor(sg.x),seed));
+ float splashR=fract(sh+phase*2.0);
+ float ring=abs(length(vec2(fract(sg.x)-0.5,
+   (d.y-0.98)*3.2))-splashR*0.30);
+ col+=vec3(0.75,0.88,1.0)
+   *(1.0-smoothstep(0.008,0.035,ring))
+   *(1.0-splashR)*step(0.82,d.y)*0.35;
+ return col;}
+vec3 speedTrails(vec3 col,vec2 d,float phase,vec3 cA,vec3 cB,float seed){
+ for(int i=0;i<16;i++){
+  float fi=float(i);
+  float h=hash21(vec2(fi*3.17,seed));
+  float h2=hash21(vec2(fi*5.71,seed+2.9));
+  float y=-1.05+h*2.1;
+  float travel=fract(h*7.13+phase*2.0);
+  float x=2.45-travel*4.9;
+  float len=0.30+0.65*h2;
+  vec2 dv=vec2(max(abs(d.x-x)-len*0.5,0.0),d.y-y);
+  float core=1.0-smoothstep(0.004,0.016,length(dv));
+  float glow=exp(-abs(d.y-y)*26.0)
+    *(1.0-smoothstep(len*0.4,len*0.75,abs(d.x-x)));
+  float fade=sin(3.14159*travel);
+  vec3 tc=mix(cA,cB,h2);
+  col+=tc*(core*0.75+glow*0.28)*fade;}
+ return col;}
+vec3 skylineBg(vec3 col,vec2 d,float horizon,vec3 building,vec3 winCol,
+               float phase,float seed){
+ float bx=(d.x+2.1)/0.30;
+ float bid=floor(bx);
+ float bh=0.22+0.72*hash21(vec2(bid,seed));
+ float mask=step(horizon-bh,d.y)*step(d.y,horizon+0.35);
+ float edge=1.0-smoothstep(0.0,0.012,abs(fract(bx)-0.5)-0.46);
+ col=mix(col,building,mask*0.94);
+ vec2 wg=vec2(d.x*24.0,d.y*17.0);
+ float wh=hash21(floor(wg)+seed*3.0);
+ vec2 wf=fract(wg);
+ float win=step(0.30,wf.x)*step(wf.x,0.70)*step(0.32,wf.y)
+   *step(wf.y,0.68)*step(0.62,wh)*mask;
+ col+=winCol*win*(0.55+0.45*sin(12.56637*phase+wh*47.0))*0.85;
+ float beacon=exp(-length(vec2(fract(bx)-0.5,
+   (d.y-horizon+bh)*3.4))*9.0);
+ col+=vec3(1.0,0.22,0.25)*beacon
+   *(0.35+0.65*pow(0.5+0.5*sin(12.56637*phase+bid),3.0))
+   *step(0.72,hash21(vec2(bid,seed+8.0)));
+ col+=winCol*exp(-abs(d.y-horizon+0.02)*20.0)*0.10;
+ return col;}
+vec3 signBar(vec3 col,vec2 d,vec2 pos,float len,float rot,vec3 neon,
+             float phase,float seed){
+ vec2 p=rotP(d-pos,rot);
+ float flick=0.84+0.16*sin(25.13274*phase+seed)
+   +0.06*sin(62.83185*phase+seed*2.0);
+ float core=bSeg(p,vec2(0.0,-len),vec2(0.0,len));
+ col+=neon*exp(-core*34.0)*0.95*flick;
+ col+=neon*exp(-core*9.0)*0.34*flick;
+ col=mix(col,vec3(1.0),(1.0-smoothstep(0.004,0.014,core))*0.85*flick);
+ float mount=min(length(p-vec2(0.0,-len)),length(p-vec2(0.0,len)))-0.028;
+ col=mix(col,vec3(0.10,0.10,0.12),
+         1.0-smoothstep(-aaD(),aaD(),mount));
+ return col;}
+vec3 rainbowArt(vec3 col,vec2 d,vec2 pos,float size,float phase,
+                float seed){
+ pos+=bobOff(phase,seed,0.010);
+ vec2 p=d-pos;
+ float r=length(p);
+ if(r>size+0.14)return col;
+ float band=floor((size-r)/(size*0.16));
+ float inBand=step(0.0,band)*step(band,5.0)*step(p.y,0.06);
+ vec3 rc=spectral(band*0.14+0.02);
+ rc=mix(rc,vec3(1.0),0.22);
+ float edge=(1.0-smoothstep(size-0.03,size,r))
+   *smoothstep(size*0.18,size*0.24,r);
+ col=mix(col,col*0.55,inBand*edge*0.30);
+ col=mix(col,rc,inBand*edge*0.92);
+ float shine=exp(-abs(p.x+p.y*0.4
+   -mix(-size,size,fract(phase+seed*0.15)))*7.0);
+ col+=vec3(1.0)*shine*inBand*edge*0.16;
+ for(int i=0;i<2;i++){
+  float side=i==0?-1.0:1.0;
+  vec2 cp=p-vec2(side*size*0.92,0.02);
+  float cloud=min(length(cp)-size*0.20,
+    min(length(cp-vec2(side*size*0.16,-size*0.08))-size*0.16,
+        length(cp+vec2(side*size*0.15,size*0.03))-size*0.15));
+  col=mix(col,vec3(0.99,0.97,0.96),
+          1.0-smoothstep(-aaD(),aaD(),cloud));}
+ return col;}
+vec3 postmark(vec3 col,vec2 d,vec2 pos,float size,float rot,vec3 ink,
+              float phase,float seed){
+ pos+=bobOff(phase,seed,0.008);
+ vec2 p=rotP(d-pos,rot);
+ if(length(p)>size*1.7)return col;
+ float ring=abs(length(p)-size);
+ float ring2=abs(length(p)-size*0.78);
+ col=mix(col,ink,(1.0-smoothstep(0.004,0.012,ring))*0.62);
+ col=mix(col,ink,(1.0-smoothstep(0.003,0.010,ring2))*0.50);
+ float wave=abs(p.y-0.16*sin(p.x*16.0+seed));
+ float lines=(1.0-smoothstep(0.004,0.012,
+   abs(fract(p.y/(size*0.30))-0.5)*size*0.30))
+   *step(size*0.4,p.x)*step(p.x,size*1.55)
+   *step(abs(p.y),size*0.75);
+ col=mix(col,ink,lines*0.42);
+ float star=bStar(p/(size*0.42));
+ col=mix(col,ink,(1.0-smoothstep(-0.04,0.04,star))*0.55);
+ return col;}
+vec3 waxSeal(vec3 col,vec2 d,vec2 pos,float size,vec3 wax,float phase,
+             float seed){
+ pos+=bobOff(phase,seed,0.010);
+ vec2 p=d-pos;
+ float r=length(p);
+ if(r>size*1.5)return col;
+ float wob=0.88+0.16*vnoise(vec2(atan(p.y,p.x)*2.6+seed,seed));
+ float sd=r-size*wob;
+ col=mix(col,col*0.45,(1.0-smoothstep(-0.03,0.05,sd))*0.55);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m<=0.001)return col;
+ vec3 tex=wax*(0.78+0.42*clamp(0.5-p.y/(size*2.0),0.0,1.0));
+ tex*=0.92+0.16*fbm3(p*14.0+seed);
+ float ring=abs(r-size*0.68);
+ tex=mix(tex,wax*0.62,(1.0-smoothstep(0.004,0.014,ring))*0.8);
+ float star=bStar(rotP(p,sin(6.28318*phase+seed)*0.05)/(size*0.48));
+ tex=mix(tex,wax*1.28,(1.0-smoothstep(-0.04,0.04,star))*0.75);
+ tex+=vec3(1.0)*exp(-length(p-vec2(-size*0.35,-size*0.4))*5.0/size)*0.16;
+ return mix(col,tex,m);}
+vec3 shellArt(vec3 col,vec2 d,vec2 pos,float size,float rot,vec3 cA,
+              vec3 cB,float phase,float seed){
+ pos+=bobOff(phase,seed,0.011);
+ rot+=bobRot(phase,seed)*2.0;
+ vec2 rel=d-pos;
+ if(dot(rel,rel)>(size*1.45)*(size*1.45))return col;
+ vec2 q=rotP(rel,rot)/size;
+ float sd=bEllipse(q,vec2(0.92,1.0));
+ sd=max(sd,-bEllipse(q-vec2(0.0,1.05),vec2(0.75,0.55)));
+ float border=1.0-smoothstep(-aaD()/size,aaD()/size,sd-0.09);
+ col=mix(col,col*0.5,(1.0-smoothstep(-0.05,0.08,sd-0.02))*0.35);
+ col=mix(col,vec3(0.98,0.97,0.95),border*0.9);
+ float m=1.0-smoothstep(-aaD()/size,aaD()/size,sd);
+ if(m<=0.001)return col;
+ float ang=atan(q.y+0.85,q.x);
+ float ribs=0.5+0.5*sin(ang*11.0);
+ vec3 tex=mix(cA,cB,ribs*0.65+length(q)*0.25);
+ tex*=0.90+0.20*fbm3(q*6.0+seed);
+ float rings=smoothstep(0.86,0.98,abs(sin(length(q-vec2(0.0,0.85))*9.0)));
+ tex*=1.0-rings*0.14;
+ tex+=vec3(1.0)*exp(-length(q-vec2(-0.35,-0.45))*2.2)*0.14;
+ return mix(col,tex,m);}
+vec3 palmTree(vec3 col,vec2 d,vec2 base,float size,float flip,vec3 ink,
+              float phase,float seed){
+ vec2 p=vec2((d.x-base.x)*flip,d.y-base.y)/size;
+ if(length(p)>1.6)return col;
+ float sway=0.05*sin(6.28318*phase+seed);
+ vec2 top=vec2(0.28+sway,-1.05);
+ float trunk=bSeg(p,vec2(0.0,0.0),vec2(0.16,-0.55));
+ trunk=min(trunk,bSeg(p,vec2(0.16,-0.55),top));
+ float sd=trunk-0.045;
+ for(int i=0;i<6;i++){
+  float fi=float(i);
+  float a=-2.75+fi*0.52+sway;
+  vec2 mid=top+vec2(cos(a),sin(a))*0.48;
+  vec2 end=mid+vec2(cos(a+0.75),sin(a+0.75))*0.46;
+  sd=min(sd,bSeg(p,top,mid)-0.030);
+  sd=min(sd,bSeg(p,mid,end)-0.020);}
+ float coco=min(length(p-top-vec2(-0.09,0.10)),
+                length(p-top-vec2(0.10,0.12)))-0.085;
+ sd=min(sd,coco);
+ return mix(col,ink,1.0-smoothstep(-aaD()/size,aaD()/size,sd));}
+vec3 planetArt(vec3 col,vec2 d,vec2 pos,float size,vec3 cA,vec3 cB,
+               float phase,float seed){
+ pos+=bobOff(phase,seed,0.012);
+ vec2 p=d-pos;
+ float r=length(p);
+ if(r>size*1.85)return col;
+ vec2 rp=rotP(p,0.38);
+ float ringBack=abs(bEllipse(rp,vec2(size*1.55,size*0.42)))-size*0.075;
+ col=mix(col,mix(cB,vec3(1.0),0.45),
+         (1.0-smoothstep(0.0,size*0.06,ringBack))*step(p.y,0.0)*0.75);
+ float sd=r-size;
+ col=mix(col,col*0.45,(1.0-smoothstep(-0.04,0.06,sd))*0.50);
+ float m=1.0-smoothstep(-aaD(),aaD(),sd);
+ if(m>0.001){
+  vec2 q=p/size;
+  vec3 tex=mix(cA,cB,clamp(q.y*0.5+0.5,0.0,1.0));
+  tex*=0.88+0.24*sin(q.y*13.0+fbm3(q*3.0+seed)*4.0);
+  tex*=0.80+0.38*clamp(0.55-q.x*0.45-q.y*0.25,0.0,1.0);
+  float spot=exp(-length(q-vec2(0.32,0.28))*4.5);
+  tex=mix(tex,vec3(1.0,0.72,0.55),spot*0.55);
+  tex+=vec3(0.65,0.85,1.0)*pow(clamp(1.0-r/size,0.0,1.0),1.5)*0.10;
+  col=mix(col,tex,m);}
+ float ringFront=abs(bEllipse(rp,vec2(size*1.55,size*0.42)))-size*0.075;
+ float ringTex=0.75+0.25*sin(atan(rp.y,rp.x)*24.0-phase*12.56637);
+ col=mix(col,mix(cB,vec3(1.0),0.55)*ringTex,
+         (1.0-smoothstep(0.0,size*0.06,ringFront))*step(0.0,p.y)*0.88);
+ float moonAng=phase*6.28318+seed;
+ vec2 moonPos=pos+vec2(cos(moonAng)*size*1.72,
+                       sin(moonAng)*size*0.55);
+ float moon=length(d-moonPos)-size*0.17;
+ col=mix(col,vec3(0.88,0.90,0.95),
+         1.0-smoothstep(-aaD(),aaD(),moon));
+ col=mix(col,vec3(0.62,0.66,0.74),
+         (1.0-smoothstep(-aaD(),aaD(),
+           length(d-moonPos-vec2(size*0.05,size*0.03))-size*0.05))*0.7);
+ return col;}
+vec3 branchBlossom(vec3 col,vec2 d,vec2 pos,float size,float flip,
+                   float phase,float seed){
+ pos+=bobOff(phase,seed,0.008);
+ vec2 p=vec2((d.x-pos.x)*flip,d.y-pos.y)/size;
+ if(length(p)>1.7)return col;
+ float sway=0.03*sin(6.28318*phase+seed);
+ float sd=bSeg(p,vec2(-1.15,-0.55),vec2(0.15,-0.05+sway))-0.045;
+ sd=min(sd,bSeg(p,vec2(-0.35,-0.30),vec2(0.45,-0.72+sway))-0.030);
+ sd=min(sd,bSeg(p,vec2(0.15,-0.05+sway),vec2(0.95,0.28))-0.026);
+ col=mix(col,vec3(0.24,0.15,0.13),
+         1.0-smoothstep(-aaD()/size,aaD()/size,sd));
+ for(int i=0;i<9;i++){
+  float fi=float(i);
+  float h=hash21(vec2(fi,seed));
+  vec2 cp=vec2(-0.95+fi*0.23+(h-0.5)*0.16,
+               -0.48+fi*0.085+(hash21(vec2(fi,seed+4.0))-0.5)*0.34+sway);
+  float cr=0.13+h*0.11;
+  float cluster=length(p-cp)-cr;
+  vec3 pc=mix(vec3(1.0,0.68,0.80),vec3(1.0,0.90,0.93),h);
+  pc*=0.90+0.20*fbm3(p*8.0+fi);
+  col=mix(col,pc,(1.0-smoothstep(-aaD()/size,aaD()/size,cluster))*0.94);
+  float cen=length(p-cp)-cr*0.28;
+  col=mix(col,vec3(0.98,0.72,0.30),
+          (1.0-smoothstep(-aaD()/size,aaD()/size,cen))*0.85);}
+ return col;}
+vec3 petalField(vec3 col,vec2 d,vec3 petal,float amt,float phase,
+                float seed){
+ vec2 g=vec2(d.x*2.6,d.y*1.9);
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+9.0);
+ float fall=fract(h+phase);
+ vec2 c=vec2((h2-0.5)*0.55+0.16*sin(12.56637*phase+h*39.0),
+             (fall-0.5)*0.85);
+ vec2 p=f-c;
+ float rot=phase*12.56637*(h>0.5?1.0:-1.0)+h*6.28;
+ vec2 rp=rotP(p,rot);
+ float sd=bEllipse(rp,vec2(0.10,0.17));
+ float fade=sin(3.14159*fall);
+ float m=(1.0-smoothstep(-0.015,0.015,sd))*amt*fade*step(0.25,h);
+ vec3 pc=petal*(0.88+0.24*h2);
+ pc=mix(pc,vec3(1.0),(1.0-smoothstep(-0.12,0.05,rp.y))*0.35);
+ return mix(col,pc,m);}
+vec3 decoFan(vec3 col,vec2 d,vec3 gold,float phase,float seed){
+ vec2 c=vec2(0.0,1.42);
+ vec2 v=d-c;
+ float r=length(v);
+ float ang=atan(v.y,v.x);
+ float rays=pow(0.5+0.5*sin(ang*26.0+seed),6.0);
+ float fade=(1.0-smoothstep(0.55,2.65,r))*step(v.y,0.12);
+ col+=gold*rays*fade*0.20*(0.85+0.15*sin(6.28318*phase));
+ float arcs=smoothstep(0.46,0.5,abs(fract(r*3.4-phase*0.5)-0.5));
+ col+=gold*arcs*fade*0.16;
+ float sun=exp(-r*r*1.1);
+ col+=gold*sun*0.22;
+ return col;}
+vec3 grooveRings(vec3 col,vec2 d,vec2 pos,float size,vec3 ink,float amt,
+                 float phase,float seed){
+ float r=length(d-pos);
+ float rings=smoothstep(0.72,0.98,sin(r*46.0-phase*6.28318+seed));
+ float fade=1.0-smoothstep(size*0.35,size,r);
+ return mix(col,ink,rings*fade*amt);}
+vec3 checkerWarp(vec3 col,vec2 d,vec3 cA,vec3 cB,float y0,float y1,
+                 float phase,float seed){
+ float mask=smoothstep(y0-0.04,y0+0.04,d.y)
+   *(1.0-smoothstep(y1-0.04,y1+0.04,d.y));
+ if(mask<=0.001)return col;
+ vec2 p=vec2(d.x+0.10*sin(d.y*5.0+6.28318*phase+seed)
+             +phase*0.34,d.y);
+ vec2 g=p/0.17;
+ float chk=mod(floor(g.x)+floor(g.y),2.0);
+ vec3 tex=mix(cA,cB,chk);
+ tex*=0.90+0.20*fbm3(d*6.0+seed);
+ float gloss=exp(-abs(d.y-(y0+y1)*0.5)*5.0);
+ tex+=vec3(1.0)*gloss*0.08;
+ return mix(col,tex,mask*0.92);}
+vec3 halftoneBg(vec3 col,vec2 d,vec3 ink,float amt,float phase,
+                float seed){
+ vec2 g=d/0.11;
+ vec2 f=fract(g)-0.5;
+ float r=0.08+0.30*clamp(0.5+d.x*0.22
+   +0.16*sin(6.28318*phase+d.y*3.0+seed),0.0,1.0);
+ float dotM=1.0-smoothstep(r-0.06,r+0.06,length(f));
+ return mix(col,ink,dotM*amt);}
+vec3 seigaihaBg(vec3 col,vec2 d,vec3 ink,float amt,float phase,
+                float seed){
+ vec2 g=vec2(d.x+phase*0.34,d.y+seed);
+ float row=floor(g.y/0.17);
+ g.x+=mod(row,2.0)*0.17;
+ vec2 f=vec2(fract(g.x/0.34)-0.5,fract(g.y/0.17)-0.5);
+ float dist=length(vec2(f.x*0.34,f.y*0.17+0.085));
+ float line=0.0;
+ for(int k=0;k<3;k++){
+  float fk=float(k);
+  line=max(line,1.0-smoothstep(0.005,0.014,abs(dist-(0.17-fk*0.052))));}
+ return mix(col,ink,line*amt);}
 /* sticker kinds: 0 note, 1 star, 2 heart, 3 bolt, 4 sparkle, 5 smiley,
    6 cassette, 7 headphones, 8 mic, 9 speaker, 10 pick, 11 flame,
-   12 crown, 13 planet, 14 vinyl, 15 disco ball */
+   12 crown, 13 planet, 14 vinyl, 15 disco ball, 16 flower,
+   17 butterfly, 18 leaf */
 float stickerSD(vec2 q,float kind){
  if(kind<0.5)return bNote(q);
  if(kind<1.5)return bStar(q);
@@ -959,10 +2087,15 @@ float stickerSD(vec2 q,float kind){
  if(kind<11.5)return bFlame(q);
  if(kind<12.5)return bCrown(q);
  if(kind<13.5)return bPlanet(q);
- return length(q)-0.80;}
+ if(kind<14.5)return length(q)-0.80;
+ if(kind<15.5)return length(q)-0.80;
+ if(kind<16.5)return flowerSd(q*0.92);
+ if(kind<17.5)return butterflySd(q);
+ return max(bEllipse(q,vec2(0.42,1.0)),
+            -bEllipse(q-vec2(0.55,0.0),vec2(0.55,1.15)));}
 vec3 stickerDetail(vec3 col,vec2 q,float kind,vec3 fill,float fillM){
- vec2 gv=q-vec2(-0.32,-0.38);
- col+=vec3(exp(-dot(gv,gv)*7.0)*0.18*fillM);
+ vec2 gv=q-vec2(-0.32,-0.42);
+ col+=vec3(exp(-dot(gv,gv)*6.0)*0.16*fillM);
  if(kind>5.5&&kind<6.5){
   float win=bBox(q-vec2(0.0,-0.10),vec2(0.62,0.29),0.08);
   col=mix(col,vec3(0.97,0.95,0.90),
@@ -985,13 +2118,21 @@ vec3 stickerDetail(vec3 col,vec2 q,float kind,vec3 fill,float fillM){
   float mouth=max(abs(length(q-vec2(0.0,-0.02))-0.42)-0.055,0.05-q.y);
   col=mix(col,vec3(0.16,0.10,0.02),
           (1.0-smoothstep(-0.03,0.03,mouth))*fillM);
- }else if(kind>14.5){
+  float cheeks=min(length(q-vec2(-0.48,0.12)),
+                   length(q-vec2(0.48,0.12)))-0.13;
+  col=mix(col,vec3(1.0,0.55,0.55),
+          (1.0-smoothstep(-0.05,0.05,cheeks))*0.45*fillM);
+ }else if(kind>14.5&&kind<15.5){
   vec2 g=abs(fract(q*2.6)-0.5);
   float line=smoothstep(0.44,0.5,max(g.x,g.y));
   col=mix(col,vec3(0.15,0.12,0.25),line*0.35*fillM);
- }else if(kind>13.5){
+  col=mix(col,spectral(q.x*0.4+q.y*0.3),
+          (1.0-line)*0.22*fillM);
+ }else if(kind>13.5&&kind<14.5){
   float ring=0.5+0.5*sin(length(q)*46.0);
   col=mix(col,vec3(1.0),ring*0.10*fillM);
+  col=mix(col,spectral(atan(q.y,q.x)*0.16+length(q)),
+          smoothstep(0.35,0.80,length(q))*0.35*fillM);
   col=mix(col,vec3(0.97,0.95,0.90),
           (1.0-smoothstep(-0.03,0.03,length(q)-0.32))*fillM);
   col=mix(col,fill,
@@ -1009,6 +2150,9 @@ vec3 stickerDetail(vec3 col,vec2 q,float kind,vec3 fill,float fillM){
   float inner=bFlame(vec2(q.x*1.8,(q.y-0.18)*1.8));
   col=mix(col,vec3(1.0,0.80,0.25),
           (1.0-smoothstep(-0.03,0.03,inner))*fillM);
+  float core=bFlame(vec2(q.x*3.0,(q.y-0.34)*3.0));
+  col=mix(col,vec3(1.0,0.96,0.80),
+          (1.0-smoothstep(-0.03,0.03,core))*fillM);
  }else if(kind>9.5&&kind<10.5){
   col=mix(col,vec3(0.10,0.08,0.08),
           (1.0-smoothstep(-0.03,0.03,length(q-vec2(0.0,-0.05))-0.14))
@@ -1027,323 +2171,518 @@ vec3 stickerDetail(vec3 col,vec2 q,float kind,vec3 fill,float fillM){
                  bBox(q-vec2(0.62,0.30),vec2(0.20,0.34),0.10));
   col=mix(col,vec3(0.05,0.05,0.10),
           (1.0-smoothstep(-0.03,0.03,pads))*0.30*fillM);
+ }else if(kind>15.5&&kind<16.5){
+  float cen=length(q)-0.30;
+  col=mix(col,vec3(0.98,0.72,0.25),
+          (1.0-smoothstep(-0.03,0.03,cen))*fillM);
+ }else if(kind>16.5&&kind<17.5){
+  float body=bSeg(q,vec2(0.0,-0.52),vec2(0.0,0.62))-0.10;
+  col=mix(col,vec3(0.14,0.11,0.16),
+          (1.0-smoothstep(-0.03,0.03,body))*fillM);
+ }else if(kind>17.5){
+  float vein=1.0-smoothstep(0.02,0.06,abs(q.x+0.06*sin(q.y*3.0)));
+  col=mix(col,vec3(0.92,0.95,0.82),vein*0.55*fillM);
  }
  return col;}
 vec3 drawSticker(vec3 col,vec2 d,vec2 pos,float size,float rot,
                  float kind,vec3 fill){
  vec2 p=d-pos;
- if(dot(p,p)>size*size*2.6)return col;
- float c=cos(rot),s=sin(rot);
- vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y)/size;
- float aa=1.8/(uRadius*size);
+ if(dot(p,p)>size*size*3.2)return col;
+ vec2 q=rotP(p,rot)/size;
+ float aa=aaD()/size;
  float sd=stickerSD(q,kind);
+ if(sd>0.32)return col;
  float sdSh=stickerSD(q-vec2(0.07,0.10),kind);
- col=mix(col,vec3(0.02,0.01,0.03),
-         (1.0-smoothstep(-aa,aa,sdSh-0.13))*0.35);
- col=mix(col,vec3(1.0),1.0-smoothstep(-aa,aa,sd-0.13));
+ col=mix(col,col*0.42,(1.0-smoothstep(-0.05,0.09,sdSh-0.085))*0.58);
+ col=mix(col,vec3(0.985,0.98,0.97),
+         1.0-smoothstep(-aa,aa,sd-0.085));
  float fillM=1.0-smoothstep(-aa,aa,sd);
- col=mix(col,fill,fillM);
- if(fillM>0.01||(kind>8.5&&kind<9.5))
+ if(fillM>0.001){
+  vec3 grad=mix(fill*0.72,mix(fill,vec3(1.0),0.28),
+                clamp(0.55-q.y*0.45-q.x*0.15,0.0,1.0));
+  grad*=0.94+0.12*fbm3(q*4.0+kind);
+  col=mix(col,grad,fillM);
+  col=stickerDetail(col,q,kind,fill,fillM);}
+ if(kind>8.5&&kind<9.5)
   col=stickerDetail(col,q,kind,fill,fillM);
  return col;}
 vec3 stickerField(vec3 col,vec2 d,float phase,
                   float kindA,float kindB,float kindC,
                   vec3 cA,vec3 cB,vec3 cC,float seed){
- if(abs(d.x)<0.92)return col;
- for(int i=0;i<8;i++){
+ if(abs(d.x)<0.88)return col;
+ for(int i=0;i<10;i++){
   float fi=float(i);
   float h1=fract(fi*0.754877+seed*0.129);
   float h2=fract(fi*0.569840+seed*0.311);
   float side=mod(fi,2.0)<0.5?-1.0:1.0;
   float row=floor(fi/2.0);
-  vec2 pos=vec2(side*(1.38+h1*0.42),-0.86+row*0.57+(h2-0.5)*0.16);
-  pos.y+=sin(12.56636*phase+fi*1.93)*0.035;
-  pos.x+=sin(6.28318*phase+fi*2.41)*0.025;
-  float size=0.17+h2*0.09;
-  float rot=(h1-0.5)*0.55+sin(6.28318*phase+fi*1.37)*0.14;
+  vec2 pos=vec2(side*(1.30+h1*0.46),-0.92+row*0.46+(h2-0.5)*0.14);
+  pos+=bobOff(phase,seed+fi*1.37,0.016);
+  float size=0.115+h2*0.070;
+  float rot=(h1-0.5)*0.60+sin(6.28318*phase+fi*1.37+seed)*0.13;
   float m3=mod(fi,3.0);
   float kind=m3<0.5?kindA:(m3<1.5?kindB:kindC);
   vec3 fill=m3<0.5?cA:(m3<1.5?cB:cC);
   col=drawSticker(col,d,pos,size,rot,kind,fill);}
- return col;}
-vec3 dotField(vec3 col,vec2 d,float phase,float scale,vec3 color,
-              float seed,float amt,float radScale){
- vec2 g=d*scale;
- vec2 id=floor(g);
- vec2 f=fract(g)-0.5;
- float h=hash21(id+seed);
- float h2=hash21(id+seed+17.31);
- vec2 off=(vec2(h,h2)-0.5)*0.62/clamp(radScale,1.0,3.0);
- float r=(0.035+0.075*h2)*radScale;
- float tw=0.45+0.55*(1.0-abs(fract(phase*2.0+h*7.31)*2.0-1.0));
- float a=(1.0-smoothstep(r*0.25,r,length(f-off)))*amt*tw;
- return col+color*a;}
-vec3 confettiField(vec3 col,vec2 d,float phase,float seed){
- vec2 g=d*3.1;
- vec2 id=floor(g);
- vec2 f=fract(g)-0.5;
- float h=hash21(id+seed);
- float h2=hash21(id+seed+9.17);
- vec2 c=(vec2(h,h2)-0.5)*0.55;
- c.y+=sin(12.56636*phase+h*31.0)*0.07;
- c.x+=sin(6.28318*phase+h2*27.0)*0.05;
- vec2 p=f-c;
- float rot=phase*6.28318*(h>0.5?1.0:-1.0)+h*6.28;
- float cs=cos(rot),sn=sin(rot);
- vec2 rp=vec2(cs*p.x+sn*p.y,-sn*p.x+cs*p.y);
- float sd=bBox(rp,vec2(0.17,0.075),0.03);
- vec3 cc=spectral(h*0.92+0.04);
- return mix(col,cc,(1.0-smoothstep(-0.02,0.02,sd))*0.92);}
-vec3 bubbleField(vec3 col,vec2 d,float phase,float seed){
- vec2 g=d*2.7;
- vec2 id=floor(g);
- vec2 f=fract(g)-0.5;
- float h=hash21(id+seed);
- float h2=hash21(id+seed+13.73);
- float rise=fract(h+phase);
- vec2 c=vec2((h2-0.5)*0.5,(0.5-rise)*0.72);
- float r=0.10+0.13*h2;
- float ring=abs(length(f-c)-r)-0.018;
- float fade=1.0-abs(rise*2.0-1.0);
- float a=(1.0-smoothstep(-0.015,0.015,ring))*0.55*fade;
- col=mix(col,vec3(1.0),a);
- vec2 hv=f-c-vec2(-r*0.35,-r*0.35);
- col+=vec3(exp(-dot(hv,hv)*160.0)*0.5*fade);
- return col;}
-vec3 rainField(vec3 col,vec2 d,float phase){
- vec2 p=vec2(d.x+d.y*0.38,d.y);
- vec2 g=vec2(p.x*8.5,p.y*2.4);
- vec2 id=floor(g);
- vec2 f=fract(g)-0.5;
- float h=hash21(id+4.7);
- float fall=fract(h+phase*2.0);
- vec2 c=vec2((h-0.5)*0.6,(fall-0.5)*0.75);
- vec2 dv=vec2((f.x-c.x)*2.6,max(abs(f.y-c.y)-0.20,0.0));
- float fade=1.0-abs(fall*2.0-1.0);
- float a=(1.0-smoothstep(0.015,0.055,length(dv)))*0.5*fade;
- return mix(col,vec3(0.85,0.92,1.0),a);}
-vec3 speedLines(vec3 col,vec2 d,float phase,vec3 color){
- for(int i=0;i<14;i++){
-  float fi=float(i);
-  float h=hash21(vec2(fi*3.17,8.4));
-  float h2=hash21(vec2(fi*5.71,2.9));
-  float y=-1.05+h*2.1;
-  float travel=fract(h*7.13+phase*2.0);
-  float x=2.35-travel*4.7;
-  float len=0.35+0.55*h2;
-  vec2 dv=vec2(max(abs(d.x-x)-len*0.5,0.0),d.y-y);
-  float a=(1.0-smoothstep(0.006,0.02,length(dv)))*0.55*
-          (1.0-smoothstep(1.75,2.15,abs(x)));
-  col=mix(col,color,a);}
- return col;}
-vec3 beamField(vec3 col,vec2 d,float phase,vec3 c1,vec3 c2){
- vec2 o=vec2(0.0,-1.30);
- vec2 v=d-o;
- float ang=atan(v.y,v.x);
- float beam=pow(0.5+0.5*sin(ang*7.0-phase*6.28318),7.0);
- float fade=1.0-smoothstep(0.4,3.2,length(v));
- vec3 bc=mix(c1,c2,0.5+0.5*sin(ang*3.0+phase*6.28318));
- return col+bc*beam*fade*0.38;}
-vec3 stageBeams(vec3 col,vec2 d,float phase){
- for(int i=0;i<2;i++){
-  float side=i==0?-1.0:1.0;
-  vec2 o=vec2(side*1.95,-1.15);
-  vec2 target=vec2(side*0.25+sin(6.28318*phase+side)*0.35,0.75);
-  vec2 dir=normalize(target-o);
-  vec2 v=d-o;
-  float cone=pow(max(dot(normalize(v),dir),0.0),28.0);
-  float fade=1.0-smoothstep(0.3,3.4,length(v));
-  col+=vec3(1.0,0.82,0.45)*cone*fade*0.5;}
  return col;}
 vec3 animatedBg(vec2 d,float phase,float style){
  vec3 col=vec3(0.05);
  float T=6.28318*phase;
 #if BG_STYLE==1
  {
-  col=bgGrad(d,vec3(0.10,0.03,0.24),vec3(0.02,0.01,0.08));
-  vec2 gv=d-vec2(0.0,-0.2);
-  col+=vec3(0.55,0.10,0.75)*exp(-dot(gv,gv)*0.55)*0.45;
-  col=dotField(col,d,phase,7.0,vec3(0.4,0.8,1.0),3.1,0.35,1.0);
-  float bx=(d.x+2.16)/0.24;
-  float id=floor(bx);
-  float fx=fract(bx);
-  float h=0.30+0.85*(0.5+0.5*sin(T*2.0+fract(id*0.618034+0.37)*12.56));
-  float barTop=1.16-h*1.55;
-  float colMask=step(0.16,fx)*step(fx,0.84);
-  float bar=colMask*step(barTop,d.y);
-  float seg=0.75+0.25*step(0.25,fract(d.y*8.0));
-  vec3 bc=mix(vec3(0.05,0.85,1.0),vec3(1.0,0.15,0.75),
-              clamp((1.16-d.y)/1.6,0.0,1.0));
-  col=mix(col,bc*seg,bar*0.92);
-  col+=bc*exp(-abs(d.y-barTop)*16.0)*colMask*0.35;
-  col=stickerField(col,d,phase,0.0,7.0,4.0,
-    vec3(0.05,0.85,1.0),vec3(1.0,0.20,0.75),vec3(1.0,0.85,0.20),11.0);
+  /* Midnight Scrapbook — dark concrete wall, torn paper, film strip,
+     neon-city polaroids, graffiti, chain-link and holographic foil. */
+  col=baseTex(d,vec3(0.145,0.145,0.155),vec3(0.055,0.055,0.065),3.0,0.55);
+  col=contourLines(col,d,vec3(0.02,0.02,0.025),0.35,phase,8.0);
+  vec2 glowL=d-vec2(-1.55,-0.55);
+  vec2 glowR=d-vec2(1.58,0.25);
+  col+=vec3(0.10,0.55,0.75)*exp(-dot(glowL,glowL)*1.5)*0.16;
+  col+=vec3(0.85,0.16,0.55)*exp(-dot(glowR,glowR)*1.4)*0.18;
+  col=chainLink(col,d,vec2(-1.62,0.86),vec2(0.52,0.34),0.0,phase,5.0);
+  col=paperCard(col,d,vec2(-1.52,-0.72),vec2(0.42,0.34),0.06,
+    vec3(0.78,0.77,0.75),vec3(0.16,0.16,0.18),10.0,phase,11.0);
+  col=paperCard(col,d,vec2(1.48,-0.86),vec2(0.40,0.26),-0.05,
+    vec3(0.20,0.20,0.23),vec3(0.75,0.78,0.85),8.0,phase,12.0);
+  col=filmStrip(col,d,vec2(-1.74,0.08),0.045,4.0,phase,13.0);
+  col=polaroid(col,d,vec2(1.42,-0.38),0.335,0.07,0.0,phase,14.0);
+  col=polaroid(col,d,vec2(1.74,-0.20),0.30,-0.06,0.0,phase,15.0);
+  col=polaroid(col,d,vec2(1.56,0.62),0.40,-0.03,0.0,phase,16.0);
+  col=barcodeSticker(col,d,vec2(-1.38,0.28),vec2(0.24,0.13),-0.05,
+    phase,17.0);
+  col=holoCard(col,d,vec2(1.66,-0.88),vec2(0.20,0.20),0.22,phase,18.0);
+  col=cdArt(col,d,vec2(-1.28,-0.30),0.17,phase,19.0);
+  col=graffitiTag(col,d,vec2(-1.42,-1.02),0.34,-0.04,
+    vec3(0.08,0.08,0.09),vec3(0.85,0.86,0.88),phase,20.0);
+  col=graffitiTag(col,d,vec2(-1.30,0.78),0.30,0.05,
+    spectral(0.72+phase*0.1),vec3(0.05,0.05,0.07),phase,21.0);
+  col=inkSplat(col,d,vec2(1.86,-0.72),0.11,vec3(0.03),phase,22.0);
+  col=inkSplat(col,d,vec2(-1.18,0.52),0.09,vec3(0.92,0.92,0.90),
+    phase,23.0);
+  col=tapeStrip(col,d,vec2(1.42,-0.82),0.16,0.045,0.15,
+    vec3(0.82,0.84,0.86),phase,24.0);
+  col=tapeStrip(col,d,vec2(1.86,0.18),0.15,0.045,-0.55,
+    vec3(0.78,0.80,0.83),phase,25.0);
+  col=tapeStrip(col,d,vec2(1.22,1.02),0.17,0.05,0.65,
+    vec3(0.80,0.82,0.85),phase,26.0);
+  col=smokeLayer(col,d,vec3(0.62,0.64,0.68),0.20,phase,27.0);
+  col=stickerField(col,d,phase,0.0,4.0,1.0,
+    vec3(0.20,0.75,0.85),vec3(0.92,0.90,0.86),vec3(0.85,0.30,0.62),28.0);
+  col=glitterField(col,d,15.0,0.35,phase,29.0);
  }
 #elif BG_STYLE==2
  {
-  col=bgGrad(d,vec3(0.16,0.04,0.29),vec3(0.05,0.01,0.13));
-  col=beamField(col,d,phase,vec3(1.0,0.18,0.65),vec3(0.13,0.83,0.93));
-  col=dotField(col,d,phase,9.0,vec3(1.0,0.95,0.85),21.0,0.8,1.0);
-  col=dotField(col,d,phase,5.0,vec3(1.0,0.75,0.25),27.0,0.45,1.4);
-  col=stickerField(col,d,phase,15.0,1.0,4.0,
-    vec3(0.85,0.88,0.95),vec3(1.0,0.82,0.25),vec3(1.0,0.36,0.78),22.0);
+  /* Golden Hour Collage — dense pastel scrapbook: tickets, stamps,
+     lyric notebook, cassette, flowers, glitter and washi tape. */
+  col=baseTex(d,vec3(0.99,0.84,0.70),vec3(0.96,0.66,0.62),31.0,0.30);
+  col=paperCard(col,d,vec2(-1.48,-0.68),vec2(0.46,0.34),-0.06,
+    vec3(0.99,0.90,0.72),vec3(0.72,0.45,0.25),9.0,phase,32.0);
+  col=paperCard(col,d,vec2(1.50,-0.72),vec2(0.44,0.32),0.07,
+    vec3(0.88,0.94,0.98),vec3(0.35,0.55,0.80),2.0,phase,33.0);
+  col=paperCard(col,d,vec2(-1.55,0.72),vec2(0.42,0.36),0.05,
+    vec3(0.96,0.82,0.90),vec3(0.80,0.35,0.60),5.0,phase,34.0);
+  col=paperCard(col,d,vec2(1.55,0.78),vec2(0.43,0.33),-0.06,
+    vec3(0.90,0.96,0.84),vec3(0.35,0.65,0.45),7.0,phase,35.0);
+  col=ticketCard(col,d,vec2(-1.42,-0.18),vec2(0.40,0.20),-0.08,
+    vec3(0.99,0.80,0.45),vec3(0.55,0.32,0.12),phase,36.0);
+  col=ticketCard(col,d,vec2(1.44,0.30),vec2(0.38,0.19),0.09,
+    vec3(0.98,0.72,0.78),vec3(0.62,0.25,0.42),phase,37.0);
+  col=stampCard(col,d,vec2(-1.78,-0.92),vec2(0.20,0.24),-0.10,1.0,
+    phase,38.0);
+  col=stampCard(col,d,vec2(1.80,0.02),vec2(0.19,0.23),0.11,5.0,
+    phase,39.0);
+  col=notebookCard(col,d,vec2(-1.38,0.38),vec2(0.34,0.30),0.06,
+    vec3(0.99,0.97,0.90),phase,40.0);
+  col=notebookCard(col,d,vec2(1.36,-0.30),vec2(0.32,0.28),-0.07,
+    vec3(0.97,0.94,0.99),phase,41.0);
+  col=cassetteArt(col,d,vec2(1.52,-0.98),0.34,0.10,
+    vec3(0.45,0.72,0.85),vec3(0.99,0.92,0.78),phase,42.0);
+  col=cdArt(col,d,vec2(-1.82,0.98),0.26,phase,43.0);
+  col=rainbowArt(col,d,vec2(-1.52,-1.02),0.34,phase,44.0);
+  col=flowerArt(col,d,vec2(-1.16,-0.52),0.20,0.3,
+    vec3(0.98,0.55,0.68),vec3(0.99,0.78,0.25),phase,45.0);
+  col=flowerArt(col,d,vec2(1.20,0.58),0.18,-0.4,
+    vec3(0.72,0.55,0.95),vec3(0.99,0.85,0.35),phase,46.0);
+  col=butterflyArt(col,d,vec2(1.18,-0.62),0.20,0.25,
+    vec3(0.45,0.75,0.98),vec3(0.98,0.55,0.78),phase,47.0);
+  col=butterflyArt(col,d,vec2(-1.20,0.02),0.17,-0.3,
+    vec3(0.98,0.72,0.35),vec3(0.95,0.45,0.65),phase,48.0);
+  col=tapeStrip(col,d,vec2(-1.42,-0.42),0.18,0.05,-0.35,
+    vec3(0.98,0.62,0.72),phase,49.0);
+  col=tapeStrip(col,d,vec2(1.46,0.52),0.18,0.05,0.40,
+    vec3(0.55,0.85,0.80),phase,50.0);
+  col=tapeStrip(col,d,vec2(0.0,-1.06),0.22,0.05,0.03,
+    vec3(0.99,0.85,0.45),phase,51.0);
+  col=stickerField(col,d,phase,5.0,1.0,2.0,
+    vec3(0.99,0.80,0.22),vec3(0.98,0.55,0.72),vec3(0.55,0.75,0.98),52.0);
+  col=glitterField(col,d,16.0,0.55,phase,53.0);
+  col=confettiField(col,d,phase,54.0);
  }
 #elif BG_STYLE==3
  {
-  col=bgGrad(d,vec3(0.12,0.02,0.22),vec3(0.98,0.36,0.23));
-  col=dotField(col,d,phase,9.0,vec3(1.0),31.0,0.5,0.9);
-  float sunM=1.0-smoothstep(1.0,1.03,length(d-vec2(0.0,-0.02)));
-  vec3 sun=mix(vec3(1.0,0.85,0.25),vec3(1.0,0.25,0.55),
-               clamp(d.y*0.5+0.5,0.0,1.0));
-  float gap=step(fract(d.y*6.0),0.28)*smoothstep(0.12,0.35,d.y);
-  col=mix(col,sun,sunM*(1.0-gap*0.85)*0.95);
-  if(d.y>0.30){
-   float persp=1.0/(d.y-0.22);
-   float fade=smoothstep(0.30,0.55,d.y);
-   col=mix(col,vec3(0.08,0.01,0.18),fade*0.55);
-   float f1=abs(fract(persp*0.6-phase*2.0)-0.5);
-   float line1=smoothstep(0.46,0.5,f1);
-   float f2=abs(fract(d.x*persp*0.55)-0.5);
-   float line2=smoothstep(0.45,0.5,f2);
-   col+=vec3(1.0,0.25,0.85)*(line1+line2)*0.5*fade;}
-  col=stickerField(col,d,phase,6.0,3.0,0.0,
-    vec3(1.0,0.82,0.25),vec3(0.13,0.83,0.93),vec3(1.0,0.36,0.78),33.0);
+  /* Neon Rain Alley — wet city night, neon signs, rain and puddle
+     reflections under a skyline. */
+  col=baseTex(d,vec3(0.035,0.06,0.20),vec3(0.02,0.02,0.08),61.0,0.45);
+  vec2 g1=d-vec2(-1.55,-0.35);
+  vec2 g2=d-vec2(1.55,-0.20);
+  col+=vec3(0.95,0.14,0.58)*exp(-dot(g1,g1)*1.25)*0.34
+    *(0.90+0.10*sin(T*4.0));
+  col+=vec3(0.08,0.72,0.95)*exp(-dot(g2,g2)*1.25)*0.34;
+  col=skylineBg(col,d,0.72,vec3(0.025,0.03,0.09),
+    vec3(1.0,0.76,0.42),phase,62.0);
+  col=waveLayers(col,d,0.78,vec3(0.05,0.20,0.42),
+    vec3(0.10,0.45,0.72),vec3(0.85,0.25,0.62),phase,63.0);
+  col=signBar(col,d,vec2(-1.86,-0.45),0.42,0.0,
+    vec3(1.0,0.16,0.62),phase,64.0);
+  col=signBar(col,d,vec2(1.86,-0.38),0.38,0.0,
+    vec3(0.10,0.82,1.0),phase,65.0);
+  col=signBar(col,d,vec2(-1.24,-0.92),0.24,1.5708,
+    vec3(0.15,0.95,0.80),phase,66.0);
+  col=signBar(col,d,vec2(1.26,-0.95),0.22,1.5708,
+    vec3(1.0,0.55,0.18),phase,67.0);
+  col=polaroid(col,d,vec2(-1.48,0.28),0.32,-0.07,0.0,phase,68.0);
+  col=polaroid(col,d,vec2(1.50,0.34),0.31,0.06,0.0,phase,69.0);
+  col=barcodeSticker(col,d,vec2(1.38,-0.72),vec2(0.22,0.12),0.08,
+    phase,70.0);
+  col=graffitiTag(col,d,vec2(-1.42,-0.78),0.30,0.04,
+    vec3(0.15,0.85,0.95),vec3(0.04,0.05,0.14),phase,71.0);
+  col=bokehField(col,d,3.2,vec3(0.55,0.80,1.0),0.55,phase,72.0);
+  col=bokehField(col,d,4.6,vec3(1.0,0.45,0.75),0.40,phase,73.0);
+  col=rainLines(col,d,phase,74.0);
+  col=smokeLayer(col,d,vec3(0.35,0.45,0.70),0.16,phase,75.0);
+  col=stickerField(col,d,phase,7.0,0.0,4.0,
+    vec3(0.10,0.80,0.95),vec3(0.95,0.25,0.65),vec3(0.95,0.92,0.85),76.0);
  }
 #elif BG_STYLE==4
  {
-  col=bgGrad(d,vec3(0.02,0.72,0.78),vec3(0.04,0.49,0.55));
-  float stripe=smoothstep(0.72,0.95,sin((d.x+d.y)*7.0+T));
-  col=mix(col,vec3(1.0,0.78,0.10),stripe*0.55);
-  col=dotField(col,d,phase,4.5,vec3(1.0),41.0,0.30,1.8);
-  float ringL=abs(length(d-vec2(-1.65,0.0))-(0.72+0.06*sin(T)))-0.035;
-  float ringR=abs(length(d-vec2(1.65,0.0))-(0.72+0.06*sin(T+3.14)))-0.035;
-  float rings=min(ringL,ringR);
-  col=mix(col,vec3(1.0),(1.0-smoothstep(-0.02,0.02,rings))*0.4);
-  col=stickerField(col,d,phase,9.0,3.0,1.0,
-    vec3(1.0,0.28,0.34),vec3(1.0,0.82,0.25),vec3(1.0,0.36,0.78),44.0);
+  /* Holographic Silk — iridescent flowing waves, foil cards and CDs
+     on pearl lavender. */
+  col=baseTex(d,vec3(0.90,0.86,0.99),vec3(0.78,0.82,0.99),81.0,0.28);
+  col=silkBands(col,d,phase,82.0);
+  col=contourLines(col,d,vec3(0.55,0.45,0.90),0.28,phase,83.0);
+  col=waveLayers(col,d,0.62,vec3(0.72,0.62,0.99),
+    vec3(0.45,0.82,0.98),vec3(0.98,0.62,0.88),phase,84.0);
+  col=holoCard(col,d,vec2(-1.52,-0.58),vec2(0.38,0.30),-0.10,phase,85.0);
+  col=holoCard(col,d,vec2(1.54,0.52),vec2(0.36,0.28),0.09,phase,86.0);
+  col=cdArt(col,d,vec2(1.62,-0.62),0.30,phase,87.0);
+  col=cdArt(col,d,vec2(-1.66,0.66),0.26,phase,88.0);
+  col=paperCard(col,d,vec2(-1.44,0.10),vec2(0.34,0.26),0.07,
+    vec3(0.98,0.96,1.0),vec3(0.60,0.50,0.95),5.0,phase,89.0);
+  col=paperCard(col,d,vec2(1.42,-0.08),vec2(0.33,0.25),-0.06,
+    vec3(0.94,0.98,1.0),vec3(0.30,0.70,0.90),4.0,phase,90.0);
+  col=tapeStrip(col,d,vec2(-1.52,-0.92),0.17,0.05,0.30,
+    vec3(0.85,0.80,1.0),phase,91.0);
+  col=tapeStrip(col,d,vec2(1.54,0.86),0.17,0.05,-0.35,
+    vec3(0.75,0.92,1.0),phase,92.0);
+  col=bubbleField(col,d,phase,93.0);
+  col=stickerField(col,d,phase,1.0,2.0,4.0,
+    vec3(0.82,0.86,0.95),vec3(0.98,0.62,0.88),vec3(0.55,0.85,0.98),94.0);
+  col=glitterField(col,d,17.0,0.70,phase,95.0);
  }
 #elif BG_STYLE==5
  {
-  col=bgGrad(d,vec3(0.04,0.06,0.19),vec3(0.02,0.02,0.06));
-  vec2 c1=vec2(-1.3+0.15*sin(T),-0.55+0.12*cos(T));
-  vec2 c2=vec2(1.35+0.13*cos(T),0.35+0.14*sin(T));
-  vec2 c3=vec2(0.2+0.2*sin(T+2.0),0.85+0.08*cos(T));
-  vec2 g1=d-c1; vec2 g2=d-c2; vec2 g3=d-c3;
-  col+=vec3(0.42,0.20,0.85)*exp(-dot(g1,g1)*1.4)*0.55;
-  col+=vec3(0.08,0.65,0.70)*exp(-dot(g2,g2)*1.5)*0.45;
-  col+=vec3(0.85,0.25,0.60)*exp(-dot(g3,g3)*1.8)*0.35;
-  col=dotField(col,d,phase,10.0,vec3(1.0),51.0,0.9,0.9);
-  col=dotField(col,d,phase,6.0,vec3(0.5,0.85,1.0),57.0,0.5,1.2);
-  col=stickerField(col,d,phase,13.0,14.0,0.0,
-    vec3(0.54,0.36,1.0),vec3(0.08,0.08,0.12),vec3(0.18,0.83,0.75),55.0);
+  /* Vintage Ticket Archive — sepia paper, concert tickets, stamps,
+     postmarks, wax seal and pressed flowers. */
+  col=baseTex(d,vec3(0.94,0.86,0.70),vec3(0.82,0.68,0.50),101.0,0.38);
+  col=paperCard(col,d,vec2(-1.50,-0.62),vec2(0.44,0.36),-0.05,
+    vec3(0.97,0.91,0.78),vec3(0.55,0.42,0.28),9.0,phase,102.0);
+  col=paperCard(col,d,vec2(1.52,0.66),vec2(0.43,0.35),0.06,
+    vec3(0.95,0.88,0.72),vec3(0.60,0.45,0.30),1.0,phase,103.0);
+  col=ticketCard(col,d,vec2(-1.44,0.22),vec2(0.42,0.21),0.07,
+    vec3(0.96,0.82,0.55),vec3(0.48,0.32,0.16),phase,104.0);
+  col=ticketCard(col,d,vec2(1.46,-0.28),vec2(0.40,0.20),-0.08,
+    vec3(0.92,0.76,0.62),vec3(0.52,0.30,0.22),phase,105.0);
+  col=stampCard(col,d,vec2(-1.80,0.82),vec2(0.20,0.24),0.09,6.0,
+    phase,106.0);
+  col=stampCard(col,d,vec2(1.82,-0.84),vec2(0.20,0.24),-0.10,1.0,
+    phase,107.0);
+  col=stampCard(col,d,vec2(1.24,0.18),vec2(0.17,0.20),0.14,5.0,
+    phase,108.0);
+  col=postmark(col,d,vec2(-1.28,-0.86),0.20,-0.12,
+    vec3(0.35,0.30,0.34),phase,109.0);
+  col=postmark(col,d,vec2(1.34,0.96),0.18,0.10,
+    vec3(0.40,0.32,0.28),phase,110.0);
+  col=waxSeal(col,d,vec2(-1.22,0.66),0.17,vec3(0.62,0.16,0.18),
+    phase,111.0);
+  col=cassetteArt(col,d,vec2(1.50,-0.78),0.32,-0.07,
+    vec3(0.55,0.42,0.32),vec3(0.96,0.88,0.70),phase,112.0);
+  col=flowerArt(col,d,vec2(-1.72,-0.10),0.18,0.4,
+    vec3(0.85,0.58,0.45),vec3(0.72,0.52,0.25),phase,113.0);
+  col=leafArt(col,d,vec2(1.74,0.30),0.20,-0.5,
+    vec3(0.45,0.55,0.35),phase,114.0);
+  col=tapeStrip(col,d,vec2(-1.50,-1.02),0.18,0.05,0.25,
+    vec3(0.90,0.80,0.62),phase,115.0);
+  col=tapeStrip(col,d,vec2(1.52,1.04),0.18,0.05,-0.30,
+    vec3(0.88,0.78,0.60),phase,116.0);
+  col=stickerField(col,d,phase,0.0,1.0,16.0,
+    vec3(0.62,0.42,0.25),vec3(0.80,0.62,0.32),vec3(0.85,0.58,0.45),117.0);
+  col=dotField(col,d,phase,7.0,vec3(0.65,0.50,0.32),118.0,0.25,1.0);
  }
 #elif BG_STYLE==6
  {
-  col=bgGrad(d,vec3(0.93,0.82,0.68),vec3(0.45,0.30,0.22));
-  vec2 c1=vec2(-1.4+0.1*sin(T),-0.6+0.08*cos(T));
-  vec2 g1=d-c1;
-  col+=vec3(0.95,0.55,0.25)*exp(-dot(g1,g1)*1.2)*0.35;
-  float band=1.0-smoothstep(0.0,0.55,abs(d.x+d.y*0.6+0.9+0.15*sin(T)));
-  col+=vec3(1.0,0.85,0.60)*band*0.18;
-  col=rainField(col,d,phase);
-  col=dotField(col,d,phase,6.0,vec3(1.0,0.80,0.45),61.0,0.30,1.0);
-  col=stickerField(col,d,phase,0.0,2.0,4.0,
-    vec3(0.45,0.26,0.16),vec3(0.88,0.44,0.50),vec3(0.97,0.90,0.75),66.0);
+  /* Pressed Botanical — sage grid paper, pressed flowers and leaves,
+     butterflies, washi tape and a garden polaroid. */
+  col=baseTex(d,vec3(0.92,0.94,0.84),vec3(0.74,0.82,0.68),121.0,0.30);
+  col=paperCard(col,d,vec2(-1.52,-0.60),vec2(0.44,0.38),-0.04,
+    vec3(0.97,0.97,0.90),vec3(0.45,0.60,0.45),2.0,phase,122.0);
+  col=paperCard(col,d,vec2(1.54,0.62),vec2(0.43,0.36),0.05,
+    vec3(0.95,0.96,0.88),vec3(0.50,0.65,0.48),1.0,phase,123.0);
+  col=polaroid(col,d,vec2(1.50,-0.52),0.32,0.06,5.0,phase,124.0);
+  col=stampCard(col,d,vec2(-1.80,0.78),vec2(0.19,0.23),-0.09,5.0,
+    phase,125.0);
+  col=flowerArt(col,d,vec2(-1.42,0.18),0.24,0.2,
+    vec3(0.98,0.62,0.72),vec3(0.99,0.80,0.30),phase,126.0);
+  col=flowerArt(col,d,vec2(1.30,0.12),0.20,-0.5,
+    vec3(0.78,0.62,0.96),vec3(0.99,0.85,0.40),phase,127.0);
+  col=flowerArt(col,d,vec2(-1.20,-0.92),0.17,0.7,
+    vec3(0.99,0.82,0.45),vec3(0.85,0.55,0.25),phase,128.0);
+  col=leafArt(col,d,vec2(-1.76,-0.28),0.24,0.55,
+    vec3(0.32,0.58,0.36),phase,129.0);
+  col=leafArt(col,d,vec2(1.78,0.98),0.22,-0.65,
+    vec3(0.40,0.65,0.40),phase,130.0);
+  col=leafArt(col,d,vec2(1.18,-0.98),0.18,0.35,
+    vec3(0.55,0.72,0.45),phase,131.0);
+  col=butterflyArt(col,d,vec2(-1.24,0.62),0.19,-0.25,
+    vec3(0.55,0.80,0.95),vec3(0.98,0.70,0.82),phase,132.0);
+  col=butterflyArt(col,d,vec2(1.72,-0.06),0.17,0.35,
+    vec3(0.98,0.78,0.42),vec3(0.95,0.55,0.70),phase,133.0);
+  col=tapeStrip(col,d,vec2(-1.52,-1.02),0.18,0.05,0.30,
+    vec3(0.72,0.85,0.65),phase,134.0);
+  col=tapeStrip(col,d,vec2(1.50,-0.94),0.18,0.05,-0.28,
+    vec3(0.98,0.78,0.72),phase,135.0);
+  col=petalField(col,d,vec3(0.98,0.78,0.84),0.55,phase,136.0);
+  col=stickerField(col,d,phase,16.0,17.0,18.0,
+    vec3(0.98,0.62,0.72),vec3(0.55,0.80,0.95),vec3(0.40,0.68,0.42),137.0);
  }
 #elif BG_STYLE==7
  {
-  col=bgGrad(d,vec3(0.10,0.02,0.02),vec3(0.02,0.02,0.02));
-  vec2 c1=vec2(-1.5+0.2*sin(T),0.5+0.1*cos(T));
-  vec2 c2=vec2(1.5+0.18*cos(T),-0.5+0.1*sin(T));
-  vec2 g1=d-c1; vec2 g2=d-c2;
-  col+=vec3(0.75,0.10,0.05)*exp(-dot(g1,g1)*1.1)*0.5;
-  col+=vec3(0.60,0.05,0.08)*exp(-dot(g2,g2)*1.2)*0.45;
-  col=speedLines(col,d,phase,vec3(1.0,0.45,0.30));
-  if(d.y>0.94){
-   vec2 g=vec2(d.x/0.11+phase*4.0,d.y/0.11);
-   float chk=mod(floor(g.x)+floor(g.y),2.0);
-   col=mix(col,mix(vec3(0.05),vec3(0.85,0.10,0.08),chk),0.9);}
-  col=stickerField(col,d,phase,11.0,3.0,10.0,
-    vec3(1.0,0.23,0.12),vec3(1.0,0.54,0.12),vec3(0.95,0.93,0.89),77.0);
+  /* Chrome Y2K Sticker Pack — silver pink-blue gloss, warped checker,
+     bubble stickers, CDs and graffiti. */
+  col=baseTex(d,vec3(0.92,0.82,0.98),vec3(0.62,0.78,0.99),141.0,0.30);
+  col=checkerWarp(col,d,vec3(0.98,0.97,0.99),vec3(0.16,0.15,0.22),
+    0.78,1.16,phase,142.0);
+  col=checkerWarp(col,d,vec3(0.98,0.62,0.85),vec3(0.98,0.97,0.99),
+    -1.16,-0.88,phase,143.0);
+  col=halftoneBg(col,d,vec3(0.98,0.45,0.75),0.20,phase,144.0);
+  col=holoCard(col,d,vec2(-1.54,-0.42),vec2(0.36,0.28),-0.09,phase,145.0);
+  col=cdArt(col,d,vec2(1.60,-0.50),0.30,phase,146.0);
+  col=cdArt(col,d,vec2(-1.70,0.52),0.24,phase,147.0);
+  col=cassetteArt(col,d,vec2(1.50,0.42),0.34,0.08,
+    vec3(0.98,0.55,0.78),vec3(0.95,0.97,1.0),phase,148.0);
+  col=barcodeSticker(col,d,vec2(-1.40,0.86),vec2(0.24,0.13),-0.06,
+    phase,149.0);
+  col=graffitiTag(col,d,vec2(1.42,-0.92),0.32,-0.04,
+    vec3(0.98,0.35,0.72),vec3(0.98,0.98,1.0),phase,150.0);
+  col=rainbowArt(col,d,vec2(-1.48,-0.94),0.30,phase,151.0);
+  col=bubbleField(col,d,phase,152.0);
+  col=stickerField(col,d,phase,5.0,1.0,2.0,
+    vec3(0.99,0.82,0.25),vec3(0.85,0.88,0.95),vec3(0.98,0.45,0.72),153.0);
+  col=glitterField(col,d,16.0,0.65,phase,154.0);
  }
 #elif BG_STYLE==8
  {
-  col=bgGrad(d,vec3(0.16,0.09,0.02),vec3(0.05,0.03,0.01));
-  float curtain=smoothstep(1.45,2.0,abs(d.x))*
-                (0.72+0.28*sin(d.x*22.0));
-  col=mix(col,vec3(0.45,0.06,0.10),curtain*0.85);
-  col=stageBeams(col,d,phase);
-  col=dotField(col,d,phase,2.2,vec3(1.0,0.75,0.35),81.0,0.45,2.4);
-  col=dotField(col,d,phase,8.0,vec3(1.0,0.90,0.65),87.0,0.55,0.9);
-  col=stickerField(col,d,phase,8.0,1.0,12.0,
-    vec3(1.0,0.69,0.13),vec3(0.97,0.90,0.75),vec3(0.88,0.54,0.12),88.0);
+  /* Ocean Topography — deep teal contour waves, foam, pearls, shell
+     and an ocean polaroid under light rays. */
+  col=baseTex(d,vec3(0.03,0.34,0.46),vec3(0.01,0.12,0.24),161.0,0.42);
+  col=contourLines(col,d,vec3(0.45,0.90,0.95),0.34,phase,162.0);
+  for(int k=0;k<3;k++){
+   float fk=float(k);
+   float ray=exp(-abs(d.x+0.55-fk*0.55+d.y*0.45
+     -0.12*sin(T+fk*2.0))*7.0);
+   col+=vec3(0.55,0.90,0.95)*ray*0.10*(1.0-smoothstep(-0.9,1.1,d.y));}
+  col=waveLayers(col,d,0.42,vec3(0.04,0.45,0.62),
+    vec3(0.06,0.68,0.82),vec3(0.55,0.92,0.95),phase,163.0);
+  col=polaroid(col,d,vec2(-1.50,-0.48),0.32,-0.06,2.0,phase,164.0);
+  col=paperCard(col,d,vec2(1.52,-0.58),vec2(0.38,0.30),0.07,
+    vec3(0.90,0.97,0.98),vec3(0.10,0.50,0.62),4.0,phase,165.0);
+  col=shellArt(col,d,vec2(1.52,0.30),0.24,0.25,
+    vec3(0.99,0.85,0.72),vec3(0.95,0.62,0.62),phase,166.0);
+  col=shellArt(col,d,vec2(-1.66,0.42),0.19,-0.35,
+    vec3(0.92,0.88,0.98),vec3(0.65,0.75,0.95),phase,167.0);
+  col=tapeStrip(col,d,vec2(-1.50,-0.90),0.17,0.05,0.28,
+    vec3(0.65,0.90,0.92),phase,168.0);
+  col=bubbleField(col,d,phase,169.0);
+  col=bokehField(col,d,3.6,vec3(0.65,0.95,1.0),0.45,phase,170.0);
+  col=stickerField(col,d,phase,7.0,0.0,4.0,
+    vec3(0.15,0.82,0.90),vec3(0.95,0.97,0.98),vec3(0.35,0.65,0.98),171.0);
+  col=glitterField(col,d,15.0,0.40,phase,172.0);
  }
 #elif BG_STYLE==9
  {
-  col=bgGrad(d,vec3(1.0,0.76,0.87),vec3(0.80,0.71,0.96));
-  col=dotField(col,d,phase,2.6,vec3(1.0),91.0,0.32,2.2);
-  col=bubbleField(col,d,phase,97.0);
-  col=stickerField(col,d,phase,2.0,5.0,0.0,
-    vec3(1.0,0.36,0.62),vec3(1.0,0.82,0.25),vec3(0.54,0.36,1.0),99.0);
+  /* Sunset Poster — banded sun, mountain layers, perspective grid,
+     palms and a cassette over torn poster paper. */
+  col=mix(vec3(0.14,0.05,0.38),vec3(0.99,0.45,0.28),
+          clamp(d.y*0.5+0.5,0.0,1.0));
+  col*=0.92+0.16*fbm3(d*3.0+181.0);
+  float sunR=length(d-vec2(0.0,-0.08));
+  float sun=1.0-smoothstep(1.02,1.06,sunR);
+  vec3 sunCol=mix(vec3(1.0,0.85,0.30),vec3(1.0,0.28,0.55),
+                  clamp(d.y*0.5+0.5,0.0,1.0));
+  float gap=step(fract(d.y*6.0-phase*0.5),0.26)
+    *smoothstep(0.10,0.38,d.y);
+  col=mix(col,sunCol,sun*(1.0-gap*0.85)*0.92);
+  col+=vec3(1.0,0.55,0.35)*exp(-sunR*sunR*0.9)*0.28;
+  float mount=0.42-0.30*abs(sin(d.x*1.9+1.2))-0.08*sin(d.x*4.7);
+  col=mix(col,vec3(0.16,0.07,0.34),smoothstep(mount,mount+0.03,d.y)*0.92);
+  float mount2=0.62-0.20*abs(sin(d.x*2.6+4.0));
+  col=mix(col,vec3(0.08,0.03,0.22),smoothstep(mount2,mount2+0.03,d.y)*0.95);
+  if(d.y>0.66){
+   float persp=1.0/max(d.y-0.58,0.03);
+   float fade=smoothstep(0.66,0.85,d.y);
+   col=mix(col,vec3(0.05,0.02,0.16),fade*0.72);
+   float f1=abs(fract(persp*0.55-phase*2.0)-0.5);
+   float f2=abs(fract(d.x*persp*0.50)-0.5);
+   col+=vec3(1.0,0.25,0.80)
+     *(smoothstep(0.45,0.5,f1)+smoothstep(0.44,0.5,f2))*0.42*fade;}
+  col=dotField(col,d,phase,10.0,vec3(1.0),182.0,0.55,0.9);
+  col=palmTree(col,d,vec2(-1.92,1.02),0.95,1.0,
+    vec3(0.05,0.03,0.14),phase,183.0);
+  col=palmTree(col,d,vec2(1.92,1.02),0.95,-1.0,
+    vec3(0.05,0.03,0.14),phase,184.0);
+  col=cassetteArt(col,d,vec2(-1.48,-0.72),0.33,-0.09,
+    vec3(0.20,0.10,0.42),vec3(0.99,0.82,0.45),phase,185.0);
+  col=paperCard(col,d,vec2(1.50,-0.78),vec2(0.36,0.27),0.08,
+    vec3(0.98,0.88,0.78),vec3(0.85,0.30,0.55),10.0,phase,186.0);
+  col=tapeStrip(col,d,vec2(1.50,-1.08),0.17,0.05,-0.25,
+    vec3(0.98,0.75,0.55),phase,187.0);
+  col=stickerField(col,d,phase,6.0,3.0,1.0,
+    vec3(0.99,0.82,0.30),vec3(0.20,0.85,0.95),vec3(0.98,0.45,0.75),188.0);
+  float scan=0.5+0.5*sin(d.y*uRadius*1.4);
+  col*=0.97+0.03*scan;
  }
 #elif BG_STYLE==10
  {
-  col=bgGrad(d,vec3(0.02,0.23,0.32),vec3(0.01,0.08,0.12));
-  for(int k=0;k<3;k++){
-   float fk=float(k);
-   float wy=sin(d.x*2.4+T+fk*2.1)*0.22+(fk-1.0)*0.34;
-   float dy=(d.y-wy)/0.028;
-   vec3 wc=mix(vec3(0.13,0.83,0.93),vec3(1.0),fk*0.35);
-   col+=wc*exp(-dy*dy)*(0.55-fk*0.13);}
-  float waveY=0.78+0.10*sin(d.x*3.0+T*2.0);
-  col=mix(col,vec3(0.02,0.35,0.55),smoothstep(waveY,waveY+0.03,d.y)*0.8);
-  col=bubbleField(col,d,phase,107.0);
-  col=stickerField(col,d,phase,7.0,0.0,4.0,
-    vec3(0.13,0.83,0.93),vec3(0.95,0.93,0.89),vec3(0.23,0.51,0.96),111.0);
+  /* Noir Jazz Deco — black and gold fan rays, spotlights, smoke,
+     sheet music and vinyl groove rings. */
+  col=baseTex(d,vec3(0.10,0.07,0.045),vec3(0.03,0.025,0.02),191.0,0.42);
+  col=decoFan(col,d,vec3(0.98,0.72,0.28),phase,192.0);
+  col=grooveRings(col,d,vec2(-1.72,-0.55),0.85,vec3(0.85,0.62,0.25),
+    0.20,phase,193.0);
+  col=grooveRings(col,d,vec2(1.72,0.55),0.85,vec3(0.85,0.62,0.25),
+    0.20,phase,194.0);
+  for(int i=0;i<2;i++){
+   float side=i==0?-1.0:1.0;
+   vec2 o=vec2(side*1.95,-1.18);
+   vec2 target=vec2(side*0.20+sin(T+side)*0.32,0.80);
+   vec2 dir=normalize(target-o);
+   vec2 v=d-o;
+   float cone=pow(max(dot(normalize(v),dir),0.0),26.0);
+   float fade=1.0-smoothstep(0.3,3.4,length(v));
+   col+=vec3(1.0,0.82,0.48)*cone*fade*0.42;}
+  col=paperCard(col,d,vec2(-1.50,0.38),vec2(0.40,0.34),-0.06,
+    vec3(0.96,0.90,0.76),vec3(0.30,0.24,0.16),9.0,phase,195.0);
+  col=paperCard(col,d,vec2(1.52,-0.42),vec2(0.39,0.33),0.07,
+    vec3(0.94,0.87,0.72),vec3(0.32,0.25,0.17),9.0,phase,196.0);
+  col=ticketCard(col,d,vec2(1.46,0.58),vec2(0.38,0.19),-0.07,
+    vec3(0.85,0.65,0.32),vec3(0.28,0.20,0.10),phase,197.0);
+  col=waxSeal(col,d,vec2(-1.34,-0.72),0.16,vec3(0.72,0.52,0.20),
+    phase,198.0);
+  col=tapeStrip(col,d,vec2(-1.50,0.78),0.17,0.05,0.30,
+    vec3(0.85,0.72,0.45),phase,199.0);
+  col=bokehField(col,d,2.6,vec3(1.0,0.78,0.40),0.55,phase,200.0);
+  col=smokeLayer(col,d,vec3(0.72,0.62,0.48),0.20,phase,201.0);
+  col=stickerField(col,d,phase,8.0,12.0,1.0,
+    vec3(0.98,0.72,0.25),vec3(0.90,0.62,0.22),vec3(0.97,0.90,0.75),202.0);
+  col=glitterField(col,d,14.0,0.45,phase,203.0);
  }
 #elif BG_STYLE==11
  {
-  col=bgGrad(d,vec3(0.09,0.04,0.24),vec3(0.24,0.04,0.18));
-  col=beamField(col,d,phase,vec3(0.13,0.83,0.93),vec3(1.0,0.18,0.65));
-  vec2 gv=d-vec2(0.0,0.1);
-  col+=vec3(0.65,0.15,0.75)*exp(-dot(gv,gv)*0.7)*0.35;
-  col=confettiField(col,d,phase,121.0);
-  col=stickerField(col,d,phase,12.0,1.0,9.0,
-    vec3(1.0,0.82,0.25),vec3(1.0,0.36,0.78),vec3(0.13,0.83,0.93),122.0);
+  /* Sakura Paper Garden — blush paper, seigaiha waves, blossom
+     branches, falling petals and washi tape. */
+  col=baseTex(d,vec3(0.99,0.88,0.88),vec3(0.96,0.74,0.78),211.0,0.28);
+  col=seigaihaBg(col,d,vec3(0.72,0.45,0.58),0.30,phase,212.0);
+  col=waveLayers(col,d,0.72,vec3(0.85,0.62,0.78),
+    vec3(0.72,0.55,0.85),vec3(0.99,0.85,0.88),phase,213.0);
+  col=branchBlossom(col,d,vec2(-1.45,-0.72),0.85,1.0,phase,214.0);
+  col=branchBlossom(col,d,vec2(1.45,-0.78),0.80,-1.0,phase,215.0);
+  col=polaroid(col,d,vec2(-1.50,0.42),0.31,-0.06,5.0,phase,216.0);
+  col=notebookCard(col,d,vec2(1.50,0.36),vec2(0.34,0.30),0.07,
+    vec3(0.99,0.96,0.92),phase,217.0);
+  col=stampCard(col,d,vec2(1.80,-0.18),vec2(0.18,0.22),0.10,5.0,
+    phase,218.0);
+  col=flowerArt(col,d,vec2(-1.24,-0.18),0.19,0.3,
+    vec3(0.99,0.70,0.82),vec3(0.99,0.82,0.35),phase,219.0);
+  col=butterflyArt(col,d,vec2(1.22,-0.30),0.18,-0.3,
+    vec3(0.85,0.70,0.98),vec3(0.99,0.70,0.85),phase,220.0);
+  col=tapeStrip(col,d,vec2(-1.50,0.02),0.17,0.05,0.32,
+    vec3(0.98,0.72,0.80),phase,221.0);
+  col=tapeStrip(col,d,vec2(1.50,-0.02),0.17,0.05,-0.30,
+    vec3(0.82,0.75,0.98),phase,222.0);
+  col=petalField(col,d,vec3(0.99,0.76,0.86),0.85,phase,223.0);
+  col=stickerField(col,d,phase,16.0,2.0,4.0,
+    vec3(0.99,0.68,0.82),vec3(0.95,0.50,0.68),vec3(0.99,0.90,0.92),224.0);
  }
 #elif BG_STYLE==12
  {
-  vec2 g=vec2(d.x/0.34+phase*2.0,d.y/0.34);
-  float chk=mod(floor(g.x)+floor(g.y),2.0);
-  col=mix(vec3(0.09,0.09,0.11),vec3(0.92,0.90,0.86),chk);
-  float slash=1.0-smoothstep(0.13,0.17,
-    abs(d.x*0.45+d.y-0.15*sin(T)));
-  col=mix(col,vec3(0.91,0.15,0.11),slash*0.85);
-  col=stickerField(col,d,phase,10.0,3.0,1.0,
-    vec3(0.91,0.15,0.11),vec3(1.0,0.82,0.25),vec3(0.09,0.09,0.11),133.0);
+  /* Cosmic Collage — nebula, ringed planet, galaxy polaroid,
+     holographic foil and orbit rings. */
+  col=baseTex(d,vec3(0.04,0.05,0.20),vec3(0.02,0.02,0.08),231.0,0.50);
+  float neb=fbm(d*1.15+vec2(sin(T)*0.16,cos(T)*0.10)+232.0);
+  col+=vec3(0.42,0.20,0.85)*smoothstep(0.40,0.80,neb)*0.42;
+  col+=vec3(0.08,0.62,0.72)*smoothstep(0.48,0.86,
+        fbm(d*1.5+239.0))*0.34;
+  col+=vec3(0.88,0.28,0.60)*smoothstep(0.55,0.90,
+        fbm(d*1.9+246.0))*0.28;
+  col=dotField(col,d,phase,11.0,vec3(1.0),233.0,0.95,0.9);
+  col=dotField(col,d,phase,6.0,vec3(0.55,0.85,1.0),234.0,0.55,1.25);
+  col=planetArt(col,d,vec2(-1.52,-0.52),0.34,
+    vec3(0.72,0.52,0.98),vec3(0.28,0.55,0.92),phase,235.0);
+  col=planetArt(col,d,vec2(1.66,0.66),0.24,
+    vec3(0.98,0.62,0.45),vec3(0.85,0.35,0.55),phase,236.0);
+  col=polaroid(col,d,vec2(1.50,-0.50),0.32,0.06,3.0,phase,237.0);
+  col=holoCard(col,d,vec2(-1.50,0.58),vec2(0.36,0.27),-0.08,phase,238.0);
+  col=paperCard(col,d,vec2(1.44,0.10),vec2(0.33,0.25),0.07,
+    vec3(0.10,0.12,0.30),vec3(0.75,0.85,1.0),8.0,phase,239.0);
+  col=tapeStrip(col,d,vec2(1.50,-0.92),0.17,0.05,0.28,
+    vec3(0.65,0.75,0.98),phase,240.0);
+  col=smokeLayer(col,d,vec3(0.45,0.38,0.85),0.18,phase,241.0);
+  col=stickerField(col,d,phase,13.0,0.0,4.0,
+    vec3(0.55,0.42,0.98),vec3(0.20,0.85,0.78),vec3(0.92,0.90,1.0),242.0);
+  col=glitterField(col,d,16.0,0.60,phase,243.0);
  }
 #elif BG_STYLE==13
  {
-  col=bgGrad(d,vec3(0.02,0.09,0.17),vec3(0.01,0.06,0.06));
-  col=dotField(col,d,phase,10.0,vec3(1.0),141.0,0.85,0.9);
-  for(int k=0;k<3;k++){
-   float fk=float(k);
-   float cy=-0.78+fk*0.22+0.18*sin(d.x*1.6+T+fk*2.1)
-            +0.07*sin(d.x*3.7-T*2.0+fk);
-   float dy=(d.y-cy)/0.17;
-   vec3 ac=fk<0.5?vec3(0.10,0.95,0.55):
-           (fk<1.5?vec3(0.10,0.80,0.85):vec3(0.55,0.35,0.95));
-   col+=ac*exp(-dy*dy)*(0.42-fk*0.09);}
-  float mh=0.72-0.28*abs(sin(d.x*1.7+1.3))-0.10*sin(d.x*4.3);
-  col=mix(col,vec3(0.02,0.08,0.10),smoothstep(mh,mh+0.02,d.y));
-  col+=vec3(0.85,0.95,1.0)*exp(-abs(d.y-mh)*30.0)*0.30;
-  col=stickerField(col,d,phase,0.0,4.0,13.0,
-    vec3(0.18,0.83,0.65),vec3(0.49,0.83,0.99),vec3(0.65,0.55,0.98),144.0);
+  /* Phonk Night Drive — black-red smoke, light trails, checker strip,
+     graffiti, chain-link and a neon polaroid. */
+  col=baseTex(d,vec3(0.12,0.03,0.03),vec3(0.025,0.02,0.02),251.0,0.50);
+  vec2 g1=d-vec2(-1.55,0.45);
+  vec2 g2=d-vec2(1.55,-0.45);
+  col+=vec3(0.85,0.10,0.05)*exp(-dot(g1,g1)*1.2)*0.36
+    *(0.88+0.12*sin(T*2.0));
+  col+=vec3(0.70,0.06,0.10)*exp(-dot(g2,g2)*1.2)*0.34;
+  col=chainLink(col,d,vec2(1.64,0.88),vec2(0.50,0.32),0.0,phase,252.0);
+  col=speedTrails(col,d,phase,vec3(1.0,0.28,0.14),
+    vec3(1.0,0.62,0.22),253.0);
+  col=checkerWarp(col,d,vec3(0.06,0.05,0.06),vec3(0.88,0.14,0.10),
+    0.92,1.16,phase,254.0);
+  if(d.y>0.70){
+   float persp=1.0/max(d.y-0.62,0.03);
+   float lane=abs(fract(d.x*persp*0.42)-0.5);
+   col+=vec3(1.0,0.45,0.30)*smoothstep(0.46,0.5,lane)
+     *smoothstep(0.70,0.92,d.y)*0.30;}
+  col=polaroid(col,d,vec2(-1.50,-0.48),0.32,-0.06,0.0,phase,255.0);
+  col=paperCard(col,d,vec2(1.52,0.42),vec2(0.38,0.30),0.07,
+    vec3(0.16,0.13,0.14),vec3(0.92,0.35,0.25),10.0,phase,256.0);
+  col=barcodeSticker(col,d,vec2(1.40,-0.78),vec2(0.23,0.12),0.07,
+    phase,257.0);
+  col=graffitiTag(col,d,vec2(-1.42,0.62),0.34,0.04,
+    vec3(0.92,0.16,0.10),vec3(0.95,0.92,0.88),phase,258.0);
+  col=graffitiTag(col,d,vec2(1.44,-0.30),0.28,-0.05,
+    vec3(0.95,0.92,0.88),vec3(0.70,0.08,0.06),phase,259.0);
+  col=inkSplat(col,d,vec2(-1.82,-0.88),0.12,vec3(0.75,0.08,0.06),
+    phase,260.0);
+  col=tapeStrip(col,d,vec2(-1.50,-0.90),0.17,0.05,0.30,
+    vec3(0.82,0.80,0.78),phase,261.0);
+  col=smokeLayer(col,d,vec3(0.55,0.42,0.40),0.22,phase,262.0);
+  col=stickerField(col,d,phase,11.0,3.0,10.0,
+    vec3(0.98,0.28,0.14),vec3(0.99,0.60,0.18),vec3(0.95,0.92,0.88),263.0);
+  col=dotField(col,d,phase,8.0,vec3(1.0,0.55,0.35),264.0,0.40,1.0);
  }
 #else
  {
  }
 #endif
+ /* Fine film grain over every scene, breathing with the loop. */
+ col+=(hash21(floor(d*uRadius*0.9)+floor(phase*24.0)*13.7)-0.5)*0.028;
  return col;}
 `;
 var GL_FRAG=[
@@ -1377,7 +2716,10 @@ var GL_FRAG=[
 " if(uSquare>0.5){float cr=0.045;vec2 q=abs(d)-vec2(1.0-cr);",
 "  return length(max(q,vec2(0.0)))+min(max(q.x,q.y),0.0)-cr;}",
 " return length(d)-1.0;}",
-"float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+/* Sine-free hash: the collage backgrounds hash noise many times per
+   pixel, and sin() hashing is the slowest part on phone GPUs. */
+"float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));",
+" p+=dot(p,p+45.32);return fract(p.x*p.y);}",
 "float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);",
 " return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),",
 "            mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}",
@@ -1589,9 +2931,60 @@ GL_BG_SRC,
 "}"
 ].join("\n");
 var glState=null, glFailed=false;
-/* One compiled program per background style (BG_STYLE define), cached:
-   only the chosen scene is in the shader, so the other thirteen cost
-   nothing per frame. Matte (0) compiles with no animated scene at all. */
+/* One compiled program per background style, cached. The collage library
+   is large, so each program is built from only the chosen scene plus the
+   helper functions it actually calls (found by a small dependency walk
+   over GL_BG_SRC) — switching backgrounds stays fast to compile on a
+   phone, and the other scenes cost nothing per frame. Matte (0) compiles
+   with no animated scene at all. */
+var bgFnCache=null;
+function bgFunctions(){
+  if(bgFnCache)return bgFnCache;
+  var fns=[], re=/(?:^|\n)(float|vec2|vec3|void)\s+(\w+)\s*\(([^)]*)\)\{/g, m;
+  while((m=re.exec(GL_BG_SRC))){
+    var open=re.lastIndex-1, depth=0, i=open;
+    for(;i<GL_BG_SRC.length;i++){
+      if(GL_BG_SRC[i]==="{")depth++;
+      else if(GL_BG_SRC[i]==="}"){ depth--; if(depth===0)break; }
+    }
+    fns.push({name:m[2],src:GL_BG_SRC.slice(m.index+(m[0][0]==="\n"?1:0),i+1)});
+    re.lastIndex=i+1;
+  }
+  bgFnCache=fns;
+  return fns;
+}
+function bgSourceForStyle(style){
+  try{
+    if(style===0)
+      return "vec3 animatedBg(vec2 d,float phase,float style){return vec3(0.05);}";
+    var fns=bgFunctions(), byName={};
+    fns.forEach(function(f){byName[f.name]=f;});
+    var anim=byName.animatedBg.src;
+    var branch=null, parts=anim.split(/#(?:if|elif) BG_STYLE==(\d+)\n/);
+    /* parts: [head, "1", body1, "2", body2, ...] */
+    for(var i=1;i<parts.length;i+=2)
+      if(Number(parts[i])===style){ branch=parts[i+1]; break; }
+    if(branch===null)throw new Error("no bg branch");
+    branch=branch.split("#else")[0].split("#endif")[0];
+    var head=parts[0], tail=anim.slice(anim.indexOf("#endif")+6);
+    var animSrc=head+branch+tail;
+    var needed={animatedBg:true}, queue=[animSrc];
+    while(queue.length){
+      var src=queue.pop(), words=src.match(/[A-Za-z_]\w*/g)||[];
+      words.forEach(function(w){
+        if(byName[w]&&!needed[w]){ needed[w]=true; queue.push(byName[w].src); }
+      });
+    }
+    var out=[];
+    fns.forEach(function(f){
+      if(f.name==="animatedBg")out.push(animSrc);
+      else if(needed[f.name])out.push(f.src);
+    });
+    return out.join("\n");
+  }catch(e){
+    return GL_BG_SRC;
+  }
+}
 function glProgram(G,style){
   if(G.programs[style])return G.programs[style];
   var gl=G.gl;
@@ -1604,7 +2997,8 @@ function glProgram(G,style){
   var prog=gl.createProgram();
   gl.attachShader(prog,shader(gl.VERTEX_SHADER,GL_VERT));
   gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,
-    "#define BG_STYLE "+style+"\n"+GL_FRAG));
+    "#define BG_STYLE "+style+"\n"+
+    GL_FRAG.split(GL_BG_SRC).join(bgSourceForStyle(style))));
   gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS))
     throw new Error(gl.getProgramInfoLog(prog)||"link failed");
@@ -1712,8 +3106,9 @@ function drawDiscGL(ctx,W,H,t,L,cfg){
    the restored pixels are identical, so the picture is unchanged. */
 var drawnLayer=(typeof WeakMap!=="undefined")?new WeakMap():null;
 /* ---------- 2D fallback animated backgrounds ----------
-   Only used when WebGL is unavailable: same palettes, patterns and
-   side stickers as the shader, drawn with canvas paths. */
+   Only used when WebGL is unavailable: the same collage scenes, palettes,
+   paper elements and die-cut stickers as the shader, drawn with canvas
+   paths. */
 function stickerPath2D(ctx,kind){
   ctx.beginPath();
   if(kind==="note"){
@@ -1769,13 +3164,38 @@ function stickerPath2D(ctx,kind){
   }else if(kind==="planet"){
     ctx.arc(0,0,0.52,0,Math.PI*2);
     ctx.ellipse(0,0,0.95,0.32,-0.35,0,Math.PI*2);
+  }else if(kind==="flower"){
+    for(var pi=0;pi<6;pi++){
+      var pa=pi*Math.PI/3;
+      ctx.ellipse(Math.sin(pa)*0.52,-Math.cos(pa)*0.52,0.34,0.60,pa,0,Math.PI*2);
+    }
+  }else if(kind==="butterfly"){
+    ctx.ellipse(-0.48,-0.30,0.54,0.36,-0.55,0,Math.PI*2);
+    ctx.ellipse(0.48,-0.30,0.54,0.36,0.55,0,Math.PI*2);
+    ctx.ellipse(-0.42,0.36,0.45,0.33,0.45,0,Math.PI*2);
+    ctx.ellipse(0.42,0.36,0.45,0.33,-0.45,0,Math.PI*2);
+  }else if(kind==="leaf"){
+    ctx.moveTo(0,-1);
+    ctx.bezierCurveTo(0.55,-0.45,0.48,0.45,0,1);
+    ctx.bezierCurveTo(-0.48,0.45,-0.55,-0.45,0,-1);
   }
 }
 function drawSticker2D(ctx,x,y,size,rot,kind,color){
   ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.scale(size,size);
-  ctx.lineJoin="round"; ctx.lineWidth=0.26;
-  ctx.strokeStyle="#ffffff"; ctx.fillStyle=color;
+  ctx.lineJoin="round";
+  ctx.save(); ctx.translate(0.07,0.10); ctx.lineWidth=0.17;
+  ctx.strokeStyle="rgba(10,8,14,0.35)"; ctx.fillStyle="rgba(10,8,14,0.35)";
+  stickerPath2D(ctx,kind); ctx.stroke(); ctx.fill(); ctx.restore();
+  ctx.lineWidth=0.17;
+  ctx.strokeStyle="#fdfcf8"; ctx.fillStyle=color;
   stickerPath2D(ctx,kind); ctx.stroke(); ctx.fill();
+  ctx.save(); stickerPath2D(ctx,kind); ctx.clip();
+  var gloss=ctx.createLinearGradient(0,-1,0,1);
+  gloss.addColorStop(0,"rgba(255,255,255,0.32)");
+  gloss.addColorStop(0.45,"rgba(255,255,255,0)");
+  gloss.addColorStop(1,"rgba(0,0,0,0.20)");
+  ctx.fillStyle=gloss; ctx.fillRect(-1.2,-1.2,2.4,2.4);
+  ctx.restore();
   ctx.fillStyle="rgba(16,12,20,0.85)";
   if(kind==="cassette"){
     ctx.fillStyle="#f7f2e6"; roundRectPath(ctx,-0.62,-0.39,1.24,0.58,0.08); ctx.fill();
@@ -1802,6 +3222,22 @@ function drawSticker2D(ctx,x,y,size,rot,kind,color){
   }else if(kind==="flame"){
     ctx.fillStyle="#ffcc40"; ctx.save(); ctx.translate(0,0.30); ctx.scale(0.55,0.55);
     stickerPath2D(ctx,"flame"); ctx.fill(); ctx.restore();
+  }else if(kind==="flower"){
+    ctx.fillStyle="#f9b82e"; ctx.beginPath(); ctx.arc(0,0,0.30,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="rgba(140,90,20,0.8)";
+    for(var di=0;di<9;di++){ ctx.beginPath();
+      ctx.arc(Math.cos(di*2.4)*0.16,Math.sin(di*2.4)*0.16,0.035,0,Math.PI*2); ctx.fill(); }
+  }else if(kind==="butterfly"){
+    ctx.fillStyle="rgba(255,255,255,0.85)";
+    [[-0.55,-0.38],[0.55,-0.38],[-0.45,0.42],[0.45,0.42]].forEach(function(sp){
+      ctx.beginPath(); ctx.arc(sp[0],sp[1],0.13,0,Math.PI*2); ctx.fill(); });
+    ctx.strokeStyle="#241c29"; ctx.lineWidth=0.20; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(0,-0.52); ctx.lineTo(0,0.62); ctx.stroke();
+    ctx.fillStyle="#241c29"; ctx.beginPath(); ctx.arc(0,-0.62,0.15,0,Math.PI*2); ctx.fill();
+  }else if(kind==="leaf"){
+    ctx.strokeStyle="rgba(240,246,220,0.85)"; ctx.lineWidth=0.06;
+    ctx.beginPath(); ctx.moveTo(0,-0.92);
+    ctx.quadraticCurveTo(0.08,0,0,0.92); ctx.stroke();
   }
   ctx.restore();
 }
@@ -1809,117 +3245,578 @@ function drawBg2D(ctx,W,H,t){
   var cfg=BG_STYLES[state.bgStyle]||BG_STYLES[0];
   var phase=bgPhase(t), T=Math.PI*2*phase;
   var unit=H*0.44, cx=W/2, cy=H/2, rnd=seededRand(424242+state.bgStyle*977);
+  var id=cfg.id, i,x,y;
+  function X(u){return cx+u*unit} function Y(u){return cy+u*unit}
+  function bob(seed,amp){return Math.sin(T*2+seed*2.33)*(amp||0.012)*unit}
   var g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,cfg.grad[0]); g.addColorStop(1,cfg.grad[1]);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  var i,x,y;
-  if(cfg.id==="neon-eq"){
-    var bw=W/18;
-    for(i=0;i<18;i++){
-      var hh=(0.30+0.85*(0.5+0.5*Math.sin(T*2+i*1.37)))*H*0.68;
-      var bg2=ctx.createLinearGradient(0,H,0,H-hh);
-      bg2.addColorStop(0,"#22d3ee"); bg2.addColorStop(1,"#ff2ea6");
-      ctx.fillStyle=bg2; ctx.globalAlpha=0.92;
-      ctx.fillRect(i*bw+bw*0.16,H-hh,bw*0.68,hh);
-    }
-    ctx.globalAlpha=1;
-  }else if(cfg.id==="disco"||cfg.id==="festival"||cfg.id==="stage"){
-    ctx.save(); ctx.translate(cx,-H*0.14);
-    for(i=0;i<7;i++){
-      var ang=Math.PI/2+(i-3)*0.42+Math.sin(T)*0.18;
-      ctx.fillStyle=i%2?"rgba(34,211,238,0.20)":"rgba(255,46,166,0.20)";
-      if(cfg.id==="stage")ctx.fillStyle="rgba(255,190,80,0.20)";
-      ctx.beginPath(); ctx.moveTo(0,0);
-      ctx.lineTo(Math.cos(ang-0.07)*H*1.5,Math.sin(ang-0.07)*H*1.5);
-      ctx.lineTo(Math.cos(ang+0.07)*H*1.5,Math.sin(ang+0.07)*H*1.5);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-    if(cfg.id==="festival"){
-      var cols=["#ffd23f","#ff5cc8","#22d3ee","#3ddc84","#ff8a1f"];
-      for(i=0;i<90;i++){
-        x=rnd()*W; y=rnd()*H+Math.sin(T*2+i)*8;
-        ctx.save(); ctx.translate(x,y); ctx.rotate(T*(i%2?1:-1)+i);
-        ctx.fillStyle=cols[i%cols.length]; ctx.globalAlpha=0.9;
-        ctx.fillRect(-unit*0.045,-unit*0.02,unit*0.09,unit*0.04); ctx.restore();
+  /* textured base: soft blotches, speckle grain, vignette */
+  for(i=0;i<26;i++){
+    var bx=rnd()*W, by=rnd()*H, br=unit*(0.25+rnd()*0.8);
+    var bg2=ctx.createRadialGradient(bx,by,0,bx,by,br);
+    bg2.addColorStop(0,rnd()>0.5?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.09)");
+    bg2.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=bg2; ctx.fillRect(bx-br,by-br,br*2,br*2);
+  }
+  for(i=0;i<900;i++){
+    ctx.fillStyle=rnd()>0.5?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.06)";
+    ctx.fillRect(rnd()*W,rnd()*H,1.4,1.4);
+  }
+  function glow(u,v,r,color,alpha){
+    var gg=ctx.createRadialGradient(X(u),Y(v),0,X(u),Y(v),r*unit);
+    gg.addColorStop(0,color); gg.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle=gg;
+    ctx.fillRect(X(u)-r*unit,Y(v)-r*unit,r*unit*2,r*unit*2); ctx.restore();
+  }
+  function waves(baseY,cols,alpha){
+    cols.forEach(function(c,k){
+      ctx.beginPath(); ctx.moveTo(0,H);
+      for(x=0;x<=W;x+=W/48){
+        y=Y(baseY+k*0.17)+Math.sin(x/W*Math.PI*4.2+T+k*1.7)*unit*0.07
+          +Math.sin(x/W*Math.PI*9.8-T*2+k*2.3)*unit*0.03;
+        ctx.lineTo(x,y);
+      }
+      ctx.lineTo(W,H); ctx.closePath();
+      ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle=c; ctx.fill(); ctx.restore();
+      ctx.beginPath();
+      for(x=0;x<=W;x+=W/48){
+        y=Y(baseY+k*0.17)+Math.sin(x/W*Math.PI*4.2+T+k*1.7)*unit*0.07
+          +Math.sin(x/W*Math.PI*9.8-T*2+k*2.3)*unit*0.03;
+        if(x===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle="rgba(255,255,255,0.45)";
+      ctx.lineWidth=Math.max(1,H*0.004); ctx.stroke();
+    });
+  }
+  function skyline(horizon,building,win){
+    var bw=W/14;
+    for(i=0;i<14;i++){
+      var bh=unit*(0.22+rnd()*0.72);
+      ctx.fillStyle=building;
+      ctx.fillRect(i*bw,Y(horizon)-bh,bw*0.92,bh+unit*0.4);
+      ctx.fillStyle=win;
+      for(var wy=0;wy<7;wy++)for(var wx=0;wx<3;wx++){
+        if(rnd()>0.45)continue;
+        ctx.globalAlpha=0.45+0.55*Math.abs(Math.sin(T*2+i+wx*3+wy));
+        ctx.fillRect(i*bw+bw*(0.18+wx*0.26),Y(horizon)-bh+unit*(0.06+wy*0.11),
+          bw*0.13,unit*0.05);
       }
       ctx.globalAlpha=1;
     }
-  }else if(cfg.id==="synthwave"){
-    var sg=ctx.createLinearGradient(0,cy-unit,0,cy+unit);
-    sg.addColorStop(0,"#ffd23f"); sg.addColorStop(1,"#ff2e88");
-    ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(cx,cy,unit*1.02,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle="rgba(255,46,136,0.8)"; ctx.lineWidth=Math.max(1,H*0.004);
-    for(i=0;i<9;i++){ y=cy+H*0.08+i*i*H*0.006+((phase*H*0.05)%(H*0.02));
-      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-    for(i=-8;i<=8;i++){ ctx.beginPath(); ctx.moveTo(cx+i*W*0.03,cy+H*0.06);
-      ctx.lineTo(cx+i*W*0.16,H); ctx.stroke(); }
-  }else if(cfg.id==="boombox"||cfg.id==="bubble"){
-    ctx.fillStyle="rgba(255,255,255,0.35)";
-    var step=unit*0.42, off=(phase*step)%step;
-    for(x=-step;x<W+step;x+=step)for(y=step*0.5;y<H;y+=step){
-      ctx.beginPath(); ctx.arc(x+off,y,unit*0.07,0,Math.PI*2); ctx.fill(); }
-    if(cfg.id==="bubble"){
-      ctx.strokeStyle="rgba(255,255,255,0.65)"; ctx.lineWidth=Math.max(1,H*0.004);
-      for(i=0;i<36;i++){ var rise=(rnd()+phase)%1;
-        ctx.beginPath(); ctx.arc(rnd()*W,H-rise*H,unit*(0.05+rnd()*0.07),0,Math.PI*2); ctx.stroke(); }
+  }
+  function checkerBand(y0,y1,cA,cB){
+    var s=unit*0.17, off=(phase*s*2)%(s*2);
+    for(x=-s*2;x<W+s;x+=s)for(y=Y(y0);y<Y(y1);y+=s){
+      ctx.fillStyle=((Math.round(x/s)+Math.round(y/s))%2===0)?cA:cB;
+      ctx.fillRect(x+off,y,s,s);
     }
-  }else if(cfg.id==="galaxy"||cfg.id==="aurora"||cfg.id==="stage"){
-    for(i=0;i<130;i++){
-      ctx.fillStyle="rgba(255,255,255,"+(0.35+0.6*Math.abs(Math.sin(T*2+i*1.7)))+")";
+  }
+  function stars(n,color){
+    for(i=0;i<n;i++){
+      ctx.fillStyle=color;
+      ctx.globalAlpha=0.35+0.65*Math.abs(Math.sin(T*2+i*1.7));
       ctx.beginPath(); ctx.arc(rnd()*W,rnd()*H,Math.max(0.8,rnd()*H*0.004),0,Math.PI*2); ctx.fill();
     }
-    if(cfg.id==="aurora"){
-      ["rgba(45,212,140,0.4)","rgba(34,211,238,0.35)","rgba(167,139,250,0.3)"].forEach(function(c,k){
-        ctx.strokeStyle=c; ctx.lineWidth=H*0.09; ctx.beginPath();
-        for(x=0;x<=W;x+=W/24){
-          y=H*(0.14+k*0.10)+Math.sin(x/W*Math.PI*3+T+k*2.1)*H*0.05;
-          if(x===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    ctx.globalAlpha=1;
+  }
+  function bubbles(n){
+    ctx.lineWidth=Math.max(1,H*0.0035);
+    for(i=0;i<n;i++){
+      var rise=(rnd()+phase)%1, r=unit*(0.03+rnd()*0.06);
+      ctx.strokeStyle="rgba(255,255,255,"+(0.65*Math.sin(Math.PI*rise))+")";
+      ctx.beginPath(); ctx.arc(rnd()*W,H-rise*H,r,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle="rgba(255,255,255,0.5)";
+      ctx.beginPath(); ctx.arc(rnd()*W,H-rise*H,r*0.22,0,Math.PI*2); ctx.fill();
+    }
+  }
+  function petals(n,color){
+    for(i=0;i<n;i++){
+      var fall=(rnd()+phase)%1;
+      ctx.save();
+      ctx.translate(rnd()*W+Math.sin(T*2+i)*unit*0.05,fall*H);
+      ctx.rotate(T*2*(i%2?1:-1)+i);
+      ctx.globalAlpha=0.85*Math.sin(Math.PI*fall);
+      ctx.fillStyle=color;
+      ctx.beginPath(); ctx.ellipse(0,0,unit*0.035,unit*0.06,0,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  }
+  /* ---- scene pattern layer ---- */
+  if(id==="midnight-scrapbook"||id==="phonk-night-drive"){
+    glow(-1.55,-0.4,1.1,id==="midnight-scrapbook"?"#1a8cb3":"#d91a0d",0.30);
+    glow(1.55,0.3,1.1,id==="midnight-scrapbook"?"#d9298c":"#b30f1a",0.30);
+    ctx.strokeStyle="rgba(255,255,255,0.20)"; ctx.lineWidth=Math.max(1,H*0.003);
+    var cxx=id==="midnight-scrapbook"?-1.62:1.64;
+    for(i=-6;i<7;i++){
+      ctx.beginPath(); ctx.moveTo(X(cxx-0.5),Y(0.55)+i*unit*0.09);
+      ctx.lineTo(X(cxx+0.5),Y(1.15)+i*unit*0.09); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(cxx-0.5),Y(1.15)-i*unit*0.09);
+      ctx.lineTo(X(cxx+0.5),Y(0.55)-i*unit*0.09); ctx.stroke();
+    }
+    if(id==="phonk-night-drive"){
+      ctx.lineCap="round";
+      for(i=0;i<22;i++){
+        y=rnd()*H; x=W-(((rnd()+phase*2)%1)*(W*1.35));
+        ctx.strokeStyle=i%2?"rgba(255,90,50,0.75)":"rgba(255,160,70,0.65)";
+        ctx.lineWidth=Math.max(1,H*0.005);
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+unit*(0.3+rnd()*0.6),y); ctx.stroke();
+      }
+      checkerBand(0.92,1.16,"#0f0d0f","#e0231a");
+    }
+  }else if(id==="golden-hour-collage"||id==="chrome-y2k"){
+    if(id==="chrome-y2k"){
+      checkerBand(0.78,1.16,"#faf7fc","#292633");
+      checkerBand(-1.16,-0.88,"#fa9ed9","#faf7fc");
+      bubbles(26);
+    }
+    var cols=["#ffd23f","#ff5cc8","#22d3ee","#3ddc84","#ff8a1f","#a78bfa"];
+    for(i=0;i<110;i++){
+      ctx.save(); ctx.translate(rnd()*W,rnd()*H+Math.sin(T*2+i)*8);
+      ctx.rotate(T*(i%2?1:-1)+i);
+      ctx.fillStyle=cols[i%cols.length]; ctx.globalAlpha=0.85;
+      ctx.fillRect(-unit*0.04,-unit*0.018,unit*0.08,unit*0.036); ctx.restore();
+    }
+    ctx.globalAlpha=1;
+  }else if(id==="neon-rain-alley"){
+    glow(-1.55,-0.35,1.15,"#f22494",0.42); glow(1.55,-0.2,1.15,"#14b8f2",0.42);
+    skyline(0.72,"#07081c","#ffc26b");
+    waves(0.78,["#0d336b","#1a73b8","#d9409e"],0.55);
+    ctx.strokeStyle="rgba(210,230,255,0.55)"; ctx.lineWidth=Math.max(1,H*0.003);
+    for(i=0;i<110;i++){ x=rnd()*W; y=((rnd()+phase*2)%1)*H;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-H*0.02,y+H*0.07); ctx.stroke(); }
+    [[-1.86,"#ff2ea6"],[1.86,"#19d3ff"]].forEach(function(s){
+      ctx.save(); ctx.shadowColor=s[1]; ctx.shadowBlur=unit*0.12;
+      ctx.strokeStyle=s[1]; ctx.lineWidth=Math.max(2,H*0.008); ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(X(s[0]),Y(-0.85)); ctx.lineTo(X(s[0]),Y(-0.05)); ctx.stroke();
+      ctx.restore();
+    });
+  }else if(id==="holographic-silk"){
+    ["rgba(167,139,250,0.40)","rgba(103,232,249,0.38)","rgba(249,168,212,0.40)","rgba(253,224,171,0.38)"].forEach(function(c,k){
+      ctx.beginPath(); ctx.moveTo(0,H);
+      for(x=0;x<=W;x+=W/40){
+        y=Y(-0.85+k*0.52)+Math.sin(x/W*Math.PI*2.7+T+k*1.8)*unit*0.24;
+        ctx.lineTo(x,y);
+      }
+      ctx.lineTo(W,H); ctx.closePath(); ctx.fillStyle=c; ctx.fill();
+    });
+    waves(0.62,["#b8a3fa","#73d1fa","#fa9ee0"],0.45);
+    bubbles(30);
+  }else if(id==="vintage-ticket-archive"){
+    ctx.fillStyle="rgba(120,90,55,0.35)";
+    for(i=0;i<160;i++){ ctx.beginPath(); ctx.arc(rnd()*W,rnd()*H,1.6,0,Math.PI*2); ctx.fill(); }
+  }else if(id==="pressed-botanical"){
+    ctx.strokeStyle="rgba(90,125,85,0.28)"; ctx.lineWidth=1;
+    for(x=0;x<W;x+=unit*0.16){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(y=0;y<H;y+=unit*0.16){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    petals(26,"#f7c3d0");
+  }else if(id==="ocean-topography"){
+    glow(-0.6,-0.7,1.3,"#59d9f2",0.30);
+    ctx.strokeStyle="rgba(115,230,242,0.35)"; ctx.lineWidth=Math.max(1,H*0.003);
+    for(i=1;i<9;i++){
+      ctx.beginPath();
+      ctx.ellipse(cx,cy,unit*(0.7+i*0.24)+Math.sin(T+i)*unit*0.02,
+        unit*(0.45+i*0.15),0.2,0,Math.PI*2);
+      ctx.stroke();
+    }
+    waves(0.42,["#0a739e","#0fa8d1","#8cebf2"],0.60);
+    bubbles(34);
+  }else if(id==="sunset-poster"){
+    var sg=ctx.createLinearGradient(0,Y(-1.1),0,Y(0.9));
+    sg.addColorStop(0,"#ffd84d"); sg.addColorStop(1,"#ff478c");
+    ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(cx,Y(-0.08),unit*1.04,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=cfg.grad[0];
+    for(i=0;i<5;i++)ctx.fillRect(0,Y(0.12+i*0.16)+((phase*unit*0.08)%(unit*0.16)),W,unit*0.045);
+    stars(90,"#ffffff");
+    ctx.fillStyle="#29124d"; ctx.beginPath(); ctx.moveTo(0,H);
+    for(x=0;x<=W;x+=W/36){ y=Y(0.42)-Math.abs(Math.sin(x/W*Math.PI*3.8+1.2))*unit*0.30; ctx.lineTo(x,y); }
+    ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(255,64,204,0.75)"; ctx.lineWidth=Math.max(1,H*0.004);
+    for(i=0;i<8;i++){ y=Y(0.72)+i*i*H*0.008+((phase*H*0.04)%(H*0.016));
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    for(i=-8;i<=8;i++){ ctx.beginPath(); ctx.moveTo(cx+i*W*0.03,Y(0.68));
+      ctx.lineTo(cx+i*W*0.16,H); ctx.stroke(); }
+  }else if(id==="noir-jazz-deco"){
+    ctx.save(); ctx.translate(cx,Y(1.42));
+    for(i=0;i<25;i++){
+      var ang=-Math.PI+(i/24)*Math.PI;
+      ctx.strokeStyle="rgba(250,184,64,"+(0.10+0.14*Math.abs(Math.sin(T+i)))+")";
+      ctx.lineWidth=Math.max(1,H*0.005);
+      ctx.beginPath(); ctx.moveTo(0,0);
+      ctx.lineTo(Math.cos(ang)*unit*2.7,Math.sin(ang)*unit*2.7); ctx.stroke();
+    }
+    for(i=1;i<6;i++){
+      ctx.strokeStyle="rgba(250,184,64,0.28)";
+      ctx.beginPath(); ctx.arc(0,0,unit*(0.5+i*0.42)+Math.sin(T)*unit*0.02,Math.PI,Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+    stars(70,"#ffd98a");
+  }else if(id==="sakura-paper-garden"){
+    ctx.strokeStyle="rgba(184,115,148,0.45)"; ctx.lineWidth=Math.max(1,H*0.0035);
+    for(var row=0;row<7;row++)for(i=-1;i<12;i++){
+      ctx.beginPath();
+      ctx.arc(i*unit*0.34+(row%2)*unit*0.17+((phase*unit*0.34)%(unit*0.34)),
+        Y(-1.0+row*0.34),unit*0.17,Math.PI,Math.PI*2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(i*unit*0.34+(row%2)*unit*0.17+((phase*unit*0.34)%(unit*0.34)),
+        Y(-1.0+row*0.34),unit*0.11,Math.PI,Math.PI*2);
+      ctx.stroke();
+    }
+    waves(0.72,["#d99ec7","#b88cd9","#fce0e6"],0.50);
+    petals(44,"#fcaec7");
+  }else if(id==="cosmic-collage"){
+    glow(-1.2,-0.5,1.25,"#6b33d9",0.50);
+    glow(1.3,0.4,1.15,"#148ca8",0.45);
+    glow(0.4,0.8,1.0,"#d94099",0.38);
+    stars(190,"#ffffff");
+  }
+  /* ---- collage elements framing the disc ---- */
+  function shadowRect(w,h){
+    ctx.save(); ctx.translate(unit*0.02,unit*0.03);
+    ctx.fillStyle="rgba(10,8,14,0.38)";
+    roundRectPath(ctx,-w/2,-h/2,w,h,unit*0.03); ctx.fill(); ctx.restore();
+  }
+  function card(u,v,w,h,rot,fill,pattern,ink,seed){
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed)); ctx.rotate(rot+Math.sin(T+seed)*0.018);
+    shadowRect(w*unit,h*unit);
+    ctx.fillStyle=fill; roundRectPath(ctx,-w*unit/2,-h*unit/2,w*unit,h*unit,unit*0.03); ctx.fill();
+    ctx.save(); roundRectPath(ctx,-w*unit/2,-h*unit/2,w*unit,h*unit,unit*0.03); ctx.clip();
+    ctx.strokeStyle=ink; ctx.fillStyle=ink; ctx.lineWidth=Math.max(1,H*0.003);
+    var lx,ly;
+    if(pattern==="lined"){
+      ctx.globalAlpha=0.5;
+      for(ly=-h/2+0.09;ly<h/2;ly+=0.075){
+        ctx.beginPath(); ctx.moveTo(-w*unit/2,ly*unit); ctx.lineTo(w*unit/2,ly*unit); ctx.stroke();
+      }
+      ctx.globalAlpha=0.75; ctx.lineWidth=Math.max(1,H*0.004);
+      for(ly=-h/2+0.13;ly<h/2-0.04;ly+=0.075){
+        ctx.beginPath();
+        for(lx=-w/2+0.12;lx<w/2-0.08-rnd()*0.2;lx+=0.03){
+          var yy=ly+Math.sin(lx*34+seed)*0.012;
+          if(lx===-w/2+0.12)ctx.moveTo(lx*unit,yy*unit); else ctx.lineTo(lx*unit,yy*unit);
         }
         ctx.stroke();
-      });
-    }
-  }else if(cfg.id==="lofi"){
-    ctx.strokeStyle="rgba(230,240,255,0.55)"; ctx.lineWidth=Math.max(1,H*0.003);
-    for(i=0;i<90;i++){ x=rnd()*W; y=((rnd()+phase*2)%1)*H;
-      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-H*0.02,y+H*0.07); ctx.stroke(); }
-  }else if(cfg.id==="phonk"){
-    ctx.strokeStyle="rgba(255,120,80,0.6)"; ctx.lineWidth=Math.max(1,H*0.005);
-    for(i=0;i<26;i++){ y=rnd()*H; x=W-(((rnd()+phase*2)%1)*(W*1.3));
-      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+unit*(0.3+rnd()*0.5),y); ctx.stroke(); }
-    var cs=H*0.055, coff=(phase*cs*4)%(cs*2);
-    for(x=-cs*2;x<W+cs;x+=cs)for(i=0;i<2;i++){
-      ctx.fillStyle=((Math.round(x/cs)+i)%2===0)?"#d91a10":"#0d0d0d";
-      ctx.fillRect(x+coff,H-cs*2+i*cs,cs,cs); }
-  }else if(cfg.id==="ocean"){
-    ["rgba(34,211,238,0.8)","rgba(125,211,252,0.6)","rgba(255,255,255,0.45)"].forEach(function(c,k){
-      ctx.strokeStyle=c; ctx.lineWidth=Math.max(1.5,H*0.006); ctx.beginPath();
-      for(x=0;x<=W;x+=W/48){
-        y=cy+(k-1)*H*0.15+Math.sin(x/W*Math.PI*5+T+k*2.1)*H*0.05;
-        if(x===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
       }
-      ctx.stroke();
-    });
-  }else if(cfg.id==="punk"){
-    var ps=H*0.15, poff=(phase*ps*2)%(ps*2);
-    for(x=-ps*2;x<W+ps;x+=ps)for(y=0;y<H+ps;y+=ps){
-      ctx.fillStyle=((Math.round(x/ps)+Math.round(y/ps))%2===0)?"#17171c":"#ece7db";
-      ctx.fillRect(x+poff,y,ps,ps); }
-    ctx.save(); ctx.translate(cx,cy); ctx.rotate(-0.42);
-    ctx.fillStyle="rgba(232,38,28,0.85)";
-    ctx.fillRect(-W,-H*0.07+Math.sin(T)*H*0.03,W*2,H*0.14); ctx.restore();
+    }else if(pattern==="grid"){
+      ctx.globalAlpha=0.4;
+      for(lx=-w/2;lx<w/2;lx+=0.07){ctx.beginPath();ctx.moveTo(lx*unit,-h*unit/2);ctx.lineTo(lx*unit,h*unit/2);ctx.stroke();}
+      for(ly=-h/2;ly<h/2;ly+=0.07){ctx.beginPath();ctx.moveTo(-w*unit/2,ly*unit);ctx.lineTo(w*unit/2,ly*unit);ctx.stroke();}
+    }else if(pattern==="staff"){
+      ctx.globalAlpha=0.65;
+      for(var grp=-h/2+0.08;grp<h/2-0.1;grp+=0.17)
+        for(var ln=0;ln<5;ln++){
+          ctx.beginPath(); ctx.moveTo(-w*unit/2,(grp+ln*0.032)*unit);
+          ctx.lineTo(w*unit/2,(grp+ln*0.032)*unit); ctx.stroke();
+        }
+      ctx.globalAlpha=0.9;
+      for(i=0;i<26;i++){
+        ctx.beginPath();
+        ctx.ellipse((rnd()-0.5)*w*0.85*unit,(rnd()-0.5)*h*0.85*unit,
+          unit*0.022,unit*0.016,-0.4,0,Math.PI*2);
+        ctx.fill();
+      }
+    }else if(pattern==="waves"){
+      ctx.globalAlpha=0.6; ctx.lineWidth=Math.max(1,H*0.004);
+      for(ly=-h/2+0.05;ly<h/2;ly+=0.07){
+        ctx.beginPath();
+        for(lx=-w/2;lx<=w/2;lx+=0.04){
+          var wy=ly+Math.sin(lx*6+T+seed)*0.02;
+          if(lx===-w/2)ctx.moveTo(lx*unit,wy*unit); else ctx.lineTo(lx*unit,wy*unit);
+        }
+        ctx.stroke();
+      }
+    }else if(pattern==="glitter"){
+      for(i=0;i<130;i++){
+        ctx.fillStyle=["#ffd23f","#ff5cc8","#22d3ee","#ffffff"][i%4];
+        ctx.globalAlpha=0.4+0.6*Math.abs(Math.sin(T*3+i));
+        ctx.fillRect((rnd()-0.5)*w*unit,(rnd()-0.5)*h*unit,2.4,2.4);
+      }
+    }else if(pattern==="stripes"){
+      ctx.globalAlpha=0.5;
+      for(lx=-w;lx<w;lx+=0.09){
+        ctx.beginPath(); ctx.moveTo(lx*unit,-h*unit/2);
+        ctx.lineTo((lx+h)*unit,h*unit/2); ctx.lineWidth=unit*0.035; ctx.stroke();
+      }
+    }
+    ctx.restore(); ctx.globalAlpha=1;
+    ctx.strokeStyle="rgba(0,0,0,0.18)"; ctx.lineWidth=1;
+    roundRectPath(ctx,-w*unit/2,-h*unit/2,w*unit,h*unit,unit*0.03); ctx.stroke();
+    ctx.restore();
   }
-  if(cfg.stickers.length){
+  function polaroid(u,v,size,rot,skyTop,skyBot,seed){
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed)); ctx.rotate(rot+Math.sin(T+seed)*0.018);
+    shadowRect(size*2*unit,size*2.48*unit);
+    ctx.fillStyle="#f7f2eb";
+    roundRectPath(ctx,-size*unit,-size*1.24*unit,size*2*unit,size*2.48*unit,unit*0.03); ctx.fill();
+    var pw=size*1.72*unit, px=-pw/2, py=(-size*1.24+size*0.14)*unit;
+    var pg=ctx.createLinearGradient(0,py,0,py+pw);
+    pg.addColorStop(0,skyTop); pg.addColorStop(1,skyBot);
+    ctx.fillStyle=pg; ctx.fillRect(px,py,pw,pw);
+    ctx.save(); ctx.beginPath(); ctx.rect(px,py,pw,pw); ctx.clip();
+    var bw=pw/8;
     for(i=0;i<8;i++){
+      var bh=pw*(0.25+rnd()*0.6);
+      ctx.fillStyle="rgba(8,8,20,0.92)";
+      ctx.fillRect(px+i*bw,py+pw*0.78-bh,bw*0.92,bh);
+      ctx.fillStyle="#ffd98a";
+      for(var wy2=0;wy2<6;wy2++)for(var wx2=0;wx2<2;wx2++){
+        if(rnd()>0.5)continue;
+        ctx.globalAlpha=0.5+0.5*Math.abs(Math.sin(T*2+i+wx2+wy2));
+        ctx.fillRect(px+i*bw+bw*(0.2+wx2*0.35),py+pw*0.78-bh+pw*(0.06+wy2*0.1),bw*0.16,pw*0.045);
+      }
+      ctx.globalAlpha=1;
+    }
+    ctx.fillStyle="rgba(5,5,16,0.9)"; ctx.fillRect(px,py+pw*0.78,pw,pw*0.22);
+    ctx.strokeStyle="rgba(255,90,180,0.7)"; ctx.lineWidth=Math.max(1,H*0.004);
+    for(i=0;i<7;i++){
+      ctx.beginPath();
+      ctx.moveTo(px+rnd()*pw,py+pw*0.80);
+      ctx.lineTo(px+rnd()*pw,py+pw*0.97); ctx.stroke();
+    }
+    var sweep=((phase+seed*0.17)%1)*pw*2.4-pw*0.7;
+    var swg=ctx.createLinearGradient(px+sweep-pw*0.25,py,px+sweep+pw*0.25,py+pw);
+    swg.addColorStop(0,"rgba(255,255,255,0)");
+    swg.addColorStop(0.5,"rgba(255,255,255,0.20)");
+    swg.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=swg; ctx.fillRect(px,py,pw,pw);
+    ctx.restore();
+    ctx.strokeStyle="rgba(70,75,95,0.65)"; ctx.lineWidth=Math.max(1,H*0.004);
+    ctx.beginPath();
+    for(x=-size*0.55;x<size*0.42;x+=0.03){
+      var cy2=size*0.98+Math.sin(x*46+seed)*0.018;
+      if(x===-size*0.55)ctx.moveTo(x*unit,cy2*unit); else ctx.lineTo(x*unit,cy2*unit);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  function tape(u,v,len,rot,color,seed){
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed)); ctx.rotate(rot);
+    ctx.globalAlpha=0.62; ctx.fillStyle=color;
+    ctx.fillRect(-len*unit,-unit*0.045,len*2*unit,unit*0.09);
+    ctx.globalAlpha=0.25; ctx.fillStyle="#ffffff";
+    ctx.fillRect(-len*unit,-unit*0.045,len*2*unit,unit*0.025);
+    ctx.restore(); ctx.globalAlpha=1;
+  }
+  function ticket(u,v,w,h,rot,fill,ink,seed){
+    card(u,v,w,h,rot,fill,"plain",ink,seed);
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed)); ctx.rotate(rot+Math.sin(T+seed)*0.018);
+    ctx.strokeStyle=ink; ctx.fillStyle=ink; ctx.lineWidth=Math.max(1,H*0.0035);
+    ctx.setLineDash([unit*0.03,unit*0.025]);
+    ctx.beginPath(); ctx.moveTo(w*0.26*unit,-h*unit/2); ctx.lineTo(w*0.26*unit,h*unit/2); ctx.stroke();
+    ctx.setLineDash([]);
+    for(i=0;i<3;i++){
+      ctx.globalAlpha=0.65;
+      ctx.fillRect(-w*0.42*unit,(-h*0.30+i*h*0.28)*unit,w*(0.48-i*0.09)*unit,unit*0.022);
+    }
+    ctx.globalAlpha=0.8;
+    for(i=0;i<9;i++)if(rnd()>0.4)ctx.fillRect((w*0.31+i*w*0.018)*unit,-h*0.28*unit,unit*0.012,h*0.56*unit);
+    ctx.globalAlpha=0.55;
+    ctx.beginPath(); ctx.arc(-w*0.24*unit,h*0.22*unit,h*0.34*unit,0,Math.PI*2); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha=1;
+  }
+  function barcode(u,v,rot,seed){
+    card(u,v,0.48,0.26,rot,"#f7f5f0","plain","#222222",seed);
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed)); ctx.rotate(rot+Math.sin(T+seed)*0.018);
+    ctx.fillStyle="#111111";
+    for(i=0;i<24;i++)if(rnd()>0.42)
+      ctx.fillRect((-0.19+i*0.016)*unit,-0.07*unit,unit*(0.006+rnd()*0.008),0.13*unit);
+    ctx.restore();
+  }
+  function filmStrip(u,v,rot,seed){
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed,0.008));
+    ctx.rotate(rot+Math.sin(T+seed)*0.022);
+    shadowRect(0.23*unit,1.64*unit);
+    ctx.fillStyle="#0b0b0e"; ctx.fillRect(-0.115*unit,-0.82*unit,0.23*unit,1.64*unit);
+    for(i=0;i<4;i++){
+      var fy=(-0.615+i*0.41)*unit;
+      var fg=ctx.createLinearGradient(0,fy-0.175*unit,0,fy+0.175*unit);
+      fg.addColorStop(0,i%2?"#3a3f5c":"#5c5c60"); fg.addColorStop(1,i%2?"#57184d":"#17171a");
+      ctx.fillStyle=fg; ctx.fillRect(-0.07*unit,fy-0.175*unit,0.14*unit,0.35*unit);
+      ctx.fillStyle="rgba(0,0,0,0.85)";
+      for(var b=0;b<4;b++){
+        var bh2=unit*(0.08+rnd()*0.16);
+        ctx.fillRect((-0.07+b*0.036)*unit,fy+0.10*unit-bh2,0.032*unit,bh2);
+      }
+      ctx.fillStyle="#ffd98a";
+      for(var wn=0;wn<8;wn++)if(rnd()>0.5)
+        ctx.fillRect((-0.06+rnd()*0.11)*unit,fy+(rnd()-0.4)*0.22*unit,2,2.6);
+    }
+    ctx.fillStyle="#e0ded6";
+    for(i=0;i<16;i++){
+      ctx.fillRect(-0.104*unit,(-0.79+i*0.1025)*unit,0.024*unit,0.04*unit);
+      ctx.fillRect(0.08*unit,(-0.79+i*0.1025)*unit,0.024*unit,0.04*unit);
+    }
+    ctx.restore();
+  }
+  function cassette(u,v,size,rot,body,label,seed){
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed)); ctx.rotate(rot+Math.sin(T+seed)*0.018);
+    shadowRect(size*2*unit,size*1.28*unit);
+    ctx.fillStyle=body;
+    roundRectPath(ctx,-size*unit,-size*0.64*unit,size*2*unit,size*1.28*unit,unit*0.055); ctx.fill();
+    ctx.fillStyle=label;
+    roundRectPath(ctx,-size*0.88*unit,-size*0.56*unit,size*1.76*unit,size*0.74*unit,unit*0.03); ctx.fill();
+    ctx.fillStyle="#14121a";
+    roundRectPath(ctx,-size*0.62*unit,-size*0.30*unit,size*1.24*unit,size*0.44*unit,unit*0.035); ctx.fill();
+    [-0.36,0.36].forEach(function(sx){
+      ctx.save(); ctx.translate(sx*size*unit,-size*0.08*unit);
+      ctx.rotate(T*2*(sx<0?-1:1));
+      ctx.fillStyle="#f5f0e6"; ctx.beginPath(); ctx.arc(0,0,size*0.19*unit,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#2a2530";
+      for(i=0;i<3;i++){ ctx.save(); ctx.rotate(i*Math.PI*2/3);
+        ctx.fillRect(-size*0.035*unit,-size*0.18*unit,size*0.07*unit,size*0.13*unit); ctx.restore(); }
+      ctx.restore();
+    });
+    ctx.strokeStyle="rgba(0,0,0,0.35)"; ctx.lineWidth=Math.max(1,H*0.003);
+    ctx.beginPath();
+    ctx.moveTo(-size*0.62*unit,size*0.64*unit); ctx.lineTo(-size*0.46*unit,size*0.27*unit);
+    ctx.lineTo(size*0.46*unit,size*0.27*unit); ctx.lineTo(size*0.62*unit,size*0.64*unit);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function cd(u,v,size,seed){
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed));
+    var rg=ctx.createRadialGradient(-size*0.3*unit,-size*0.3*unit,0,0,0,size*unit);
+    rg.addColorStop(0,"#ffffff"); rg.addColorStop(0.45,"#cfd8f5");
+    rg.addColorStop(0.75,"#f5c7e8"); rg.addColorStop(1,"#a8c8f0");
+    ctx.fillStyle="rgba(10,8,14,0.35)";
+    ctx.beginPath(); ctx.arc(unit*0.02,unit*0.03,size*unit,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(0,0,size*unit,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,0.55)"; ctx.lineWidth=Math.max(1,H*0.003);
+    for(i=1;i<6;i++){ctx.beginPath();ctx.arc(0,0,size*unit*i/6,0,Math.PI*2);ctx.stroke();}
+    ctx.save(); ctx.rotate(T+seed);
+    ctx.fillStyle="rgba(255,255,255,0.35)";
+    ctx.beginPath(); ctx.moveTo(0,0);
+    ctx.arc(0,0,size*unit,-0.22,0.22); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle="#f0f2f7"; ctx.beginPath(); ctx.arc(0,0,size*0.18*unit,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#8c94a3"; ctx.beginPath(); ctx.arc(0,0,size*0.09*unit,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  function graffiti(u,v,size,rot,color,outline,seed){
+    ctx.save(); ctx.translate(X(u),Y(v)+bob(seed,0.006)); ctx.rotate(rot);
+    ctx.lineCap="round"; ctx.lineJoin="round";
+    var pts=[[-1.05,0.22],[-0.72,-0.52],[-0.46,0.34],[-0.20,-0.56],[0.02,0.30],
+             [0.30,-0.46],[0.56,0.24],[0.84,-0.30],[1.08,0.08]];
+    [[outline,0.34],[color,0.19],["rgba(255,255,255,0.55)",0.07]].forEach(function(pass){
+      ctx.strokeStyle=pass[0]; ctx.lineWidth=pass[1]*size*unit;
+      ctx.beginPath();
+      pts.forEach(function(p,j){
+        if(j===0)ctx.moveTo(p[0]*size*unit,p[1]*size*unit);
+        else ctx.lineTo(p[0]*size*unit,p[1]*size*unit);
+      });
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-0.95*size*unit,0.52*size*unit);
+      ctx.lineTo(0.95*size*unit,0.40*size*unit); ctx.stroke();
+    });
+    ctx.strokeStyle=color; ctx.lineWidth=0.07*size*unit;
+    ctx.beginPath(); ctx.moveTo(-0.46*size*unit,0.30*size*unit);
+    ctx.lineTo(-0.46*size*unit,(0.64+0.08*Math.sin(T+seed))*size*unit); ctx.stroke();
+    ctx.restore();
+  }
+  /* per-scene collage layout (mirrors the shader compositions) */
+  if(id==="midnight-scrapbook"){
+    card(-1.52,-0.72,0.84,0.68,0.06,"#c7c4bf","stripes","#2a2a2e",11);
+    filmStrip(-1.74,0.08,0.045,13);
+    polaroid(1.42,-0.38,0.335,0.07,"#0d1038","#4d1461",14);
+    polaroid(1.74,-0.20,0.30,-0.06,"#0d1038","#4d1461",15);
+    polaroid(1.56,0.62,0.40,-0.03,"#0d1038","#4d1461",16);
+    barcode(-1.38,0.28,-0.05,17);
+    cd(-1.28,-0.30,0.17,19);
+    graffiti(-1.42,-1.02,0.34,-0.04,"#141416","#d9dbe0",20);
+    tape(1.42,-0.82,0.16,0.15,"#d1d6db",24);
+    tape(1.22,1.02,0.17,0.65,"#ccd1d9",26);
+  }else if(id==="golden-hour-collage"){
+    card(-1.48,-0.68,0.92,0.68,-0.06,"#fce6b8","staff","#b87340",32);
+    card(1.50,-0.72,0.88,0.64,0.07,"#e0f0fa","grid","#598cd1",33);
+    card(-1.55,0.72,0.84,0.72,0.05,"#f5d1e6","glitter","#cc598c",34);
+    card(1.55,0.78,0.86,0.66,-0.06,"#e6f5d6","waves","#59a673",35);
+    ticket(-1.42,-0.18,0.80,0.40,-0.08,"#fccc73","#8c521f",36);
+    ticket(1.44,0.30,0.76,0.38,0.09,"#fab8c7","#9e406b",37);
+    card(-1.38,0.38,0.68,0.60,0.06,"#fdf7e6","lined","#596b8c",40);
+    cassette(1.52,-0.98,0.34,0.10,"#73b8d9","#fcebd1",42);
+    cd(-1.82,0.98,0.26,43);
+    tape(-1.42,-0.42,0.18,-0.35,"#fa9eb8",49);
+    tape(1.46,0.52,0.18,0.40,"#8cd9cc",50);
+  }else if(id==="neon-rain-alley"){
+    polaroid(-1.48,0.28,0.32,-0.07,"#0d1038","#4d1461",68);
+    polaroid(1.50,0.34,0.31,0.06,"#0d1038","#4d1461",69);
+    barcode(1.38,-0.72,0.08,70);
+    graffiti(-1.42,-0.78,0.30,0.04,"#26d9f2","#0a0d24",71);
+  }else if(id==="holographic-silk"){
+    card(-1.52,-0.58,0.76,0.60,-0.10,"#e6dbfc","glitter","#9980f2",85);
+    card(1.54,0.52,0.72,0.56,0.09,"#d6ebfc","glitter","#59b3e6",86);
+    cd(1.62,-0.62,0.30,87); cd(-1.66,0.66,0.26,88);
+    card(-1.44,0.10,0.68,0.52,0.07,"#faf5ff","glitter","#9980f2",89);
+    card(1.42,-0.08,0.66,0.50,-0.06,"#f0faff","waves","#4db3e6",90);
+    tape(-1.52,-0.92,0.17,0.30,"#d9ccff",91);
+  }else if(id==="vintage-ticket-archive"){
+    card(-1.50,-0.62,0.88,0.72,-0.05,"#f7e8c7","staff","#8c6b47",102);
+    card(1.52,0.66,0.86,0.70,0.06,"#f2e0b8","lined","#99734d",103);
+    ticket(-1.44,0.22,0.84,0.42,0.07,"#f5d18c","#7a521f",104);
+    ticket(1.46,-0.28,0.80,0.40,-0.08,"#ebc2a1","#854d38",105);
+    cassette(1.50,-0.78,0.32,-0.07,"#8c6b52","#f5e0b3",112);
+    tape(-1.50,-1.02,0.18,0.25,"#e6cc9e",115);
+  }else if(id==="pressed-botanical"){
+    card(-1.52,-0.60,0.88,0.76,-0.04,"#f7f7e6","grid","#739973",122);
+    card(1.54,0.62,0.86,0.72,0.05,"#f2f5e0","lined","#80a67a",123);
+    polaroid(1.50,-0.52,0.32,0.06,"#fce0e6","#b88ca6",124);
+    tape(-1.52,-1.02,0.18,0.30,"#b8d9a6",134);
+    tape(1.50,-0.94,0.18,-0.28,"#fac7b8",135);
+  }else if(id==="chrome-y2k"){
+    card(-1.54,-0.42,0.72,0.56,-0.09,"#e6dbfc","glitter","#fa73b8",145);
+    cd(1.60,-0.50,0.30,146); cd(-1.70,0.52,0.24,147);
+    cassette(1.50,0.42,0.34,0.08,"#fa8cc7","#f2f7ff",148);
+    barcode(-1.40,0.86,-0.06,149);
+    graffiti(1.42,-0.92,0.32,-0.04,"#fa59b8","#fafaff",150);
+  }else if(id==="ocean-topography"){
+    polaroid(-1.50,-0.48,0.32,-0.06,"#59bfd9","#084d73",164);
+    card(1.52,-0.58,0.76,0.60,0.07,"#e6f7fa","waves","#1a809e",165);
+    tape(-1.50,-0.90,0.17,0.28,"#a6e6eb",168);
+  }else if(id==="sunset-poster"){
+    cassette(-1.48,-0.72,0.33,-0.09,"#331a6b","#fcd173",185);
+    card(1.50,-0.78,0.72,0.54,0.08,"#fae0c7","stripes","#d94d8c",186);
+    tape(1.50,-1.08,0.17,-0.25,"#fabf8c",187);
+  }else if(id==="noir-jazz-deco"){
+    card(-1.50,0.38,0.80,0.68,-0.06,"#f5e6c2","staff","#4d3d29",195);
+    card(1.52,-0.42,0.78,0.66,0.07,"#f0deb8","staff","#52402b",196);
+    ticket(1.46,0.58,0.76,0.38,-0.07,"#d9a652","#47331a",197);
+    tape(-1.50,0.78,0.17,0.30,"#d9b873",199);
+  }else if(id==="sakura-paper-garden"){
+    polaroid(-1.50,0.42,0.31,-0.06,"#fce0e6","#b88ca6",216);
+    card(1.50,0.36,0.68,0.60,0.07,"#fdf5eb","lined","#8c738c",217);
+    tape(-1.50,0.02,0.17,0.32,"#fab8cc",221);
+    tape(1.50,-0.02,0.17,-0.30,"#d1bffa",222);
+  }else if(id==="cosmic-collage"){
+    polaroid(1.50,-0.50,0.32,0.06,"#0a0d33","#331a61",237);
+    card(-1.50,0.58,0.72,0.54,-0.08,"#1a1f4d","glitter","#bfd9ff",238);
+    card(1.44,0.10,0.66,0.50,0.07,"#1a1f4d","waves","#bfd9ff",239);
+    cd(-1.52,-0.52,0.30,235);
+    tape(1.50,-0.92,0.17,0.28,"#a6bffa",240);
+  }else if(id==="phonk-night-drive"){
+    polaroid(-1.50,-0.48,0.32,-0.06,"#0d1038","#4d1461",255);
+    card(1.52,0.42,0.76,0.60,0.07,"#292124","stripes","#eb5940",256);
+    barcode(1.40,-0.78,0.07,257);
+    graffiti(-1.42,0.62,0.34,0.04,"#eb291a","#f2ebe0",258);
+    tape(-1.50,-0.90,0.17,0.30,"#d1ccc7",261);
+  }
+  /* die-cut stickers framing the disc, bobbing and tilting */
+  if(cfg.stickers.length){
+    for(i=0;i<10;i++){
       var side=i%2?-1:1, row=Math.floor(i/2);
-      var h1=rnd(), h2=rnd();
-      var px=cx+side*(1.38+h1*0.42)*unit+Math.sin(T+i*2.41)*unit*0.025;
-      var py=cy+(-0.86+row*0.57+(h2-0.5)*0.16)*unit+Math.sin(T*2+i*1.93)*unit*0.035;
+      var h1=((i*0.754877+state.bgStyle*0.129)%1), h2=((i*0.56984+state.bgStyle*0.311)%1);
+      var px=X(side*(1.30+h1*0.46))+Math.sin(T+i*2.41)*unit*0.016;
+      var py=Y(-0.92+row*0.46+(h2-0.5)*0.14)+Math.sin(T*2+i*1.93)*unit*0.02;
       var st=cfg.stickers[i%cfg.stickers.length];
-      drawSticker2D(ctx,px,py,(0.17+h2*0.09)*unit,
-        (h1-0.5)*0.55+Math.sin(T+i*1.37)*0.14,st[0],st[1]);
+      drawSticker2D(ctx,px,py,(0.135+h2*0.085)*unit,
+        (h1-0.5)*0.60+Math.sin(T+i*1.37)*0.13,st[0],st[1]);
     }
   }
+  var vg=ctx.createRadialGradient(cx,cy,unit*0.9,cx,cy,unit*2.3);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,0.28)");
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
 }
 function drawDisc(ctx,W,H,t){
   var L=discLayers(W,H);
@@ -1982,7 +3879,7 @@ function loop(ts){
   drawDisc(pctx,preview.width,preview.height,state.t);
   // Keep the visible animated-background slide moving so its look can be
   // judged before picking it (throttled; the other slides stay still).
-  if(bgThumbs.length&&bgThumbVisible&&ts-lastBgThumb>100){
+  if(bgThumbs.length&&bgThumbVisible&&ts-lastBgThumb>250){
     lastBgThumb=ts;
     var th=bgThumbs[bgIndex];
     if(th){
@@ -2837,7 +4734,7 @@ $("shareBtn").addEventListener("click",function(){
 /* ---------- disc + background pickers ----------
    Both are the same swipeable slider: arrows, dots, a range slider,
    drag/swipe and arrow keys, with a live 16:9 thumbnail per slide. */
-var designThumbs=[], bgThumbs=[], bgIndex=0, designIndex=0, lastBgThumb=0;
+var designThumbs=[], bgThumbs=[], bgIndex=1, designIndex=0, lastBgThumb=0;
 var bgThumbVisible=false;
 /* Thumbnails render through a deduped idle queue (visible slide first)
    instead of all at once, so building both sliders never blocks page
@@ -2912,7 +4809,7 @@ function buildCarousel(o){
   o.items.forEach(function(item,i){
     var slide=document.createElement("div");
     slide.className="car-slide";
-    var cv=document.createElement("canvas"); cv.width=320; cv.height=180;
+    var cv=document.createElement("canvas"); cv.width=256; cv.height=144;
     cv.setAttribute("aria-hidden","true");
     var nm=document.createElement("span"); nm.className="car-name"; nm.textContent=item.name;
     slide.appendChild(cv); slide.appendChild(nm);
@@ -2976,7 +4873,6 @@ var designCarousel=buildCarousel({
     $("designName").textContent=cfg.name;
     $("designDesc").textContent=cfg.desc;
     renderDesignThumbs();
-    renderBgThumbs();
   }
 });
 designThumbs=designCarousel.thumbs.map(function(th){
@@ -2986,13 +4882,12 @@ renderDesignThumbs();
 var bgCarousel=buildCarousel({
   track:"bgTrack",dots:"bgDots",range:"bgRange",
   viewport:"bgViewport",prev:"bgPrev",next:"bgNext",
-  items:BG_STYLES,initial:0,
+  items:BG_STYLES,initial:1,
   onSelect:function(i,cfg){
     state.bgStyle=i; bgIndex=i;
     $("bgStyleName").textContent=cfg.name;
     $("bgDesc").textContent=cfg.desc;
     renderBgThumbs();
-    renderDesignThumbs();
   }
 });
 bgThumbs=bgCarousel.thumbs.map(function(th,i){
