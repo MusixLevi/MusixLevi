@@ -345,19 +345,19 @@ function dimsFor(res){
    No design has a centre hole — cover art runs continuous through the
    middle. Frame is always YouTube 16:9. */
 var DESIGNS=[
- {id:"prism",name:"Prism Picture Disc",desc:"Your cover edge to edge under ray-traced studio light: the reflection bounces off the grooves with a prism rainbow dispersion, shimmering as it spins. No centre hole.",
+ {id:"prism",name:"Prism Picture Disc",desc:"Your cover edge to edge under a clear glossy glass disc: the grooves and prism shine sit on the glass, so the cover underneath stays clean and crisp. No centre hole.",
   base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0,
   sheen:{peak:0.50,pow:4,tint:0.85,groove:0.160,base:0.012,freq:170,hue:0}},
- {id:"classic",name:"Classic Black Vinyl",desc:"Black grooved vinyl with your cover as the centre label — studio light reflects off the grooves like a real record.",
+ {id:"classic",name:"Classic Black Vinyl",desc:"Black vinyl with your cover as the centre label, sealed under glossy glass — the grooves and studio shine are on the glass, not the label.",
   base:"disc",stops:[[0,"#26262c"],[0.6,"#141418"],[1,"#0a0a0d"]],labelR:0.38,labelBg:"#111114",rim:"rgba(0,0,0,0.6)",holeR:0,
   sheen:{peak:0.44,pow:5,tint:0.35,groove:0.200,base:0.014,freq:160,hue:0.1}},
- {id:"matte",name:"Matte Black Picture",desc:"Your cover edge to edge with a strong glossy shine sweeping deep grooves — bold and elegant, never harsh white.",
+ {id:"matte",name:"Matte Black Picture",desc:"Your cover edge to edge under glossy glass with deep grooves in the glass surface — bold and elegant, cover untouched underneath.",
   base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0,
   sheen:{peak:0.42,pow:4,tint:0.30,groove:0.150,base:0.010,freq:170,hue:0}},
- {id:"holo",name:"Holographic Rainbow",desc:"Your cover under a strong holographic rainbow sheen that shifts colour across the grooves.",
+ {id:"holo",name:"Holographic Rainbow",desc:"Your cover under holographic glass: rainbow sheen and grooves live in the glass layer, shifting colour as it spins.",
   base:"cover",labelR:0,rim:"rgba(30,20,50,0.55)",holeR:0,
   sheen:{peak:0.62,pow:3.5,tint:1.00,groove:0.180,base:0.020,freq:180,hue:0.05}},
- {id:"clear",name:"Clear Glass Disc",desc:"Transparent glass disc — your cover shows through softly, with a polished glass rim. No centre hole.",
+ {id:"clear",name:"Clear Glass Disc",desc:"Thick clear glass over your cover — grooves and shine on the polished glass surface, cover showing through cleanly. No centre hole.",
   base:"clear",labelR:0,rim:"rgba(255,255,255,0.5)",holeR:0,
   sheen:{peak:0.46,pow:5,tint:0.25,groove:0.120,base:0.020,freq:160,hue:0.55}},
  {id:"gold",name:"Gold Disc",desc:"Award-style gold metal disc with your cover as the centre label.",
@@ -384,10 +384,10 @@ var DESIGNS=[
  {id:"splatter",name:"Splatter Vinyl",desc:"Black vinyl splattered with colour, your cover as the centre label. Every export splatters the same way.",
   base:"disc",stops:[[0,"#202026"],[0.6,"#121216"],[1,"#0a0a0d"]],labelR:0.36,labelBg:"#0e0e12",splatter:true,rim:"rgba(0,0,0,0.6)",holeR:0,
   sheen:{peak:0.42,pow:5,tint:0.35,groove:0.190,base:0.014,freq:160,hue:0.1}},
- {id:"galaxy",name:"Galaxy Nebula",desc:"Your cover washed in purple nebula with stars and a prism sheen over the top.",
+ {id:"galaxy",name:"Galaxy Nebula",desc:"Your cover washed in purple nebula with stars, under glossy glass carrying the grooves and prism sheen.",
   base:"cover",labelR:0,tint:"rgba(72,32,150,0.20)",stars:true,rim:"rgba(24,14,48,0.6)",holeR:0,
   sheen:{peak:0.52,pow:4,tint:0.95,groove:0.150,base:0.012,freq:170,hue:0.7}},
- {id:"square",name:"Square Cover Card",desc:"No disc — your square cover art itself spinning, with a glossy prism shine sweeping across it.",
+ {id:"square",name:"Square Cover Card",desc:"No disc — your square cover spinning under a glossy glass sheet, grooves and prism shine on the glass, not the art.",
   base:"square",labelR:0,rim:"rgba(20,16,14,0.35)",holeR:0,
   sheen:{peak:0.44,pow:4,tint:0.55,groove:0.060,base:0.012,freq:170,hue:0}}
 ];
@@ -456,8 +456,18 @@ function discOverlay(R,cfg){
       var gLight=Math.max(g,0)*sh.groove*gFade*env2*(0.40+0.85*wedge);
       var gDark=Math.max(-g,0)*sh.groove*1.05*gFade*env2*(0.40+0.85*wedge)+band[li];
       var edge=smoothstep(0.972,0.998,rf)*0.13;
-      var lightA=sheenA+baseA+gLight;
-      var net=lightA-gDark-edge;
+      // Glass layer over the cover: pale tint that strengthens toward the
+      // rim (fresnel), a fixed diagonal gloss, a bright polished rim and
+      // the soft shadow the glass edge casts just inside it. The grooves
+      // and shine above are all in this layer — the cover stays clean.
+      var axisDot=dx*0.66-dy*0.75;
+      var gloss=Math.pow(clamp(0.5+0.5*axisDot,0,1),3)*(1-0.35*rf)*0.065*sEnv[li];
+      var glassTint=(0.016+Math.pow(smoothstep(0.65,1,rf),2)*0.11)*sEnv[li];
+      var rimDd=(rf-0.991)/0.007, shDd=(rf-0.962)/0.010;
+      var rimLight=Math.exp(-rimDd*rimDd)*0.20*(0.45+0.55*clamp(0.5+0.5*(rf>0.001?axisDot/rf:0),0,1));
+      var innerShadow=Math.exp(-shDd*shDd)*0.13;
+      var lightA=sheenA+baseA+gLight+gloss+glassTint+rimLight;
+      var net=lightA-gDark-edge-innerShadow;
       var o=(y*q+x)*4, alpha;
       if(net>=0){
         if(lightA<=0.001)continue;
@@ -465,11 +475,11 @@ function discOverlay(R,cfg){
         // tint 0 = dim grey-white light, tint 1 = full spectral colour.
         // Prism sits at 0.72: clearly rainbow, still muted, never white.
         var tr=205+(spec[0]-205)*sh.tint, tg=205+(spec[1]-205)*sh.tint, tb=205+(spec[2]-205)*sh.tint;
-        var whiteA=baseA+gLight;
-        data[o]  =(tr*sheenA+238*whiteA)/lightA;
-        data[o+1]=(tg*sheenA+238*whiteA)/lightA;
-        data[o+2]=(tb*sheenA+238*whiteA)/lightA;
-        alpha=Math.min(net,0.62);
+        var whiteA=baseA+gLight+gloss+rimLight;
+        data[o]  =(tr*sheenA+238*whiteA+185*glassTint)/lightA;
+        data[o+1]=(tg*sheenA+238*whiteA+225*glassTint)/lightA;
+        data[o+2]=(tb*sheenA+238*whiteA+235*glassTint)/lightA;
+        alpha=Math.min(net,0.68);
       }else{
         data[o]=20; data[o+1]=17; data[o+2]=16;
         alpha=Math.min(-net,0.56);
@@ -586,22 +596,12 @@ function discLayers(W,H){
     if(state.img){ dctx.save(); dctx.globalAlpha=0.52; drawCover(dctx,D,true); dctx.restore(); }
     else{ dctx.save(); dctx.globalAlpha=0.45; drawDefaultArt(dctx,r); dctx.restore(); }
     dctx.fillStyle="rgba(255,255,255,0.07)"; dctx.fillRect(-r,-r,D,D);
-    [0.97,0.90,0.62].forEach(function(fr){
-      dctx.beginPath(); dctx.arc(0,0,r*fr,0,Math.PI*2);
-      dctx.strokeStyle="rgba(255,255,255,0.22)"; dctx.lineWidth=Math.max(1,r*0.006); dctx.stroke();
-    });
   }else{ // pressed disc: metal / vinyl / coloured base + cover label
     var g=dctx.createRadialGradient(0,0,r*0.08,0,0,r);
     cfg.stops.forEach(function(s){ g.addColorStop(s[0],s[1]); });
     dctx.fillStyle=g; dctx.fillRect(-r,-r,D,D);
-    // deep pressed groove rings (rotate with the disc, clearly visible)
-    var rings=48;
-    for(var i=1;i<rings;i++){
-      var rr=r*(0.05+0.94*i/rings);
-      dctx.beginPath(); dctx.arc(0,0,rr,0,Math.PI*2);
-      dctx.strokeStyle=i%2?"rgba(255,255,255,0.055)":"rgba(0,0,0,0.08)";
-      dctx.lineWidth=Math.max(1.2,D/420); dctx.stroke();
-    }
+    // No groove rings in this layer: the artwork/disc underneath the
+    // glass stays clean — grooves live only in the glass overlay on top.
     if(cfg.splatter){
       var rnd=seededRand(987654321), cols=["#ff2ea6","#22d3ee","#facc15","#ffffff","#fb923c","#a78bfa"];
       for(var s2=0;s2<420;s2++){
@@ -644,8 +644,8 @@ function discLayers(W,H){
       dctx.fillStyle=ng; dctx.fillRect(-r,-r,D,D);
     });
   }
-  // fixed top layer: prism sheen + rim. No centre hole, no glass dome,
-  // no white streaks — the reflection is the spectral wedge overlay.
+  // fixed top layer: the glass over the cover — grooves, prism shine and
+  // gloss all sit in this layer, above the clean artwork. No centre hole.
   var top=makeCanvas(D,D), tctx=top.getContext("2d");
   tctx.imageSmoothingEnabled=true; tctx.imageSmoothingQuality="high";
   if(square){
@@ -660,6 +660,11 @@ function discLayers(W,H){
   }else{
     tctx.drawImage(discOverlay(r,cfg),0,0,D,D);
     tctx.translate(r,r);
+    // glass thickness: soft shadow just inside the edge, bright polished rim
+    tctx.beginPath(); tctx.arc(0,0,r*0.962,0,Math.PI*2);
+    tctx.strokeStyle="rgba(10,14,16,0.16)"; tctx.lineWidth=Math.max(1,r*0.012); tctx.stroke();
+    tctx.beginPath(); tctx.arc(0,0,r*0.991,0,Math.PI*2);
+    tctx.strokeStyle="rgba(255,255,255,0.30)"; tctx.lineWidth=Math.max(1,r*0.007); tctx.stroke();
     if(cfg.id==="neon"){
       tctx.save();
       tctx.shadowColor="rgba(255,46,166,0.9)"; tctx.shadowBlur=r*0.045;
@@ -696,8 +701,13 @@ function discLayers(W,H){
   layerCache={key:key,bg:bg,disc:disc,top:top,D:D,ox:ox,oy:oy,ccx:ccx,ccy:ccy};
   return layerCache;
 }
-/* ---------- WebGL ray-traced disc renderer ----------
-   The disc is lit per-pixel in a fragment shader. A virtual studio
+/* ---------- WebGL ray-traced glass-over-cover renderer ----------
+   The cover/artwork layer underneath is clean and unshaded. Above it
+   sits a clear glossy glass disc: every groove, prism wedge and shine
+   is computed in that glass layer only, with a slightly domed fresnel
+   surface, a polished thick rim, and refraction (with a faint chromatic
+   fringe) bending the cover seen through the glass edge. The disc is
+   lit per-pixel in a fragment shader. A virtual studio
    (warm key softbox, cool fill, warm bounce) is reflected off the
    surface: the reflection ray is traced from groove-perturbed normals
    into that studio, anisotropic groove reflection smears each light
@@ -806,16 +816,13 @@ var GL_FRAG=[
 "  col+=gc*exp(-max(sd,0.0)*7.0)*0.30*(1.0-shape);}",
 " float cs=cos(uRot),sn=sin(uRot);",
 " vec2 ld=vec2(cs*d.x+sn*d.y,-sn*d.x+cs*d.y);",
-" vec2 uv=vec2(ld.x*0.5+0.5,0.5-ld.y*0.5);",
-" vec4 base=texture2D(uTex,clamp(uv,0.001,0.999));",
 " float sr=uSquare>0.5?r/1.45:r;",
-/* Grooves live outside the flat centre label; on the square card they
-   are only a faint pressing texture. */
+/* Grooves are etched in the glass, which covers the whole disc, so
+   they run continuous over cover and centre label alike, never broken
+   at the label edge. On the square card the glass sheet grooves are a
+   little fainter. */
 " float grooveMask=1.0;",
-/* Rings run continuous across the whole disc, label included: over a
-   flat label they are only softened, never broken or interrupted. */
-" if(uLabelR>0.01)grooveMask=mix(0.55,1.0,smoothstep(uLabelR*0.94,uLabelR*1.08,r));",
-" if(uSquare>0.5)grooveMask=0.60;",
+" if(uSquare>0.5)grooveMask=0.75;",
 " if(uGroove<=0.0001)grooveMask=0.0;",
 /* Anti-alias the groove detail: when a groove period is only a pixel
    or two wide (thumbnails, small preview) fade the micro detail out
@@ -839,7 +846,7 @@ var GL_FRAG=[
 " float slope=(slopeFine*aaFine+slopeCoarse*0.55*grooveAA)/1.30;",
 " float macroGroove=sin(sr*6.2831853*13.0+1.7);",
 " float bands=min(band(sr,0.36,0.009)+band(sr,0.54,0.009)+band(sr,0.71,0.009)+band(sr,0.86,0.009),1.0);",
-/* Micro-scratches fixed in the disc surface (disc-local noise): as the
+/* Micro-scratches fixed in the glass surface (disc-local noise): as the
    disc spins they sweep through the fixed light wedges, so the
    reflection shimmers and moves instead of looking painted on. */
 " float scratch=vnoise(ld*46.0)*0.62+vnoise(ld*118.0)*0.38;",
@@ -850,10 +857,25 @@ var GL_FRAG=[
 " vec2 bevelDir=er;",
 " if(uSquare>0.5)bevelDir=normalize(sign(d)*pow(abs(d),vec2(3.0))+vec2(0.0001));",
 " vec3 V=normalize(vec3(-d*0.16,1.0));",
-" vec3 Ns=normalize(vec3(bevelDir*bevelT*0.85,1.0));",
+/* Slightly convex glass dome (flat sheet on the square card): the
+   surface normal tilts outward with radius, so fresnel gloss and the
+   reflected studio strengthen toward the rim like real glass. */
+" float dome=uSquare>0.5?0.0:smoothstep(0.0,1.0,r)*0.20;",
+" vec3 Ns=normalize(vec3(bevelDir*bevelT*0.85+er*dome,1.0));",
 " float grooveAmp=clamp(uGroove*2.3,0.0,0.50)*grooveMask;",
-" vec3 Nm=normalize(vec3(er*slope*grooveAmp+bevelDir*bevelT*0.85,1.0));",
+" vec3 Nm=normalize(vec3(er*(slope*grooveAmp+dome)+bevelDir*bevelT*0.85,1.0));",
 " float fres=pow(1.0-max(dot(Ns,V),0.0),5.0);",
+/* Cover seen THROUGH the glass: refraction bends it inward under the
+   thick glass rim (and a hair across each groove), with a faint
+   chromatic fringe at the edge. The artwork itself is never shaded. */
+" vec2 dRef=d-bevelDir*bevelT*bevelT*0.016-er*slope*0.0016*grooveMask;",
+" vec2 ldRef=vec2(cs*dRef.x+sn*dRef.y,-sn*dRef.x+cs*dRef.y);",
+" vec2 uvRef=vec2(ldRef.x*0.5+0.5,0.5-ldRef.y*0.5);",
+" float chroma=bevelT*0.0035+abs(slope)*0.0007*grooveMask;",
+" vec2 uvOff=vec2(cs*er.x+sn*er.y,sn*er.x-cs*er.y)*0.5*chroma;",
+" vec4 baseG=texture2D(uTex,clamp(uvRef,0.001,0.999));",
+" vec4 base=vec4(texture2D(uTex,clamp(uvRef+uvOff,0.001,0.999)).r,baseG.g,",
+"                texture2D(uTex,clamp(uvRef-uvOff,0.001,0.999)).b,baseG.a);",
 /* Studio lights. The key azimuth breathes a few degrees as the disc
    turns, like light catching a real spinning record. */
 " float breathe=sin(uRot)*0.035;",
@@ -883,23 +905,32 @@ var GL_FRAG=[
 " vec3 Rr=normalize(R+vec3(er*dispAmt,0.0));",
 " vec3 Rb=normalize(R-vec3(er*dispAmt,0.0));",
 " vec3 envCol=vec3(envStudio(Rr).r,envStudio(R).g,envStudio(Rb).b);",
-" float envStrength=(uPeak*0.90+uBase)*(1.12-uTint*0.45)*sEnv*mix(0.40,1.0,grooveMask);",
+" float envStrength=(uPeak*1.05+uBase)*(1.12-uTint*0.45)*sEnv*mix(0.55,1.0,grooveMask);",
 " vec3 rimEnv=envStudio(reflect(-V,Ns))*fres*uPeak*1.4*sEnv;",
-/* Base artwork lit by the same key light, with prominent groove
-   shading: crest/trough contrast grows inside the light wedges. */
-" float grooveShade=1.0+groove*uGroove*1.55*grooveMask*(0.45+0.85*wedgeLum)",
-"                  +macroGroove*0.045*grooveMask-bands*0.17*grooveMask;",
-" vec3 disc=base.rgb*grooveShade;",
-" disc*=0.90+0.13*dot(d,normalize(vec2(0.55,-0.64)))*sEnv;",
-" disc*=1.0-0.10*smoothstep(0.72,1.0,sr);",
+/* The cover underneath the glass is clean: no groove shading, no
+   directional shading, no vignette baked into the artwork. */
+" vec3 disc=base.rgb;",
 " float lum=dot(disc,vec3(0.299,0.587,0.114));",
 " col=mix(col,disc,shape*clamp(base.a,0.0,1.0));",
+/* --- Glass layer over the cover --- */
+/* Pale glass tint, near-clear in the middle, strengthening to the rim
+   with fresnel; groove rings etched in the glass as faint light crests
+   and dark troughs sitting ON the glass, plus track-separator bands. */
+" float glassTintA=(0.018+fres*0.22+bevelT*0.10)*shape*clamp(base.a+0.15,0.0,1.0);",
+" col=mix(col,vec3(0.86,0.95,1.0),clamp(glassTintA,0.0,0.34));",
+" float grooveVis=grooveMask*(0.35+0.65*grooveAA);",
+" col=mix(col,vec3(0.04,0.05,0.06),max(-groove,0.0)*uGroove*0.30*grooveVis*shape);",
+" col+=vec3(0.92,0.97,1.0)*max(groove,0.0)*uGroove*0.22*grooveVis*(0.35+wedgeLum)*shape;",
+" col=mix(col,vec3(0.03,0.04,0.05),bands*0.10*grooveMask*shape);",
+" col*=1.0+macroGroove*0.012*grooveMask*shape;",
 /* On bright surfaces (white vinyl, chrome) reflected light replaces
    the surface colour instead of adding to white and clipping. */
 " float replaceAmt=clamp(wedgeLum*uPeak*1.35,0.0,1.0)*mix(0.16,0.60,smoothstep(0.35,0.85,lum));",
 " col=mix(col,lightCol*(0.72+0.50*wedgeLum),replaceAmt*shape*clamp(base.a+0.2,0.0,1.0));",
-" vec3 lightAdd=wedge*lightCol*uPeak*(1.0-lum*0.55)",
-"              +envCol*envStrength+rimEnv;",
+" vec3 lightAdd=wedge*lightCol*uPeak*1.12*(1.0-lum*0.55)",
+"              +envCol*envStrength+rimEnv",
+"              +lightCol*pow(max(slope,0.0),2.0)*wedgeLum*uGroove*0.55",
+"              +vec3(0.95,0.98,1.0)*pow(wedgeLum,3.0)*uPeak*0.20;",
 " float bevBand=uSquare>0.5?bevelT*(1.0-bevelT)*4.0:band(r,0.978,0.016);",
 " vec2 axis=vec2(0.66,-0.75);",
 " lightAdd+=lightCol*bevBand*max(dot(bevelDir,axis),0.0)*(uPeak*0.55+0.04);",
@@ -908,8 +939,21 @@ var GL_FRAG=[
 " col*=1.0-bevBand*max(dot(bevelDir,-axis),0.0)*0.16*shape;",
 " float side=uSquare>0.5?smoothstep(-0.012,-0.001,sd):smoothstep(0.986,0.999,r);",
 " col*=1.0-side*(0.38-0.30*max(dot(bevelDir,axis),0.0))*shape;",
+/* Broad glossy sheen fixed on the glass while the cover spins beneath
+   it, plus the glass edge itself: soft shadow just inside the rim and
+   a bright polished rim, pale teal in shade to white toward the light. */
+" float glossAxis=dot(d,axis);",
+" col+=vec3(0.90,0.96,1.0)*pow(clamp(0.5+0.5*glossAxis,0.0,1.0),3.0)",
+"      *smoothstep(1.05,0.25,sr)*0.055*shape;",
+" col+=vec3(0.90,0.96,1.0)*pow(clamp(0.5-0.5*glossAxis,0.0,1.0),3.0)",
+"      *smoothstep(1.05,0.25,sr)*0.022*shape;",
+" float innerShadow=uSquare>0.5?band(sd,-0.038,0.010):band(r,0.962,0.010);",
+" col*=1.0-innerShadow*0.14*shape;",
+" float glassRim=uSquare>0.5?band(sd,-0.008,0.007):band(r,0.991,0.007);",
+" col=mix(col,mix(vec3(0.55,0.72,0.78),vec3(0.97,1.0,1.0),",
+"         clamp(0.5+0.5*dot(bevelDir,axis),0.0,1.0)),glassRim*0.38*shape);",
 " if(uLabelR>0.01){",
-"  col*=1.0-band(r,uLabelR,0.007)*0.18*shape;",
+"  col*=1.0-band(r,uLabelR,0.007)*0.10*shape;",
 "  col+=vec3(1.0)*band(r,uLabelR*0.985,0.005)*max(dot(er,axis),0.0)*0.05*shape;}",
 " if(uHubR>0.01){",
 "  float hub=1.0-smoothstep(uHubR-aa,uHubR+aa,r);",
