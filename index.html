@@ -31,7 +31,8 @@
   header h1{margin:0;font-size:clamp(30px,6vw,52px);line-height:.98;font-weight:900;letter-spacing:-.02em;text-transform:uppercase}
   header h1 .o{color:var(--acc)}
   header p{margin:10px 0 0;color:var(--mut);font-size:15px;line-height:1.5;max-width:640px}
-  .grid{display:grid;gap:16px}
+  .grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  .grid>*{min-width:0}
   @media(min-width:920px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);align-items:start}
     .preview-col{position:sticky;top:14px}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
@@ -76,6 +77,10 @@
   .val input{width:74px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;
     padding:9px 8px;text-align:right;font-family:"JetBrains Mono",monospace;font-weight:700;min-height:40px}
   .sub{color:var(--dim);font-size:12px;margin-top:2px;line-height:1.45}
+  .val input.narrow{width:58px}
+  .ticks{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;
+    font-family:"JetBrains Mono",monospace;margin-top:-4px}
+  .durwarn{color:var(--acc);font-weight:700}
   .seg{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:5px;margin-top:10px;flex-wrap:wrap}
   .seg button{flex:1 1 auto;min-height:46px;border:0;border-radius:10px;background:transparent;color:var(--mut);
     font-weight:800;font-size:14px;padding:8px 6px;line-height:1.15}
@@ -115,13 +120,24 @@
   .err{display:none;margin-top:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.45);
     color:#ffc9c9;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.55}
   .err.on{display:block}
-  .designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:12px}
-  .design{border:1.5px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--ink);
-    padding:8px 8px 10px;text-align:center;min-height:44px}
-  .design canvas{display:block;width:100%;aspect-ratio:1;border-radius:9px;background:#e8e0d0}
-  .design .dn{display:block;font-weight:800;font-size:12.5px;line-height:1.25;margin-top:8px}
-  .design[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
-  .design[aria-pressed=true] .dn{color:var(--acc)}
+  .carousel{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .car-viewport{flex:1;min-width:0;overflow:hidden;border-radius:16px;background:var(--panel2);
+    border:1px solid var(--line);touch-action:pan-y;cursor:grab}
+  .car-viewport:active{cursor:grabbing}
+  .car-track{display:flex;transition:transform .38s cubic-bezier(.22,.8,.24,1)}
+  .car-track.dragging{transition:none}
+  .car-slide{flex:0 0 100%;text-align:center;padding:14px 10px 12px;user-select:none;-webkit-user-select:none}
+  .car-slide canvas{width:116px;height:116px;border-radius:14px;border:1px solid var(--line);
+    display:block;margin:0 auto;pointer-events:none;background:#e8e0d0}
+  .car-name{display:block;font-weight:800;font-size:15px;line-height:1.25;margin-top:10px}
+  .car-arrow{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:26px;line-height:1;padding:0 0 3px}
+  .car-arrow:hover{border-color:var(--acc);color:var(--acc)}
+  .car-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;margin-top:4px}
+  .car-dot{width:24px;height:24px;border:0;background:transparent;padding:0;display:grid;place-items:center}
+  .car-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:#3a3a46}
+  .car-dot[aria-pressed=true]::before{background:var(--acc);width:10px;height:10px}
+  .design-range{margin-top:0}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -173,7 +189,17 @@
 
       <section class="card">
         <div class="ctl-head"><label>Disc design</label><span class="val" id="designName">Prism Picture Disc</span></div>
-        <div class="designs" id="designGrid" role="group" aria-label="Disc design"></div>
+        <div class="carousel">
+          <button class="car-arrow" id="designPrev" type="button" aria-label="Previous disc design">‹</button>
+          <div class="car-viewport" id="designViewport" tabindex="0" role="group"
+               aria-label="Disc design — swipe, use the arrows, or slide the bar below">
+            <div class="car-track" id="designTrack"></div>
+          </div>
+          <button class="car-arrow" id="designNext" type="button" aria-label="Next disc design">›</button>
+        </div>
+        <div class="car-dots" id="designDots" role="group" aria-label="Choose disc design"></div>
+        <input class="design-range" type="range" id="designRange" min="0" max="14" step="1" value="0"
+               aria-label="Slide between disc designs">
         <p class="note" id="designDesc"></p>
       </section>
 
@@ -207,8 +233,20 @@
 
         <div class="ctl">
           <div class="ctl-head"><label for="duration">Duration</label>
-            <span class="val"><input id="durationNum" type="number" min="1" max="1800" step="1" value="10"> sec</span></div>
-          <input type="range" id="duration" min="3" max="120" step="1" value="10">
+            <span class="val"><input class="narrow" id="durationMin" type="number" min="0" max="60" step="1" value="0" aria-label="Duration minutes"> min
+            <input class="narrow" id="durationSec" type="number" min="0" max="59" step="1" value="10" aria-label="Duration seconds"> sec</span></div>
+          <div class="seg" id="durSeg" role="group" aria-label="Duration presets">
+            <button type="button" data-dur="10" aria-pressed="true">10s</button>
+            <button type="button" data-dur="30" aria-pressed="false">30s</button>
+            <button type="button" data-dur="60" aria-pressed="false">1m</button>
+            <button type="button" data-dur="300" aria-pressed="false">5m</button>
+            <button type="button" data-dur="600" aria-pressed="false">10m</button>
+            <button type="button" data-dur="1800" aria-pressed="false">30m</button>
+            <button type="button" data-dur="3600" aria-pressed="false">60m</button>
+          </div>
+          <input type="range" id="duration" min="0" max="1000" step="1" value="281" aria-label="Duration, up to 1 hour">
+          <div class="ticks" aria-hidden="true"><span>1s</span><span>10s</span><span>1m</span><span>10m</span><span>1h</span></div>
+          <div class="sub" id="durEst"></div>
         </div>
 
         <div class="ctl">
@@ -252,7 +290,7 @@
             <div><div class="k">Frames encoded</div><div class="v" id="rFrames">—</div></div>
           </div>
           <p class="note" id="rNote"></p>
-          <div class="dlrow">
+          <div class="dlrow" id="dlRow">
             <a class="dl primary" id="downloadBtn" href="#" download="spinning-vinyl.mp4">⬇&ensp;Download video</a>
             <button class="dl ghost" id="shareBtn" type="button" hidden>Save / Share…</button>
           </div>
@@ -281,6 +319,8 @@ var audioEl=$("audioEl");
 function fmtT(s){ if(!isFinite(s))return"—"; s=Math.max(0,s);
   if(s<60)return s.toFixed(1)+"s";
   var m=Math.floor(s/60), r=Math.round(s%60); if(r===60){m++;r=0}
+  if(m>=60){ var h=Math.floor(m/60); m=m%60;
+    return h+":"+(m<10?"0":"")+m+":"+(r<10?"0":"")+r; }
   return m+":"+(r<10?"0":"")+r; }
 function fmtBytes(b){ if(b<1024)return b+" B"; if(b<1048576)return (b/1024).toFixed(0)+" KB";
   if(b<1073741824)return (b/1048576).toFixed(1)+" MB"; return (b/1073741824).toFixed(2)+" GB"; }
@@ -308,46 +348,46 @@ var DESIGNS=[
   sheen:{peak:0.17,pow:4,tint:0.72,groove:0.055,base:0.012,freq:110,hue:0}},
  {id:"classic",name:"Classic Black Vinyl",desc:"Black grooved vinyl with your cover as the centre label, like a real record.",
   base:"disc",stops:[[0,"#26262c"],[0.6,"#141418"],[1,"#0a0a0d"]],labelR:0.38,labelBg:"#111114",rim:"rgba(0,0,0,0.6)",holeR:0.023,
-  sheen:{peak:0.13,pow:5,tint:0.35,groove:0.09,base:0.01,freq:96,hue:0.1}},
- {id:"matte",name:"Matte Black Picture",desc:"Your cover edge to edge with almost no reflection — flat matte finish, faint grooves only.",
+  sheen:{peak:0.19,pow:5,tint:0.35,groove:0.09,base:0.014,freq:96,hue:0.1}},
+ {id:"matte",name:"Matte Black Picture",desc:"Your cover edge to edge with a soft glossy shine sweeping the grooves — muted and elegant, never harsh.",
   base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0.023,
-  sheen:{peak:0.025,pow:4,tint:0.3,groove:0.03,base:0.004,freq:110,hue:0}},
+  sheen:{peak:0.16,pow:4,tint:0.35,groove:0.05,base:0.01,freq:110,hue:0}},
  {id:"holo",name:"Holographic Rainbow",desc:"Your cover under a strong holographic rainbow sheen that shifts colour across the grooves.",
   base:"cover",labelR:0,rim:"rgba(30,20,50,0.55)",holeR:0.023,
-  sheen:{peak:0.30,pow:3.5,tint:1,groove:0.07,base:0.02,freq:120,hue:0.05}},
+  sheen:{peak:0.34,pow:3.5,tint:1,groove:0.07,base:0.02,freq:120,hue:0.05}},
  {id:"clear",name:"Clear Glass Disc",desc:"Transparent glass disc — your cover shows through softly, with a polished glass rim and hub.",
   base:"clear",labelR:0,rim:"rgba(255,255,255,0.5)",holeR:0.03,hubR:0.14,
-  sheen:{peak:0.12,pow:5,tint:0.2,groove:0.035,base:0.015,freq:100,hue:0.55}},
+  sheen:{peak:0.20,pow:5,tint:0.25,groove:0.045,base:0.02,freq:100,hue:0.55}},
  {id:"gold",name:"Gold Disc",desc:"Award-style gold metal disc with your cover as the centre label.",
   base:"disc",stops:[[0,"#f3d27a"],[0.45,"#d9a83c"],[0.8,"#b9821e"],[1,"#8a5f10"]],labelR:0.34,labelBg:"#7a5410",rim:"rgba(90,60,8,0.65)",holeR:0.023,
-  sheen:{peak:0.22,pow:5,tint:0.25,groove:0.05,base:0.02,freq:100,hue:0.13}},
+  sheen:{peak:0.28,pow:5,tint:0.25,groove:0.05,base:0.02,freq:100,hue:0.13}},
  {id:"chrome",name:"Silver Chrome",desc:"Mirror chrome metal disc with your cover as the centre label.",
   base:"disc",stops:[[0,"#f2f4f6"],[0.45,"#c3c9d1"],[0.8,"#8d959f"],[1,"#5f666f"]],labelR:0.34,labelBg:"#4c525a",rim:"rgba(40,44,50,0.6)",holeR:0.023,
-  sheen:{peak:0.26,pow:6,tint:0.08,groove:0.04,base:0.02,freq:100,hue:0.6}},
+  sheen:{peak:0.32,pow:6,tint:0.08,groove:0.04,base:0.02,freq:100,hue:0.6}},
  {id:"cd",name:"CD Disc",desc:"Compact disc: silver surface, your cover printed on it, clear hub and rainbow diffraction.",
   base:"disc",stops:[[0,"#e8ebee"],[0.5,"#c9ced6"],[1,"#9aa1ab"]],labelR:0.62,labelBg:"#aeb5bf",rim:"rgba(70,76,86,0.55)",holeR:0.055,hubR:0.17,
-  sheen:{peak:0.26,pow:3,tint:1,groove:0.045,base:0.015,freq:170,hue:0.2}},
- {id:"neon",name:"Neon Glow Rim",desc:"Black vinyl, cover label, and a glowing neon rim — made for dark backgrounds.",
+  sheen:{peak:0.30,pow:3,tint:1,groove:0.045,base:0.015,freq:170,hue:0.2}},
+ {id:"neon",name:"Neon Glow Rim",desc:"Black vinyl with a glossy shine, cover label, and a glowing neon rim — made for dark backgrounds.",
   base:"disc",stops:[[0,"#1d1d24"],[0.6,"#101014"],[1,"#08080b"]],labelR:0.38,labelBg:"#0c0c10",rim:"rgba(0,0,0,0.6)",holeR:0.023,glow:"255,46,166",
-  sheen:{peak:0.07,pow:5,tint:0.5,groove:0.07,base:0.008,freq:96,hue:0.8}},
+  sheen:{peak:0.17,pow:5,tint:0.5,groove:0.08,base:0.012,freq:96,hue:0.8}},
  {id:"retro",name:"Retro Label",desc:"Vintage pressing: black vinyl with cream and orange label rings around your cover.",
   base:"disc",stops:[[0,"#242428"],[0.6,"#131316"],[1,"#0a0a0c"]],labelR:0.30,labelBg:"#f0e3c8",rings:true,rim:"rgba(0,0,0,0.6)",holeR:0.023,
-  sheen:{peak:0.12,pow:5,tint:0.3,groove:0.09,base:0.01,freq:96,hue:0.1}},
- {id:"white",name:"White Vinyl",desc:"Clean white pressing with your cover as the centre label.",
+  sheen:{peak:0.18,pow:5,tint:0.3,groove:0.09,base:0.014,freq:96,hue:0.1}},
+ {id:"white",name:"White Vinyl",desc:"Clean white pressing with a soft prism shine across the grooves and your cover as the centre label.",
   base:"disc",stops:[[0,"#ffffff"],[0.6,"#f1eee7"],[1,"#ddd8cc"]],labelR:0.38,labelBg:"#e6e1d4",rim:"rgba(120,112,96,0.5)",holeR:0.023,
-  sheen:{peak:0.05,pow:5,tint:0.3,groove:0.10,base:0.005,freq:96,hue:0.1}},
+  sheen:{peak:0.15,pow:5,tint:0.6,groove:0.10,base:0.01,freq:96,hue:0.1}},
  {id:"crimson",name:"Crimson Vinyl",desc:"Deep red coloured vinyl with your cover as the centre label.",
   base:"disc",stops:[[0,"#8e1620"],[0.6,"#6d0f18"],[1,"#470810"]],labelR:0.38,labelBg:"#3d060c",rim:"rgba(40,4,8,0.65)",holeR:0.023,
-  sheen:{peak:0.14,pow:5,tint:0.4,groove:0.08,base:0.01,freq:96,hue:0}},
+  sheen:{peak:0.20,pow:5,tint:0.4,groove:0.08,base:0.01,freq:96,hue:0}},
  {id:"splatter",name:"Splatter Vinyl",desc:"Black vinyl splattered with colour, your cover as the centre label. Every export splatters the same way.",
   base:"disc",stops:[[0,"#202026"],[0.6,"#121216"],[1,"#0a0a0d"]],labelR:0.36,labelBg:"#0e0e12",splatter:true,rim:"rgba(0,0,0,0.6)",holeR:0.023,
-  sheen:{peak:0.12,pow:5,tint:0.35,groove:0.08,base:0.01,freq:96,hue:0.1}},
+  sheen:{peak:0.18,pow:5,tint:0.35,groove:0.08,base:0.014,freq:96,hue:0.1}},
  {id:"galaxy",name:"Galaxy Nebula",desc:"Your cover washed in purple nebula with stars and a prism sheen over the top.",
   base:"cover",labelR:0,tint:"rgba(72,32,150,0.20)",stars:true,rim:"rgba(24,14,48,0.6)",holeR:0.023,
-  sheen:{peak:0.18,pow:4,tint:0.85,groove:0.05,base:0.012,freq:110,hue:0.7}},
- {id:"square",name:"Square Cover Card",desc:"No disc — your square cover art itself spinning, with a soft prism light across it.",
+  sheen:{peak:0.22,pow:4,tint:0.85,groove:0.05,base:0.012,freq:110,hue:0.7}},
+ {id:"square",name:"Square Cover Card",desc:"No disc — your square cover art itself spinning, with a glossy prism shine sweeping across it.",
   base:"square",labelR:0,rim:"rgba(20,16,14,0.35)",holeR:0,
-  sheen:{peak:0.10,pow:4,tint:0.5,groove:0,base:0.008,freq:110,hue:0}}
+  sheen:{peak:0.17,pow:4,tint:0.55,groove:0.035,base:0.012,freq:110,hue:0}}
 ];
 function designById(id){
   for(var i=0;i<DESIGNS.length;i++)if(DESIGNS[i].id===id)return DESIGNS[i];
@@ -406,7 +446,7 @@ function discOverlay(R,cfg){
       var cosD=rf>0.001?Math.abs((dx*ca+dy*sa)/rf):0;
       var wedge=Math.pow(cosD,sh.pow);
       var crest=0.78+0.22*Math.max(g,0); // iridescence rides the groove crests
-      var sheenA=sh.peak*wedge*sEnv[li]*crest;
+      var sheenA=sh.peak*(wedge+0.45*Math.pow(cosD,24))*sEnv[li]*crest;
       var baseA=sh.base*sEnv[li];
       var w2=cosD*cosD;
       var gLight=Math.max(g,0)*sh.groove*env2*(0.35+0.65*w2);
@@ -652,6 +692,263 @@ function discLayers(W,H){
   layerCache={key:key,bg:bg,disc:disc,top:top,D:D,ox:ox,oy:oy,ccx:ccx,ccy:ccy};
   return layerCache;
 }
+/* ---------- WebGL 3D disc renderer ----------
+   The disc is rendered per-pixel in a fragment shader: the baked disc
+   artwork is a texture, and every frame the shader rebuilds the surface
+   normals from the concentric groove profile (plus rotating micro-scratch
+   normals), then lights it with anisotropic groove specular, a procedural
+   studio environment reflection, spectral prism dispersion that shifts
+   with groove slope, fresnel rim light, a bevelled edge with side-wall
+   thickness, label bevel, hub/hole, and a soft shadow + contact ambient
+   occlusion on the matte background. Specular streaks counter-rotate
+   slowly against the spin while the scratch shimmer rotates with the
+   disc, so the reflection visibly interacts with the grooves as it
+   spins. Sheen strength comes from each design's measured parameters —
+   Prism stays at its dim reference level (peak 0.17, spectral, never
+   blown white); chrome/gold/CD simply reflect the environment harder.
+   Preview, carousel thumbnails and export all go through this same
+   renderer, so the exported file matches the preview exactly. If WebGL
+   is unavailable the 2D layered renderer below is the fallback. */
+function hexRgb(hex){
+  var m=/^#?([0-9a-f]{6})$/i.exec(hex||"");
+  if(!m)return[0.91,0.88,0.82];
+  var n=parseInt(m[1],16);
+  return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+}
+function rgbaParse(s){
+  var m=/rgba?\(([^)]+)\)/.exec(s||"");
+  if(!m)return[0.08,0.06,0.05,0.55];
+  var p=m[1].split(",").map(function(v){return parseFloat(v)});
+  return[p[0]/255,p[1]/255,p[2]/255,p.length>3?p[3]:1];
+}
+var GL_VERT=[
+"attribute vec2 aPos;",
+"void main(){gl_Position=vec4(aPos,0.0,1.0);}"
+].join("\n");
+var GL_FRAG=[
+"precision highp float;",
+"uniform sampler2D uTex;",
+"uniform vec2 uRes; uniform vec2 uCenter; uniform float uRadius;",
+"uniform vec3 uBg; uniform float uRot; uniform float uSquare;",
+"uniform float uHoleR; uniform float uHubR; uniform float uLabelR;",
+"uniform float uGlow; uniform float uClear; uniform vec4 uRim;",
+"uniform float uPeak; uniform float uPow; uniform float uTint;",
+"uniform float uGroove; uniform float uBase; uniform float uFreq; uniform float uHue;",
+"vec3 pal(float i){",
+" if(i<0.5)return vec3(255.0,92.0,92.0)/255.0;",
+" if(i<1.5)return vec3(255.0,172.0,82.0)/255.0;",
+" if(i<2.5)return vec3(242.0,232.0,128.0)/255.0;",
+" if(i<3.5)return vec3(112.0,232.0,164.0)/255.0;",
+" if(i<4.5)return vec3(92.0,192.0,255.0)/255.0;",
+" if(i<5.5)return vec3(172.0,122.0,255.0)/255.0;",
+" return vec3(255.0,112.0,196.0)/255.0;}",
+"vec3 spectral(float ph){float p=fract(ph)*7.0;float i=floor(p);",
+" return mix(pal(i),pal(mod(i+1.0,7.0)),p-i);}",
+"float band(float x,float c,float w){float d=(x-c)/w;return exp(-d*d);}",
+"float shapeSd(vec2 d){",
+" if(uSquare>0.5){float cr=0.045;vec2 q=abs(d)-vec2(1.0-cr);",
+"  return length(max(q,vec2(0.0)))+min(max(q.x,q.y),0.0)-cr;}",
+" return length(d)-1.0;}",
+"vec3 envLight(vec3 R){",
+" float up=clamp(-R.y,-1.0,1.0);",
+" vec3 col=mix(vec3(0.09,0.09,0.11),vec3(0.52,0.55,0.59),smoothstep(-0.6,0.9,up));",
+" col+=vec3(1.0,0.97,0.92)*pow(max(dot(R,normalize(vec3(0.55,-0.65,0.52))),0.0),24.0)*0.9;",
+" col+=vec3(0.75,0.85,1.0)*pow(max(dot(R,normalize(vec3(-0.75,-0.25,0.45))),0.0),18.0)*0.45;",
+" col+=vec3(1.0,0.85,0.70)*pow(max(dot(R,normalize(vec3(0.10,0.85,0.35))),0.0),30.0)*0.25;",
+" return col;}",
+"void main(){",
+" vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);",
+" vec2 d=(p-uCenter)/uRadius;",
+" float r=length(d);",
+" vec2 er=r>0.0001?d/r:vec2(1.0,0.0);",
+" vec2 et=vec2(-er.y,er.x);",
+" float ang=atan(d.y,d.x);",
+" float aa=1.6/uRadius;",
+" float sd=shapeSd(d);",
+" float shape=1.0-smoothstep(-aa,aa,sd);",
+" float sdSh=shapeSd(d-vec2(0.0,0.045));",
+" float shadow=smoothstep(0.16,-0.03,sdSh)*0.32*mix(1.0,0.45,uGlow);",
+" float contact=exp(-max(sd,0.0)*20.0)*0.14;",
+" vec3 col=uBg*(1.0-shadow)*(1.0-contact*0.6);",
+" if(uGlow>0.5){vec3 gc=d.y>0.0?vec3(1.0,0.18,0.65):vec3(0.13,0.83,0.93);",
+"  col+=gc*exp(-max(sd,0.0)*7.0)*0.30*(1.0-shape);}",
+" float cs=cos(uRot),sn=sin(uRot);",
+" vec2 ld=vec2(cs*d.x+sn*d.y,-sn*d.x+cs*d.y);",
+" vec2 uv=vec2(ld.x*0.5+0.5,0.5-ld.y*0.5);",
+" vec4 base=texture2D(uTex,clamp(uv,0.001,0.999));",
+" float sr=uSquare>0.5?r/1.45:r;",
+" float env=smoothstep(0.09,0.34,sr)*(1.0-0.35*smoothstep(0.96,1.0,sr));",
+" float bands=min(band(sr,0.36,0.009)+band(sr,0.54,0.009)+band(sr,0.71,0.009)+band(sr,0.86,0.009),1.0);",
+" if(uGroove<=0.0001){env=0.0;bands=0.0;}",
+" env*=1.0-0.5*bands;",
+" float phase=sr*6.2831853*uFreq;",
+" float groove=(sin(phase)+0.42*sin(phase*0.59+0.9))/1.42;",
+" float slope=(cos(phase)+0.42*0.59*cos(phase*0.59+0.9))/1.42;",
+" float la=ang-uRot;",
+" float micro=sin(la*173.0+sr*70.0)*0.5+sin(la*61.0-sr*150.0)*0.5;",
+" float micro2=sin(la*29.0+sin(sr*44.0)*2.0);",
+" float grooveAmp=clamp(uGroove*7.0,0.0,0.75);",
+" vec2 tilt=er*(slope*grooveAmp*env)+et*(micro*0.035*env)+er*(micro2*0.015*env);",
+" float bevelT=uSquare>0.5?smoothstep(-0.045,-0.004,sd):smoothstep(0.952,0.996,r);",
+" vec2 bevelDir=er;",
+" if(uSquare>0.5)bevelDir=normalize(sign(d)*pow(abs(d),vec2(3.0))+vec2(0.0001));",
+" tilt+=bevelDir*bevelT*0.85;",
+" vec3 N=normalize(vec3(tilt,1.0));",
+" vec3 V=normalize(vec3(-d*0.16,1.0));",
+" vec3 L=normalize(vec3(0.60,-0.64,0.48));",
+" vec3 H=normalize(L+V);",
+" float fres=pow(1.0-max(dot(N,V),0.0),5.0);",
+" vec2 axis=vec2(0.743,-0.669);",
+" float cosD=abs(dot(er,axis));",
+" float wedge=pow(cosD,uPow);",
+" float sEnv=smoothstep(0.12,0.48,sr)*(1.0-0.18*smoothstep(0.90,1.0,sr));",
+" float crest=0.78+0.22*max(groove,0.0);",
+" vec3 T=normalize(vec3(et,0.0)+vec3(er,0.0)*slope*0.2);",
+" float aniso=pow(sqrt(max(0.0,1.0-pow(dot(T,H),2.0))),36.0);",
+" float spec=pow(max(dot(N,H),0.0),110.0);",
+" float sheenA=uPeak*wedge*sEnv*crest*(0.68+0.42*aniso)*(0.95+0.05*micro);",
+" float glintA=uPeak*0.45*spec*sEnv*env;",
+" float axisAng=-0.733-uRot*0.5;",
+" float counterA=uPeak*0.40*pow(abs(cos(ang-axisAng)),22.0)*sEnv*(0.7+0.3*micro2);",
+" float baseA=uBase*sEnv;",
+" float w2=cosD*cosD;",
+" float gLight=max(groove,0.0)*uGroove*env*(0.35+0.65*w2);",
+" float gDark=max(-groove,0.0)*uGroove*0.85*env*(0.35+0.65*w2)+bands*0.07*smoothstep(0.09,0.3,sr);",
+" vec3 tintCol=mix(vec3(205.0/255.0),spectral(sr*1.35+uHue+slope*0.035*env+(cosD-0.5)*0.06),uTint);",
+" vec3 counterCol=mix(vec3(205.0/255.0),spectral(sr*1.35+uHue+0.33),uTint);",
+" vec3 envCol=envLight(reflect(-V,N));",
+" float envA=(uPeak*0.42+uBase*1.4)*(1.15-uTint*0.55)*(0.30+0.70*max(fres*3.0,bevelT*0.7))*(uSquare>0.5?0.7:1.0);",
+" vec3 disc=base.rgb;",
+" disc*=1.0-0.05*smoothstep(0.72,1.0,sr)+0.025*dot(d,axis)*sEnv;",
+" col=mix(col,disc,shape*clamp(base.a,0.0,1.0));",
+" col*=1.0-gDark*shape;",
+" vec3 lightAdd=vec3(238.0/255.0)*(baseA+gLight)+tintCol*(sheenA+glintA)+counterCol*counterA+envCol*envA*sEnv;",
+" float rimLight=pow(smoothstep(0.84,1.0,sr),3.0)*(0.30+0.70*max(dot(er,axis),0.0));",
+" lightAdd+=tintCol*rimLight*uPeak*0.45;",
+" float bevBand=uSquare>0.5?bevelT*(1.0-bevelT)*4.0:band(r,0.978,0.016);",
+" lightAdd+=vec3(1.0)*bevBand*max(dot(bevelDir,axis),0.0)*(uPeak*0.35+0.03);",
+" col+=lightAdd*shape;",
+" col*=1.0-bevBand*max(dot(bevelDir,-axis),0.0)*0.16*shape;",
+" float side=uSquare>0.5?smoothstep(-0.012,-0.001,sd):smoothstep(0.986,0.999,r);",
+" col*=1.0-side*(0.38-0.30*max(dot(bevelDir,axis),0.0))*shape;",
+" if(uLabelR>0.01){",
+"  col*=1.0-band(r,uLabelR,0.007)*0.18*shape;",
+"  col+=vec3(1.0)*band(r,uLabelR*0.985,0.005)*max(dot(er,axis),0.0)*0.05*shape;}",
+" if(uHubR>0.01){",
+"  float hub=1.0-smoothstep(uHubR-aa,uHubR+aa,r);",
+"  col=mix(col,vec3(0.96,0.97,0.98),hub*0.30*shape);",
+"  col*=1.0-band(r,uHubR,0.006)*0.25*shape;",
+"  col*=1.0-band(r,uHubR*0.72,0.005)*0.18*shape;}",
+" if(uGlow>0.5){vec3 nc=d.y>0.0?vec3(1.0,0.18,0.65):vec3(0.13,0.83,0.93);",
+"  col+=nc*band(r,0.992,0.009)*0.85*shape;}",
+" if(uClear>0.5){float arc=smoothstep(0.25,0.75,dot(er,normalize(vec2(-0.55,-0.83))));",
+"  col+=vec3(1.0)*band(r,0.985,0.010)*arc*0.22*shape;}",
+" float rimBand=uSquare>0.5?smoothstep(-0.006,-0.001,sd):smoothstep(0.994,0.9995,r);",
+" col=mix(col,uRim.rgb,rimBand*uRim.a*0.85*shape);",
+" if(uHoleR>0.001){",
+"  float hole=1.0-smoothstep(uHoleR-aa,uHoleR+aa,r);",
+"  col*=1.0-band(r,uHoleR*1.45,uHoleR*0.45)*0.10*(1.0-hole);",
+"  col=mix(col,uBg,hole);",
+"  col=mix(col,vec3(0.24,0.20,0.17),band(r,uHoleR,aa*1.2)*0.4);}",
+" gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);",
+"}"
+].join("\n");
+var glState=null, glFailed=false;
+function initGL(){
+  if(glState||glFailed)return glState;
+  try{
+    var canvas=document.createElement("canvas");
+    var opts={alpha:false,antialias:false,depth:false,stencil:false,
+      preserveDrawingBuffer:true,powerPreference:"high-performance"};
+    var gl=canvas.getContext("webgl2",opts);
+    var is2=!!gl;
+    if(!gl){ canvas=document.createElement("canvas"); gl=canvas.getContext("webgl",opts); }
+    if(!gl)throw new Error("no webgl");
+    function shader(type,src){
+      var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(s)||"shader compile failed");
+      return s;
+    }
+    var prog=gl.createProgram();
+    gl.attachShader(prog,shader(gl.VERTEX_SHADER,GL_VERT));
+    gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,GL_FRAG));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(prog)||"link failed");
+    gl.useProgram(prog);
+    var buf=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    var aPos=gl.getAttribLocation(prog,"aPos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
+    var tex=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    var locs={};
+    ["uTex","uRes","uCenter","uRadius","uBg","uRot","uSquare","uHoleR","uHubR",
+     "uLabelR","uGlow","uClear","uRim","uPeak","uPow","uTint","uGroove","uBase",
+     "uFreq","uHue"].forEach(function(n){locs[n]=gl.getUniformLocation(prog,n)});
+    gl.uniform1i(locs.uTex,0);
+    canvas.addEventListener("webglcontextlost",function(e){
+      e.preventDefault(); glFailed=true; glState=null;
+    });
+    glState={canvas:canvas,gl:gl,tex:tex,texKey:"",locs:locs,is2:is2};
+  }catch(e){ glFailed=true; glState=null; }
+  return glState;
+}
+function drawDiscGL(ctx,W,H,t,L,cfg){
+  var G=initGL();
+  if(!G)return false;
+  try{
+    var gl=G.gl, cv=G.canvas, u=G.locs, sh=cfg.sheen;
+    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+    gl.viewport(0,0,W,H);
+    if(G.texKey!==L.key){
+      gl.bindTexture(gl.TEXTURE_2D,G.tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,L.disc);
+      if(G.is2){
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        var aniso=gl.getExtension("EXT_texture_filter_anisotropic");
+        if(aniso)gl.texParameteri(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,
+          Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      }
+      G.texKey=L.key;
+    }
+    var bg=hexRgb(state.bg), rim=rgbaParse(cfg.rim);
+    gl.uniform2f(u.uRes,W,H);
+    gl.uniform2f(u.uCenter,L.ccx,L.ccy);
+    gl.uniform1f(u.uRadius,L.D/2);
+    gl.uniform3f(u.uBg,bg[0],bg[1],bg[2]);
+    gl.uniform1f(u.uRot,state.dir*Math.PI*2*(t/state.secPerTurn));
+    gl.uniform1f(u.uSquare,cfg.base==="square"?1:0);
+    gl.uniform1f(u.uHoleR,cfg.holeR||0);
+    gl.uniform1f(u.uHubR,cfg.hubR||0);
+    gl.uniform1f(u.uLabelR,cfg.labelR||0);
+    gl.uniform1f(u.uGlow,cfg.glow?1:0);
+    gl.uniform1f(u.uClear,cfg.id==="clear"?1:0);
+    gl.uniform4f(u.uRim,rim[0],rim[1],rim[2],rim[3]);
+    gl.uniform1f(u.uPeak,sh.peak);
+    gl.uniform1f(u.uPow,sh.pow);
+    gl.uniform1f(u.uTint,sh.tint);
+    gl.uniform1f(u.uGroove,sh.groove);
+    gl.uniform1f(u.uBase,sh.base);
+    gl.uniform1f(u.uFreq,sh.freq||100);
+    gl.uniform1f(u.uHue,sh.hue||0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    ctx.drawImage(cv,0,0);
+    return true;
+  }catch(e){
+    glFailed=true; glState=null;
+    return false;
+  }
+}
 /* The canvas keeps the previous frame, and outside the disc's bounding
    square nothing ever changes (background + shadow are static), so after
    the first full frame each frame only restores the background inside the
@@ -661,6 +958,7 @@ function discLayers(W,H){
 var drawnLayer=(typeof WeakMap!=="undefined")?new WeakMap():null;
 function drawDisc(ctx,W,H,t){
   var L=discLayers(W,H);
+  if(drawDiscGL(ctx,W,H,t,L,designById(state.design)))return;
   var full=true;
   if(drawnLayer){
     full=drawnLayer.get(ctx)!==L.key;
@@ -759,12 +1057,44 @@ function refreshMeta(){
     var sm=b.querySelector("small"); if(sm)sm.textContent=d.w+"×"+d.h;
   });
   $("formatLine").textContent="Export "+dims.w+"×"+dims.h+" · "+state.fps+"fps · "+fmtT(state.duration);
+  var est=$("durEst");
+  if(est){
+    var frames=Math.max(1,Math.round(state.duration*state.fps));
+    var estBytes=bitrateFor(dims.w,dims.h,state.fps)*state.duration/8;
+    var txt=fmtT(state.duration)+" · "+frames.toLocaleString()+" frames at "+state.fps+
+      "fps · est. file ~"+fmtBytes(estBytes);
+    var warn=estBytes>800000000||state.duration>=600;
+    if(estBytes>1600000000)
+      txt+=" — very large: export will take a long time and may run out of memory in this browser. Lower resolution/FPS for a smaller file, or use desktop Chrome, which can stream-save big files straight to disk.";
+    else if(warn)
+      txt+=" — large file: export will take a while, keep this tab open and the screen on.";
+    est.textContent=txt;
+    est.classList.toggle("durwarn",warn);
+  }
+}
+/* Duration slider is log-scaled so 10s and 1 hour are both easy to reach:
+   position 0..1000 maps to 1..3600 seconds. Presets and the min/sec inputs
+   set exact values; export frames are always round(duration x fps). */
+function durToPos(d){ return Math.round(1000*Math.log(clamp(d,1,3600))/Math.log(3600)); }
+function posToDur(p){
+  var d=Math.exp(Math.log(3600)*clamp(p,0,1000)/1000);
+  if(d<60)d=Math.round(d); else if(d<600)d=Math.round(d/5)*5; else d=Math.round(d/15)*15;
+  return clamp(d,1,3600);
+}
+function setDuration(d){
+  state.duration=clamp(Math.round(d)||10,1,3600);
+  state.turns=state.duration/state.secPerTurn;
+  refreshControls();
 }
 function refreshControls(){
   $("secTurn").value=clamp(state.secPerTurn,1,20);
   $("secTurnNum").value=Math.round(state.secPerTurn*100)/100;
-  $("duration").value=clamp(state.duration,3,120);
-  $("durationNum").value=Math.round(state.duration*10)/10;
+  $("duration").value=durToPos(state.duration);
+  $("duration").setAttribute("aria-valuetext",fmtT(state.duration)+" ("+state.duration+" seconds)");
+  $("durationMin").value=Math.floor(state.duration/60);
+  $("durationSec").value=Math.round(state.duration%60);
+  Array.prototype.forEach.call(document.querySelectorAll("#durSeg button"),function(b){
+    b.setAttribute("aria-pressed",Number(b.getAttribute("data-dur"))===state.duration?"true":"false");});
   if(state.t>state.duration)state.t=0;
   syncTransport(); refreshMeta();
 }
@@ -774,8 +1104,14 @@ function fromSpin(){
 }
 $("secTurn").addEventListener("input",function(){state.secPerTurn=Number(this.value);fromSpin()});
 $("secTurnNum").addEventListener("change",function(){state.secPerTurn=clamp(Number(this.value)||5,0.5,60);fromSpin()});
-$("duration").addEventListener("input",function(){state.duration=Number(this.value);state.turns=state.duration/state.secPerTurn;refreshControls()});
-$("durationNum").addEventListener("change",function(){state.duration=clamp(Number(this.value)||10,1,1800);state.turns=state.duration/state.secPerTurn;refreshControls()});
+$("duration").addEventListener("input",function(){setDuration(posToDur(Number(this.value)))});
+function durFromInputs(){
+  var m=clamp(Math.floor(Number($("durationMin").value)||0),0,60);
+  var sec=clamp(Math.floor(Number($("durationSec").value)||0),0,3599);
+  setDuration(m*60+sec);
+}
+$("durationMin").addEventListener("change",durFromInputs);
+$("durationSec").addEventListener("change",durFromInputs);
 
 function segWire(id,attr,fn){
   var box=$(id);
@@ -789,6 +1125,7 @@ function segSet(id,attr,val){
   Array.prototype.forEach.call($(id).querySelectorAll("button"),function(x){
     x.setAttribute("aria-pressed",Number(x.getAttribute(attr))===val?"true":"false")});
 }
+segWire("durSeg","data-dur",function(v){setDuration(v)});
 segWire("fpsSeg","data-fps",function(v){state.fps=v;refreshMeta()});
 segWire("resSeg","data-res",function(v){state.res=v;refreshMeta()});
 
@@ -884,7 +1221,9 @@ function exportVideo(){
   if(canOffline()){ exportOffline(); return; }
   // No WebCodecs / muxer on this device: real-time recording is the only
   // route, and it can drop frames at high settings — say so up front.
-  exportRealtime("Heads up: this browser has no frame-by-frame encoder (WebCodecs), so export records in real time and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 4K. For an exact frame rate, lower the resolution, or export in a browser with WebCodecs (recent Chrome, Edge or Safari).");
+  exportRealtime("Heads up: this browser has no frame-by-frame encoder (WebCodecs), so export records in real time"+
+    (state.duration>=600?" — a "+fmtT(state.duration)+" video takes "+fmtT(state.duration)+" to record":"")+
+    " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 4K. For an exact frame rate, lower the resolution, or export in a browser with WebCodecs (recent Chrome, Edge or Safari).");
 }
 
 /* Fallback: real-time MediaRecorder capture. Frames are stamped by the
@@ -1196,7 +1535,8 @@ function finishResult(blob,W,H,fps,frames,framesLabel,note,codecLabel){
   var fname="spinning-vinyl-"+state.design+"-"+W+"x"+H+"-"+fps+"fps.mp4";
   resultFile=null;
   try{ resultFile=new File([blob],fname,{type:"video/mp4"}); }catch(e){}
-  var v=$("resultVideo"); v.style.aspectRatio=W+"/"+H; v.src=resultURL;
+  var v=$("resultVideo"); v.style.display=""; v.style.aspectRatio=W+"/"+H; v.src=resultURL;
+  $("dlRow").style.display="";
   var dl=$("downloadBtn"); dl.href=resultURL; dl.setAttribute("download",fname);
   dl.innerHTML="⬇&ensp;Download MP4 ("+fmtBytes(blob.size)+")";
   var canShare=false;
@@ -1220,18 +1560,29 @@ async function exportOffline(){
   var dims=dimsFor(state.res), W=dims.w, H=dims.h, fps=state.fps, dur=state.duration;
   var totalFrames=Math.max(1,Math.round(dur*fps));
   var bitrate=bitrateFor(W,H,fps);
-  $("pNote").textContent="Fast export: static layers are pre-rendered and the preview pauses, so all power goes to rendering every frame at exactly "+W+"×"+H+" · "+fps+"fps. Keep this tab open and the screen on.";
+  var estBytes0=bitrate*dur/8;
+  $("pNote").textContent="Fast export: rendering every frame at exactly "+W+"×"+H+" · "+fps+"fps ("+totalFrames.toLocaleString()+" frames, est. ~"+fmtBytes(estBytes0)+"). Keep this tab open and the screen on."+
+    (estBytes0>800000000?" This is a large export and will take a long time — you can cancel any time.":"");
   $("barFill").style.width="0%"; $("pPct").textContent="0%";
   $("pTime").textContent="0.0s / "+fmtT(totalFrames/fps);
   $("pFrames").textContent="Frame 0 / "+totalFrames;
-  var wakeLock=null, venc=null, aenc=null;
+  var wakeLock=null, venc=null, aenc=null, streamWritable=null, streamDone=false, streamName="";
   if(navigator.wakeLock&&navigator.wakeLock.request){
     navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
   }
   try{
     var estBytes=bitrate*dur/8;
-    if(estBytes>1600000000)
-      throw new Error("At "+W+"×"+H+" · "+fps+"fps for "+fmtT(dur)+" the file would be about "+fmtBytes(estBytes)+" — too large to build safely in the browser. Shorten the video or lower the resolution/frame rate.");
+    // Long exports are allowed. Very large files stream straight to disk
+    // where the browser supports it (desktop Chrome/Edge) instead of being
+    // built in memory; elsewhere the in-memory build is attempted anyway,
+    // with the size warning shown beside Duration.
+    if(estBytes>900000000&&window.showSaveFilePicker&&window.Mp4Muxer&&Mp4Muxer.FileSystemWritableFileStreamTarget){
+      streamName="spinning-vinyl-"+state.design+"-"+W+"x"+H+"-"+fps+"fps.mp4";
+      var handle=await window.showSaveFilePicker({
+        suggestedName:streamName,
+        types:[{description:"MP4 video",accept:{"video/mp4":[".mp4"]}}]});
+      streamWritable=await handle.createWritable();
+    }
     // Overlap the setup work: encoder-config probing and audio decoding run
     // while the static layers are baked on this thread, instead of serially.
     var pickedP=pickVideoConfig(W,H,fps,bitrate);
@@ -1250,10 +1601,11 @@ async function exportOffline(){
     if(cancelExport)throw "CANCELLED";
     var hasAudio=!!(audio&&audio.config);
     var muxer=new Mp4Muxer.Muxer({
-      target:new Mp4Muxer.ArrayBufferTarget(),
+      target:streamWritable?new Mp4Muxer.FileSystemWritableFileStreamTarget(streamWritable)
+                            :new Mp4Muxer.ArrayBufferTarget(),
       video:{codec:picked.muxCodec,width:W,height:H,frameRate:fps},
       audio:hasAudio?{codec:audio.muxCodec,numberOfChannels:audio.channels,sampleRate:audio.sampleRate}:undefined,
-      fastStart:"in-memory",
+      fastStart:streamWritable?false:"in-memory",
       firstTimestampBehavior:"offset"
     });
     var encodeError=null;
@@ -1426,10 +1778,28 @@ async function exportOffline(){
     // frame present is stamped exactly 1/fps apart, so the file is fps-exact.
     if(audioJob)await audioJob.finish(); // last audio chunks, then seal the file
     muxer.finalize();
-    var blob=new Blob([muxer.target.buffer],{type:"video/mp4"});
-    if(!blob.size)throw new Error("The encoded file came out empty. Try a lower resolution or frame rate.");
     var measuredFps=(chunks>1&&lastTs>firstTs)?(chunks-1)/((lastTs-firstTs)/1000000):fps;
     var turnsTxt=state.turns.toFixed(2).replace(/\.?0+$/,"");
+    if(streamWritable){
+      await streamWritable.close(); streamDone=true;
+      var framesTxt=chunks+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps";
+      $("resultVideo").style.display="none";
+      $("dlRow").style.display="none";
+      $("shareBtn").hidden=true;
+      $("rFmt").textContent="MP4 · "+picked.label+" · "+W+"×"+H+" · "+fps+"fps";
+      $("rSize").textContent="~"+fmtBytes(estBytes);
+      $("rFrames").textContent=framesTxt;
+      $("rNote").textContent="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
+        " video, "+turnsTxt+" turns) saved straight to "+streamName+" on your device."+
+        (hasAudio?" Audio mixed in as "+audio.label+".":" Silent.")+
+        " Rendered in "+fmtT((performance.now()-startAt)/1000)+"."+
+        (audio&&audio.warning?" "+audio.warning:"");
+      $("resultBox").classList.add("on");
+      $("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
+      return;
+    }
+    var blob=new Blob([muxer.target.buffer],{type:"video/mp4"});
+    if(!blob.size)throw new Error("The encoded file came out empty. Try a lower resolution or frame rate.");
     finishResult(blob,W,H,fps,chunks,
       chunks+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps",
       "Done: exactly "+fps+"fps — "+chunks+" frames stamped 1/"+fps+"s apart at "+W+"×"+H+
@@ -1441,7 +1811,8 @@ async function exportOffline(){
       (picked.label!=="H.264"?" Encoded as "+picked.label+" because this browser has no H.264 encoder — it plays in Chrome/Android; for iPhone, export in Chrome or Safari for H.264.":"")+
       (audio&&audio.warning?" "+audio.warning:""),picked.label);
   }catch(e){
-    if(cancelExport||e==="CANCELLED")showErr("Export cancelled — no file was made.");
+    if(streamWritable&&!streamDone){ try{await streamWritable.abort()}catch(e2){} }
+    if(cancelExport||e==="CANCELLED"||(e&&e.name==="AbortError"))showErr("Export cancelled — no file was made.");
     else showErr((e&&e.message)?e.message:"Export failed in this browser. Try a lower resolution or frame rate.");
   }finally{
     if(venc){try{venc.close()}catch(e){}}
@@ -1469,29 +1840,72 @@ function renderDesignThumbs(){
   state.design=keep;
 }
 (function buildDesignPicker(){
-  var grid=$("designGrid");
-  DESIGNS.forEach(function(cfg){
-    var b=document.createElement("button");
-    b.type="button"; b.className="design"; b.setAttribute("data-design",cfg.id);
-    b.setAttribute("aria-pressed",cfg.id===state.design?"true":"false");
-    b.setAttribute("aria-label",cfg.name+" design");
-    var cv=document.createElement("canvas"); cv.width=176; cv.height=176;
+  var track=$("designTrack"), dotsBox=$("designDots"),
+      range=$("designRange"), viewport=$("designViewport");
+  var index=0, dragMoved=false;
+  range.max=DESIGNS.length-1;
+  DESIGNS.forEach(function(cfg,i){
+    if(cfg.id===state.design)index=i;
+    var slide=document.createElement("div");
+    slide.className="car-slide";
+    var cv=document.createElement("canvas"); cv.width=232; cv.height=232;
     cv.setAttribute("aria-hidden","true");
-    var nm=document.createElement("span"); nm.className="dn"; nm.textContent=cfg.name;
-    b.appendChild(cv); b.appendChild(nm);
-    b.addEventListener("click",function(){
-      state.design=cfg.id;
-      Array.prototype.forEach.call(grid.querySelectorAll(".design"),function(x){
-        x.setAttribute("aria-pressed",x===b?"true":"false");});
-      $("designName").textContent=cfg.name;
-      $("designDesc").textContent=cfg.desc;
-    });
-    grid.appendChild(b);
+    var nm=document.createElement("span"); nm.className="car-name"; nm.textContent=cfg.name;
+    slide.appendChild(cv); slide.appendChild(nm);
+    track.appendChild(slide);
     designThumbs.push({id:cfg.id,canvas:cv,ctx:cv.getContext("2d",{alpha:false})});
+    var dot=document.createElement("button");
+    dot.type="button"; dot.className="car-dot";
+    dot.setAttribute("aria-label","Show "+cfg.name);
+    dot.addEventListener("click",function(){selectDesign(i)});
+    dotsBox.appendChild(dot);
   });
-  var cur=designById(state.design);
-  $("designName").textContent=cur.name;
-  $("designDesc").textContent=cur.desc;
+  function selectDesign(i){
+    index=((i%DESIGNS.length)+DESIGNS.length)%DESIGNS.length;
+    var cfg=DESIGNS[index];
+    state.design=cfg.id;
+    track.style.transform="translateX("+(-index*100)+"%)";
+    $("designName").textContent=cfg.name;
+    $("designDesc").textContent=cfg.desc;
+    range.value=index;
+    Array.prototype.forEach.call(dotsBox.querySelectorAll(".car-dot"),function(x,j){
+      x.setAttribute("aria-pressed",j===index?"true":"false");});
+    Array.prototype.forEach.call(track.querySelectorAll(".car-slide"),function(x,j){
+      if(j===index)x.removeAttribute("aria-hidden");
+      else x.setAttribute("aria-hidden","true");});
+  }
+  $("designPrev").addEventListener("click",function(){selectDesign(index-1)});
+  $("designNext").addEventListener("click",function(){selectDesign(index+1)});
+  range.addEventListener("input",function(){selectDesign(Number(this.value))});
+  viewport.addEventListener("keydown",function(e){
+    if(e.key==="ArrowLeft"){e.preventDefault();selectDesign(index-1)}
+    else if(e.key==="ArrowRight"){e.preventDefault();selectDesign(index+1)}
+  });
+  var dragStartX=null;
+  viewport.addEventListener("pointerdown",function(e){
+    dragStartX=e.clientX; dragMoved=false;
+    track.classList.add("dragging");
+    try{viewport.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  viewport.addEventListener("pointermove",function(e){
+    if(dragStartX===null)return;
+    var dx=e.clientX-dragStartX;
+    if(Math.abs(dx)>6)dragMoved=true;
+    track.style.transform="translateX(calc("+(-index*100)+"% + "+dx+"px))";
+  });
+  function endDrag(e){
+    if(dragStartX===null)return;
+    var dx=(e.clientX||dragStartX)-dragStartX;
+    dragStartX=null;
+    track.classList.remove("dragging");
+    if(dx<-45)selectDesign(index+1);
+    else if(dx>45)selectDesign(index-1);
+    else selectDesign(index);
+    setTimeout(function(){dragMoved=false},60);
+  }
+  viewport.addEventListener("pointerup",endDrag);
+  viewport.addEventListener("pointercancel",endDrag);
+  selectDesign(index);
   renderDesignThumbs();
 })();
 
