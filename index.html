@@ -146,7 +146,7 @@
 <div class="wrap">
   <header>
     <h1>Spinning Vinyl<br><span class="o">Video Maker</span></h1>
-    <p>Upload your cover and audio, set the spin, and export your spinning vinyl video in YouTube 16:9.</p>
+    <p>Upload your cover and audio, pick a disc and an animated background, and export your spinning vinyl video in YouTube 16:9.</p>
   </header>
 
   <div class="grid">
@@ -201,6 +201,23 @@
         <input class="design-range" type="range" id="designRange" min="0" max="14" step="1" value="0"
                aria-label="Slide between disc designs">
         <p class="note" id="designDesc"></p>
+      </section>
+
+      <section class="card">
+        <div class="ctl-head"><label>Animated background</label><span class="val" id="bgStyleName">Matte Plain</span></div>
+        <div class="carousel">
+          <button class="car-arrow" id="bgPrev" type="button" aria-label="Previous animated background">‹</button>
+          <div class="car-viewport" id="bgViewport" tabindex="0" role="group"
+               aria-label="Animated background — swipe, use the arrows, or slide the bar below">
+            <div class="car-track" id="bgTrack"></div>
+          </div>
+          <button class="car-arrow" id="bgNext" type="button" aria-label="Next animated background">›</button>
+        </div>
+        <div class="car-dots" id="bgDots" role="group" aria-label="Choose animated background"></div>
+        <input class="design-range" type="range" id="bgRange" min="0" max="13" step="1" value="0"
+               aria-label="Slide between animated backgrounds">
+        <p class="note" id="bgDesc"></p>
+        <p class="sub">Every animated background loops seamlessly with your clip — duplicate the video and neither the spin nor the background jumps.</p>
       </section>
 
       <section class="card">
@@ -309,7 +326,7 @@ var $=function(id){return document.getElementById(id)};
 var state={
   img:null, imgName:"", imgId:0, audioFile:null, audioURL:"", audioDur:0,
   secPerTurn:5, turns:2, duration:10, dir:1, matchAudio:false,
-  fps:60, res:3840, ratio:"16:9", bg:"#e8e0d0", disc:0.88, design:"prism",
+  fps:60, res:3840, ratio:"16:9", bg:"#e8e0d0", bgStyle:0, disc:0.88, design:"prism",
   imgFit:"fill", imgZoom:1, imgX:0, imgY:0,
   playing:false, t:0, exporting:false
 };
@@ -344,6 +361,17 @@ function loopAngle(t){
   var dur=Math.max(state.duration,0.001);
   var phase=(((t%dur)+dur)%dur)/dur; // wrap into [0,1) of the clip
   return state.dir*Math.PI*2*Math.max(1,state.turns)*phase;
+}
+/* Animated backgrounds loop with the clip too: a whole number of
+   background cycles (about one every 10 seconds) fits inside the exact
+   duration, so at the loop point the background is back where it started
+   and duplicating the clip never breaks the animation either. Every
+   background motion is a periodic function of this phase. */
+function bgPhase(t){
+  var dur=Math.max(state.duration,0.001);
+  var cycles=Math.max(1,Math.round(dur/10));
+  var p=(t*cycles/dur)%1;
+  return p<0?p+1:p;
 }
 
 /* ---------- drawing ---------- */
@@ -415,6 +443,42 @@ function designById(id){
   for(var i=0;i<DESIGNS.length;i++)if(DESIGNS[i].id===id)return DESIGNS[i];
   return DESIGNS[0];
 }
+/* ---------- animated backgrounds ----------
+   Index 0 is the plain matte colour (swatches below). The rest are
+   music-themed animated scenes with bobbing stickers framing the disc,
+   rendered inside the same shader as the disc so preview, thumbnails
+   and export match exactly. grad/stickers mirror the shader palettes
+   for the 2D fallback renderer. */
+var BG_STYLES=[
+ {id:"matte",name:"Matte Plain",desc:"Plain matte colour behind the disc — pick any swatch or custom colour in the settings below.",
+  grad:["#e8e0d0","#e8e0d0"],accent:"#ffb020",stickers:[]},
+ {id:"neon-eq",name:"Neon Equalizer",desc:"Pulsing equalizer bars in cyan and magenta with floating music-note and headphone stickers.",
+  grad:["#1a0840","#05020f"],accent:"#22d3ee",stickers:[["note","#22d3ee"],["phones","#ff2ea6"],["sparkle","#ffd23f"]]},
+ {id:"disco",name:"Disco Fever",desc:"Rotating disco light beams and sparkles with disco-ball and gold star stickers.",
+  grad:["#2a0a4a","#0d0221"],accent:"#ff2ea6",stickers:[["disco","#d9e2f2"],["star","#ffd23f"],["sparkle","#ff5cc8"]]},
+ {id:"synthwave",name:"Synthwave Cassette",desc:"Retro sunset, glowing grid floor and cassette-tape stickers — pure 80s.",
+  grad:["#1f0538","#f95d3b"],accent:"#ff2e88",stickers:[["cassette","#ffd23f"],["bolt","#22d3ee"],["note","#ff5cc8"]]},
+ {id:"boombox",name:"Boombox Pop",desc:"Bold pop colours, halftone dots and speaker, lightning and star stickers.",
+  grad:["#05b8c7","#0a7d8c"],accent:"#ffd23f",stickers:[["speaker","#ff4757"],["bolt","#ffd23f"],["star","#ff5cc8"]]},
+ {id:"galaxy",name:"Galaxy Vinyl",desc:"Nebula clouds and twinkling stars with planet, mini-vinyl and note stickers.",
+  grad:["#0a1030","#05060f"],accent:"#8a5cff",stickers:[["planet","#8a5cff"],["vinyl","#14141c"],["note","#2dd4bf"]]},
+ {id:"lofi",name:"Lo-Fi Rain",desc:"Warm cosy tones with gentle rain, window light and soft note and heart stickers.",
+  grad:["#eed2ae","#73503a"],accent:"#e08a4c",stickers:[["note","#73503a"],["heart","#e0707f"],["sparkle","#f7e6c0"]]},
+ {id:"phonk",name:"Phonk Drift",desc:"Dark red drift energy: speed lines, smoke, checker strip and flame stickers.",
+  grad:["#1a0505","#050505"],accent:"#ff3b1f",stickers:[["flame","#ff3b1f"],["bolt","#ff8a1f"],["pick","#f2ede4"]]},
+ {id:"stage",name:"Golden Stage",desc:"Warm stage spotlights, golden bokeh, curtains and microphone and crown stickers.",
+  grad:["#2a1806","#0d0702"],accent:"#ffb020",stickers:[["mic","#ffb020"],["star","#f7e6c0"],["crown","#e08a1f"]]},
+ {id:"bubble",name:"Bubble Pop",desc:"Pastel pink bubbles and polka dots with heart, smiley and note stickers.",
+  grad:["#ffc2dd","#cdb4f6"],accent:"#ff5c9e",stickers:[["heart","#ff5c9e"],["smiley","#ffd23f"],["note","#8a5cff"]]},
+ {id:"ocean",name:"Ocean Waveform",desc:"Deep teal waves with a glowing sound waveform, bubbles and headphone stickers.",
+  grad:["#063a52","#02141f"],accent:"#22d3ee",stickers:[["phones","#22d3ee"],["note","#f2ede4"],["sparkle","#3b82f6"]]},
+ {id:"festival",name:"Festival Confetti",desc:"Concert light beams and bobbing confetti with crown, star and speaker stickers.",
+  grad:["#160a3d","#3d0a2e"],accent:"#ff2ea6",stickers:[["crown","#ffd23f"],["star","#ff5cc8"],["speaker","#22d3ee"]]},
+ {id:"punk",name:"Punk Checker",desc:"Scrolling checkerboard with a red slash and guitar-pick and lightning stickers.",
+  grad:["#17171c","#17171c"],accent:"#e8261c",stickers:[["pick","#e8261c"],["bolt","#ffd23f"],["star","#17171c"]]},
+ {id:"aurora",name:"Aurora Beats",desc:"Northern-lights ribbons over mountain silhouettes with note and planet stickers.",
+  grad:["#04182b","#02100f"],accent:"#2dd4a7",stickers:[["note","#2dd4a7"],["sparkle","#7dd3fc"],["planet","#a78bfa"]]}
+];
 var overlayCache={key:"",canvas:null};
 function smoothstep(a,b,x){ var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
 /* Spectral palette the prism wedges are tinted with, by radius: red at the
@@ -758,11 +822,536 @@ var GL_VERT=[
 "attribute vec2 aPos;",
 "void main(){gl_Position=vec4(aPos,0.0,1.0);}"
 ].join("\n");
+/* Animated music backgrounds, drawn in disc-radius units (d: disc edge
+   at length 1, x about -2.02..2.02 and y -1.14..1.14 on 16:9, y down).
+   Stickers frame the disc in the side areas. Every motion is periodic
+   in uBgPhase, so the background loops seamlessly with the clip. */
+var GL_BG_SRC=`
+vec3 bgGrad(vec2 d,vec3 top,vec3 bot){
+ return mix(top,bot,clamp(d.y*0.5+0.5,0.0,1.0));}
+float bSeg(vec2 p,vec2 a,vec2 b){
+ vec2 pa=p-a,ba=b-a;
+ float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);
+ return length(pa-ba*h);}
+float bBox(vec2 p,vec2 b,float r){
+ vec2 q=abs(p)-b+r;
+ return length(max(q,vec2(0.0)))+min(max(q.x,q.y),0.0)-r;}
+float bEllipse(vec2 p,vec2 ab){
+ float k0=length(p/ab);
+ float k1=length(p/(ab*ab));
+ return k0*(k0-1.0)/max(k1,0.0001);}
+vec2 starVert(float i){
+ float a=-1.5708+i*0.62832;
+ float r=mod(i,2.0)<0.5?1.0:0.48;
+ return vec2(cos(a),sin(a))*r;}
+float bStar(vec2 p){
+ float d=1e5; float s=1.0; vec2 a=starVert(9.0);
+ for(int i=0;i<10;i++){
+  vec2 b=starVert(float(i));
+  vec2 e=b-a; vec2 w=p-a;
+  vec2 proj=w-e*clamp(dot(w,e)/dot(e,e),0.0,1.0);
+  d=min(d,dot(proj,proj));
+  bvec3 cond=bvec3(p.y>=a.y,p.y<b.y,e.x*w.y>e.y*w.x);
+  if(all(cond)||all(not(cond)))s=-s;
+  a=b;}
+ return s*sqrt(d);}
+vec2 boltVert(float i){
+ if(i<0.5)return vec2(0.20,-0.88);
+ if(i<1.5)return vec2(-0.40,0.14);
+ if(i<2.5)return vec2(-0.03,0.14);
+ if(i<3.5)return vec2(-0.20,0.88);
+ if(i<4.5)return vec2(0.44,-0.20);
+ return vec2(0.05,-0.20);}
+float bBolt(vec2 p){
+ float d=1e5; float s=1.0; vec2 a=boltVert(5.0);
+ for(int i=0;i<6;i++){
+  vec2 b=boltVert(float(i));
+  vec2 e=b-a; vec2 w=p-a;
+  vec2 proj=w-e*clamp(dot(w,e)/dot(e,e),0.0,1.0);
+  d=min(d,dot(proj,proj));
+  bvec3 cond=bvec3(p.y>=a.y,p.y<b.y,e.x*w.y>e.y*w.x);
+  if(all(cond)||all(not(cond)))s=-s;
+  a=b;}
+ return s*sqrt(d);}
+float bQuad(vec2 p,vec2 v0,vec2 v1,vec2 v2,vec2 v3){
+ float d=1e5; float s=1.0; vec2 a=v3;
+ for(int i=0;i<4;i++){
+  vec2 b=i==0?v0:(i==1?v1:(i==2?v2:v3));
+  vec2 e=b-a; vec2 w=p-a;
+  vec2 proj=w-e*clamp(dot(w,e)/dot(e,e),0.0,1.0);
+  d=min(d,dot(proj,proj));
+  bvec3 cond=bvec3(p.y>=a.y,p.y<b.y,e.x*w.y>e.y*w.x);
+  if(all(cond)||all(not(cond)))s=-s;
+  a=b;}
+ return s*sqrt(d);}
+float bHeart(vec2 p){
+ float c1=length(p-vec2(-0.34,-0.26))-0.37;
+ float c2=length(p-vec2(0.34,-0.26))-0.37;
+ float dia=(abs(p.x)+abs(p.y-0.04)-0.70)*0.7071;
+ float u=min(min(c1,c2),dia);
+ float notch=length(p-vec2(0.0,-0.72))-0.34;
+ return max(u,-notch);}
+float bNote(vec2 p){
+ float c=cos(-0.35),s=sin(-0.35);
+ vec2 h1=p-vec2(-0.38,0.34);
+ vec2 h2=p-vec2(0.34,0.20);
+ vec2 r1=vec2(c*h1.x+s*h1.y,-s*h1.x+c*h1.y);
+ vec2 r2=vec2(c*h2.x+s*h2.y,-s*h2.x+c*h2.y);
+ float head=min(bEllipse(r1,vec2(0.31,0.22)),bEllipse(r2,vec2(0.31,0.22)));
+ float stem=min(bSeg(p,vec2(-0.09,0.32),vec2(-0.09,-0.40)),
+                bSeg(p,vec2(0.63,0.18),vec2(0.63,-0.52)))-0.065;
+ float beam=bSeg(p,vec2(-0.09,-0.42),vec2(0.63,-0.54))-0.12;
+ return min(head,min(stem,beam));}
+float bSparkle(vec2 p){
+ vec2 q=abs(p);
+ return (pow(q.x+0.0001,0.55)+pow(q.y+0.0001,0.55)-1.0)*0.48;}
+float bPhones(vec2 p){
+ float bandS=max(abs(length(p-vec2(0.0,0.14))-0.62)-0.11,p.y-0.22);
+ float pads=min(bBox(p-vec2(-0.62,0.30),vec2(0.20,0.34),0.10),
+                bBox(p-vec2(0.62,0.30),vec2(0.20,0.34),0.10));
+ return min(bandS,pads);}
+float bMic(vec2 p){
+ float cap=bSeg(p,vec2(0.0,-0.52),vec2(0.0,0.02))-0.30;
+ float arc=max(abs(length(p-vec2(0.0,0.02))-0.48)-0.08,-0.05-p.y);
+ float stem=bSeg(p,vec2(0.0,0.50),vec2(0.0,0.76))-0.07;
+ float base=bSeg(p,vec2(-0.32,0.82),vec2(0.32,0.82))-0.07;
+ return min(min(cap,arc),min(stem,base));}
+float bSpeaker(vec2 p){
+ float box=bBox(p-vec2(-0.48,0.0),vec2(0.26,0.36),0.08);
+ float cone=bQuad(p,vec2(-0.24,-0.20),vec2(0.42,-0.60),
+                    vec2(0.42,0.60),vec2(-0.24,0.20));
+ return min(box,cone);}
+float bFlame(vec2 p){
+ float body=length(p-vec2(0.0,0.30))-0.43;
+ float tip=bSeg(p,vec2(0.02,0.30),vec2(-0.10,-0.78))-0.27;
+ float curl=bSeg(p,vec2(-0.10,-0.78),vec2(0.30,-0.18))-0.17;
+ return min(body,min(tip,curl));}
+float bCrown(vec2 p){
+ float base=bBox(p-vec2(0.0,0.36),vec2(0.72,0.30),0.08);
+ float spikes=min(bSeg(p,vec2(-0.60,0.28),vec2(-0.60,-0.42)),
+                  bSeg(p,vec2(0.60,0.28),vec2(0.60,-0.42)))-0.20;
+ float mid=bSeg(p,vec2(0.0,0.24),vec2(0.0,-0.58))-0.22;
+ float tips=min(length(p-vec2(-0.60,-0.52)),
+                length(p-vec2(0.60,-0.52)))-0.16;
+ float tipM=length(p-vec2(0.0,-0.68))-0.17;
+ return min(min(base,spikes),min(mid,min(tips,tipM)));}
+float bPlanet(vec2 p){
+ float body=length(p)-0.52;
+ float c=cos(-0.35),s=sin(-0.35);
+ vec2 rp=vec2(c*p.x+s*p.y,-s*p.x+c*p.y);
+ float ring=abs(bEllipse(rp,vec2(0.95,0.32)))-0.075;
+ return min(body,ring);}
+/* sticker kinds: 0 note, 1 star, 2 heart, 3 bolt, 4 sparkle, 5 smiley,
+   6 cassette, 7 headphones, 8 mic, 9 speaker, 10 pick, 11 flame,
+   12 crown, 13 planet, 14 vinyl, 15 disco ball */
+float stickerSD(vec2 q,float kind){
+ if(kind<0.5)return bNote(q);
+ if(kind<1.5)return bStar(q);
+ if(kind<2.5)return bHeart(q);
+ if(kind<3.5)return bBolt(q);
+ if(kind<4.5)return bSparkle(q);
+ if(kind<5.5)return length(q)-0.78;
+ if(kind<6.5)return bBox(q,vec2(0.88,0.58),0.15);
+ if(kind<7.5)return bPhones(q);
+ if(kind<8.5)return bMic(q);
+ if(kind<9.5)return bSpeaker(q);
+ if(kind<10.5)return bHeart(q*vec2(0.95,1.05));
+ if(kind<11.5)return bFlame(q);
+ if(kind<12.5)return bCrown(q);
+ if(kind<13.5)return bPlanet(q);
+ return length(q)-0.80;}
+vec3 stickerDetail(vec3 col,vec2 q,float kind,vec3 fill,float fillM){
+ vec2 gv=q-vec2(-0.32,-0.38);
+ col+=vec3(exp(-dot(gv,gv)*7.0)*0.18*fillM);
+ if(kind>5.5&&kind<6.5){
+  float win=bBox(q-vec2(0.0,-0.10),vec2(0.62,0.29),0.08);
+  col=mix(col,vec3(0.97,0.95,0.90),
+          (1.0-smoothstep(-0.03,0.03,win))*0.95*fillM);
+  float reels=min(length(q-vec2(-0.34,-0.10)),
+                  length(q-vec2(0.34,-0.10)))-0.17;
+  col=mix(col,vec3(0.12,0.10,0.14),
+          (1.0-smoothstep(-0.03,0.03,reels))*fillM);
+  float hubs=min(length(q-vec2(-0.34,-0.10)),
+                 length(q-vec2(0.34,-0.10)))-0.06;
+  col=mix(col,vec3(1.0),(1.0-smoothstep(-0.03,0.03,hubs))*fillM);
+  float tape=bBox(q-vec2(0.0,0.36),vec2(0.45,0.13),0.05);
+  col=mix(col,vec3(0.12,0.10,0.14),
+          (1.0-smoothstep(-0.03,0.03,tape))*0.35*fillM);
+ }else if(kind>4.5&&kind<5.5){
+  float eyes=min(length(q-vec2(-0.30,-0.18)),
+                 length(q-vec2(0.30,-0.18)))-0.09;
+  col=mix(col,vec3(0.16,0.10,0.02),
+          (1.0-smoothstep(-0.03,0.03,eyes))*fillM);
+  float mouth=max(abs(length(q-vec2(0.0,-0.02))-0.42)-0.055,0.05-q.y);
+  col=mix(col,vec3(0.16,0.10,0.02),
+          (1.0-smoothstep(-0.03,0.03,mouth))*fillM);
+ }else if(kind>14.5){
+  vec2 g=abs(fract(q*2.6)-0.5);
+  float line=smoothstep(0.44,0.5,max(g.x,g.y));
+  col=mix(col,vec3(0.15,0.12,0.25),line*0.35*fillM);
+ }else if(kind>13.5){
+  float ring=0.5+0.5*sin(length(q)*46.0);
+  col=mix(col,vec3(1.0),ring*0.10*fillM);
+  col=mix(col,vec3(0.97,0.95,0.90),
+          (1.0-smoothstep(-0.03,0.03,length(q)-0.32))*fillM);
+  col=mix(col,fill,
+          (1.0-smoothstep(-0.03,0.03,length(q)-0.19))*fillM);
+  col=mix(col,vec3(0.10,0.09,0.12),
+          (1.0-smoothstep(-0.03,0.03,length(q)-0.08))*fillM);
+ }else if(kind>12.5&&kind<13.5){
+  col*=1.0+sin(q.y*9.0)*0.08*fillM;
+ }else if(kind>11.5&&kind<12.5){
+  float jewels=min(min(length(q-vec2(-0.40,0.36)),
+                       length(q-vec2(0.0,0.36))),
+                   length(q-vec2(0.40,0.36)))-0.09;
+  col=mix(col,vec3(1.0),(1.0-smoothstep(-0.03,0.03,jewels))*fillM);
+ }else if(kind>10.5&&kind<11.5){
+  float inner=bFlame(vec2(q.x*1.8,(q.y-0.18)*1.8));
+  col=mix(col,vec3(1.0,0.80,0.25),
+          (1.0-smoothstep(-0.03,0.03,inner))*fillM);
+ }else if(kind>9.5&&kind<10.5){
+  col=mix(col,vec3(0.10,0.08,0.08),
+          (1.0-smoothstep(-0.03,0.03,length(q-vec2(0.0,-0.05))-0.14))
+          *0.35*fillM);
+ }else if(kind>8.5&&kind<9.5){
+  float arc=min(abs(length(q-vec2(0.42,0.0))-0.34),
+                abs(length(q-vec2(0.42,0.0))-0.58))-0.045;
+  arc=max(arc,0.48-q.x);
+  col=mix(col,vec3(1.0),(1.0-smoothstep(-0.03,0.03,arc))*0.9);
+ }else if(kind>7.5&&kind<8.5){
+  float lines=smoothstep(0.42,0.5,abs(fract(q.y*7.0)-0.5));
+  col=mix(col,vec3(0.12,0.09,0.04),lines*0.28*fillM*
+          (1.0-smoothstep(0.02,0.14,q.y)));
+ }else if(kind>6.5&&kind<7.5){
+  float pads=min(bBox(q-vec2(-0.62,0.30),vec2(0.20,0.34),0.10),
+                 bBox(q-vec2(0.62,0.30),vec2(0.20,0.34),0.10));
+  col=mix(col,vec3(0.05,0.05,0.10),
+          (1.0-smoothstep(-0.03,0.03,pads))*0.30*fillM);
+ }
+ return col;}
+vec3 drawSticker(vec3 col,vec2 d,vec2 pos,float size,float rot,
+                 float kind,vec3 fill){
+ vec2 p=d-pos;
+ if(dot(p,p)>size*size*2.6)return col;
+ float c=cos(rot),s=sin(rot);
+ vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y)/size;
+ float aa=1.8/(uRadius*size);
+ float sd=stickerSD(q,kind);
+ float sdSh=stickerSD(q-vec2(0.07,0.10),kind);
+ col=mix(col,vec3(0.02,0.01,0.03),
+         (1.0-smoothstep(-aa,aa,sdSh-0.13))*0.35);
+ col=mix(col,vec3(1.0),1.0-smoothstep(-aa,aa,sd-0.13));
+ float fillM=1.0-smoothstep(-aa,aa,sd);
+ col=mix(col,fill,fillM);
+ if(fillM>0.01||(kind>8.5&&kind<9.5))
+  col=stickerDetail(col,q,kind,fill,fillM);
+ return col;}
+vec3 stickerField(vec3 col,vec2 d,float phase,
+                  float kindA,float kindB,float kindC,
+                  vec3 cA,vec3 cB,vec3 cC,float seed){
+ if(abs(d.x)<0.92)return col;
+ for(int i=0;i<8;i++){
+  float fi=float(i);
+  float h1=fract(fi*0.754877+seed*0.129);
+  float h2=fract(fi*0.569840+seed*0.311);
+  float side=mod(fi,2.0)<0.5?-1.0:1.0;
+  float row=floor(fi/2.0);
+  vec2 pos=vec2(side*(1.38+h1*0.42),-0.86+row*0.57+(h2-0.5)*0.16);
+  pos.y+=sin(12.56636*phase+fi*1.93)*0.035;
+  pos.x+=sin(6.28318*phase+fi*2.41)*0.025;
+  float size=0.17+h2*0.09;
+  float rot=(h1-0.5)*0.55+sin(6.28318*phase+fi*1.37)*0.14;
+  float m3=mod(fi,3.0);
+  float kind=m3<0.5?kindA:(m3<1.5?kindB:kindC);
+  vec3 fill=m3<0.5?cA:(m3<1.5?cB:cC);
+  col=drawSticker(col,d,pos,size,rot,kind,fill);}
+ return col;}
+vec3 dotField(vec3 col,vec2 d,float phase,float scale,vec3 color,
+              float seed,float amt,float radScale){
+ vec2 g=d*scale;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+17.31);
+ vec2 off=(vec2(h,h2)-0.5)*0.62/clamp(radScale,1.0,3.0);
+ float r=(0.035+0.075*h2)*radScale;
+ float tw=0.45+0.55*(1.0-abs(fract(phase*2.0+h*7.31)*2.0-1.0));
+ float a=(1.0-smoothstep(r*0.25,r,length(f-off)))*amt*tw;
+ return col+color*a;}
+vec3 confettiField(vec3 col,vec2 d,float phase,float seed){
+ vec2 g=d*3.1;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+9.17);
+ vec2 c=(vec2(h,h2)-0.5)*0.55;
+ c.y+=sin(12.56636*phase+h*31.0)*0.07;
+ c.x+=sin(6.28318*phase+h2*27.0)*0.05;
+ vec2 p=f-c;
+ float rot=phase*6.28318*(h>0.5?1.0:-1.0)+h*6.28;
+ float cs=cos(rot),sn=sin(rot);
+ vec2 rp=vec2(cs*p.x+sn*p.y,-sn*p.x+cs*p.y);
+ float sd=bBox(rp,vec2(0.17,0.075),0.03);
+ vec3 cc=spectral(h*0.92+0.04);
+ return mix(col,cc,(1.0-smoothstep(-0.02,0.02,sd))*0.92);}
+vec3 bubbleField(vec3 col,vec2 d,float phase,float seed){
+ vec2 g=d*2.7;
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+seed);
+ float h2=hash21(id+seed+13.73);
+ float rise=fract(h+phase);
+ vec2 c=vec2((h2-0.5)*0.5,(0.5-rise)*0.72);
+ float r=0.10+0.13*h2;
+ float ring=abs(length(f-c)-r)-0.018;
+ float fade=1.0-abs(rise*2.0-1.0);
+ float a=(1.0-smoothstep(-0.015,0.015,ring))*0.55*fade;
+ col=mix(col,vec3(1.0),a);
+ vec2 hv=f-c-vec2(-r*0.35,-r*0.35);
+ col+=vec3(exp(-dot(hv,hv)*160.0)*0.5*fade);
+ return col;}
+vec3 rainField(vec3 col,vec2 d,float phase){
+ vec2 p=vec2(d.x+d.y*0.38,d.y);
+ vec2 g=vec2(p.x*8.5,p.y*2.4);
+ vec2 id=floor(g);
+ vec2 f=fract(g)-0.5;
+ float h=hash21(id+4.7);
+ float fall=fract(h+phase*2.0);
+ vec2 c=vec2((h-0.5)*0.6,(fall-0.5)*0.75);
+ vec2 dv=vec2((f.x-c.x)*2.6,max(abs(f.y-c.y)-0.20,0.0));
+ float fade=1.0-abs(fall*2.0-1.0);
+ float a=(1.0-smoothstep(0.015,0.055,length(dv)))*0.5*fade;
+ return mix(col,vec3(0.85,0.92,1.0),a);}
+vec3 speedLines(vec3 col,vec2 d,float phase,vec3 color){
+ for(int i=0;i<14;i++){
+  float fi=float(i);
+  float h=hash21(vec2(fi*3.17,8.4));
+  float h2=hash21(vec2(fi*5.71,2.9));
+  float y=-1.05+h*2.1;
+  float travel=fract(h*7.13+phase*2.0);
+  float x=2.35-travel*4.7;
+  float len=0.35+0.55*h2;
+  vec2 dv=vec2(max(abs(d.x-x)-len*0.5,0.0),d.y-y);
+  float a=(1.0-smoothstep(0.006,0.02,length(dv)))*0.55*
+          (1.0-smoothstep(1.75,2.15,abs(x)));
+  col=mix(col,color,a);}
+ return col;}
+vec3 beamField(vec3 col,vec2 d,float phase,vec3 c1,vec3 c2){
+ vec2 o=vec2(0.0,-1.30);
+ vec2 v=d-o;
+ float ang=atan(v.y,v.x);
+ float beam=pow(0.5+0.5*sin(ang*7.0-phase*6.28318),7.0);
+ float fade=1.0-smoothstep(0.4,3.2,length(v));
+ vec3 bc=mix(c1,c2,0.5+0.5*sin(ang*3.0+phase*6.28318));
+ return col+bc*beam*fade*0.38;}
+vec3 stageBeams(vec3 col,vec2 d,float phase){
+ for(int i=0;i<2;i++){
+  float side=i==0?-1.0:1.0;
+  vec2 o=vec2(side*1.95,-1.15);
+  vec2 target=vec2(side*0.25+sin(6.28318*phase+side)*0.35,0.75);
+  vec2 dir=normalize(target-o);
+  vec2 v=d-o;
+  float cone=pow(max(dot(normalize(v),dir),0.0),28.0);
+  float fade=1.0-smoothstep(0.3,3.4,length(v));
+  col+=vec3(1.0,0.82,0.45)*cone*fade*0.5;}
+ return col;}
+vec3 animatedBg(vec2 d,float phase,float style){
+ vec3 col=vec3(0.05);
+ float T=6.28318*phase;
+#if BG_STYLE==1
+ {
+  col=bgGrad(d,vec3(0.10,0.03,0.24),vec3(0.02,0.01,0.08));
+  vec2 gv=d-vec2(0.0,-0.2);
+  col+=vec3(0.55,0.10,0.75)*exp(-dot(gv,gv)*0.55)*0.45;
+  col=dotField(col,d,phase,7.0,vec3(0.4,0.8,1.0),3.1,0.35,1.0);
+  float bx=(d.x+2.16)/0.24;
+  float id=floor(bx);
+  float fx=fract(bx);
+  float h=0.30+0.85*(0.5+0.5*sin(T*2.0+fract(id*0.618034+0.37)*12.56));
+  float barTop=1.16-h*1.55;
+  float colMask=step(0.16,fx)*step(fx,0.84);
+  float bar=colMask*step(barTop,d.y);
+  float seg=0.75+0.25*step(0.25,fract(d.y*8.0));
+  vec3 bc=mix(vec3(0.05,0.85,1.0),vec3(1.0,0.15,0.75),
+              clamp((1.16-d.y)/1.6,0.0,1.0));
+  col=mix(col,bc*seg,bar*0.92);
+  col+=bc*exp(-abs(d.y-barTop)*16.0)*colMask*0.35;
+  col=stickerField(col,d,phase,0.0,7.0,4.0,
+    vec3(0.05,0.85,1.0),vec3(1.0,0.20,0.75),vec3(1.0,0.85,0.20),11.0);
+ }
+#elif BG_STYLE==2
+ {
+  col=bgGrad(d,vec3(0.16,0.04,0.29),vec3(0.05,0.01,0.13));
+  col=beamField(col,d,phase,vec3(1.0,0.18,0.65),vec3(0.13,0.83,0.93));
+  col=dotField(col,d,phase,9.0,vec3(1.0,0.95,0.85),21.0,0.8,1.0);
+  col=dotField(col,d,phase,5.0,vec3(1.0,0.75,0.25),27.0,0.45,1.4);
+  col=stickerField(col,d,phase,15.0,1.0,4.0,
+    vec3(0.85,0.88,0.95),vec3(1.0,0.82,0.25),vec3(1.0,0.36,0.78),22.0);
+ }
+#elif BG_STYLE==3
+ {
+  col=bgGrad(d,vec3(0.12,0.02,0.22),vec3(0.98,0.36,0.23));
+  col=dotField(col,d,phase,9.0,vec3(1.0),31.0,0.5,0.9);
+  float sunM=1.0-smoothstep(1.0,1.03,length(d-vec2(0.0,-0.02)));
+  vec3 sun=mix(vec3(1.0,0.85,0.25),vec3(1.0,0.25,0.55),
+               clamp(d.y*0.5+0.5,0.0,1.0));
+  float gap=step(fract(d.y*6.0),0.28)*smoothstep(0.12,0.35,d.y);
+  col=mix(col,sun,sunM*(1.0-gap*0.85)*0.95);
+  if(d.y>0.30){
+   float persp=1.0/(d.y-0.22);
+   float fade=smoothstep(0.30,0.55,d.y);
+   col=mix(col,vec3(0.08,0.01,0.18),fade*0.55);
+   float f1=abs(fract(persp*0.6-phase*2.0)-0.5);
+   float line1=smoothstep(0.46,0.5,f1);
+   float f2=abs(fract(d.x*persp*0.55)-0.5);
+   float line2=smoothstep(0.45,0.5,f2);
+   col+=vec3(1.0,0.25,0.85)*(line1+line2)*0.5*fade;}
+  col=stickerField(col,d,phase,6.0,3.0,0.0,
+    vec3(1.0,0.82,0.25),vec3(0.13,0.83,0.93),vec3(1.0,0.36,0.78),33.0);
+ }
+#elif BG_STYLE==4
+ {
+  col=bgGrad(d,vec3(0.02,0.72,0.78),vec3(0.04,0.49,0.55));
+  float stripe=smoothstep(0.72,0.95,sin((d.x+d.y)*7.0+T));
+  col=mix(col,vec3(1.0,0.78,0.10),stripe*0.55);
+  col=dotField(col,d,phase,4.5,vec3(1.0),41.0,0.30,1.8);
+  float ringL=abs(length(d-vec2(-1.65,0.0))-(0.72+0.06*sin(T)))-0.035;
+  float ringR=abs(length(d-vec2(1.65,0.0))-(0.72+0.06*sin(T+3.14)))-0.035;
+  float rings=min(ringL,ringR);
+  col=mix(col,vec3(1.0),(1.0-smoothstep(-0.02,0.02,rings))*0.4);
+  col=stickerField(col,d,phase,9.0,3.0,1.0,
+    vec3(1.0,0.28,0.34),vec3(1.0,0.82,0.25),vec3(1.0,0.36,0.78),44.0);
+ }
+#elif BG_STYLE==5
+ {
+  col=bgGrad(d,vec3(0.04,0.06,0.19),vec3(0.02,0.02,0.06));
+  vec2 c1=vec2(-1.3+0.15*sin(T),-0.55+0.12*cos(T));
+  vec2 c2=vec2(1.35+0.13*cos(T),0.35+0.14*sin(T));
+  vec2 c3=vec2(0.2+0.2*sin(T+2.0),0.85+0.08*cos(T));
+  vec2 g1=d-c1; vec2 g2=d-c2; vec2 g3=d-c3;
+  col+=vec3(0.42,0.20,0.85)*exp(-dot(g1,g1)*1.4)*0.55;
+  col+=vec3(0.08,0.65,0.70)*exp(-dot(g2,g2)*1.5)*0.45;
+  col+=vec3(0.85,0.25,0.60)*exp(-dot(g3,g3)*1.8)*0.35;
+  col=dotField(col,d,phase,10.0,vec3(1.0),51.0,0.9,0.9);
+  col=dotField(col,d,phase,6.0,vec3(0.5,0.85,1.0),57.0,0.5,1.2);
+  col=stickerField(col,d,phase,13.0,14.0,0.0,
+    vec3(0.54,0.36,1.0),vec3(0.08,0.08,0.12),vec3(0.18,0.83,0.75),55.0);
+ }
+#elif BG_STYLE==6
+ {
+  col=bgGrad(d,vec3(0.93,0.82,0.68),vec3(0.45,0.30,0.22));
+  vec2 c1=vec2(-1.4+0.1*sin(T),-0.6+0.08*cos(T));
+  vec2 g1=d-c1;
+  col+=vec3(0.95,0.55,0.25)*exp(-dot(g1,g1)*1.2)*0.35;
+  float band=1.0-smoothstep(0.0,0.55,abs(d.x+d.y*0.6+0.9+0.15*sin(T)));
+  col+=vec3(1.0,0.85,0.60)*band*0.18;
+  col=rainField(col,d,phase);
+  col=dotField(col,d,phase,6.0,vec3(1.0,0.80,0.45),61.0,0.30,1.0);
+  col=stickerField(col,d,phase,0.0,2.0,4.0,
+    vec3(0.45,0.26,0.16),vec3(0.88,0.44,0.50),vec3(0.97,0.90,0.75),66.0);
+ }
+#elif BG_STYLE==7
+ {
+  col=bgGrad(d,vec3(0.10,0.02,0.02),vec3(0.02,0.02,0.02));
+  vec2 c1=vec2(-1.5+0.2*sin(T),0.5+0.1*cos(T));
+  vec2 c2=vec2(1.5+0.18*cos(T),-0.5+0.1*sin(T));
+  vec2 g1=d-c1; vec2 g2=d-c2;
+  col+=vec3(0.75,0.10,0.05)*exp(-dot(g1,g1)*1.1)*0.5;
+  col+=vec3(0.60,0.05,0.08)*exp(-dot(g2,g2)*1.2)*0.45;
+  col=speedLines(col,d,phase,vec3(1.0,0.45,0.30));
+  if(d.y>0.94){
+   vec2 g=vec2(d.x/0.11+phase*4.0,d.y/0.11);
+   float chk=mod(floor(g.x)+floor(g.y),2.0);
+   col=mix(col,mix(vec3(0.05),vec3(0.85,0.10,0.08),chk),0.9);}
+  col=stickerField(col,d,phase,11.0,3.0,10.0,
+    vec3(1.0,0.23,0.12),vec3(1.0,0.54,0.12),vec3(0.95,0.93,0.89),77.0);
+ }
+#elif BG_STYLE==8
+ {
+  col=bgGrad(d,vec3(0.16,0.09,0.02),vec3(0.05,0.03,0.01));
+  float curtain=smoothstep(1.45,2.0,abs(d.x))*
+                (0.72+0.28*sin(d.x*22.0));
+  col=mix(col,vec3(0.45,0.06,0.10),curtain*0.85);
+  col=stageBeams(col,d,phase);
+  col=dotField(col,d,phase,2.2,vec3(1.0,0.75,0.35),81.0,0.45,2.4);
+  col=dotField(col,d,phase,8.0,vec3(1.0,0.90,0.65),87.0,0.55,0.9);
+  col=stickerField(col,d,phase,8.0,1.0,12.0,
+    vec3(1.0,0.69,0.13),vec3(0.97,0.90,0.75),vec3(0.88,0.54,0.12),88.0);
+ }
+#elif BG_STYLE==9
+ {
+  col=bgGrad(d,vec3(1.0,0.76,0.87),vec3(0.80,0.71,0.96));
+  col=dotField(col,d,phase,2.6,vec3(1.0),91.0,0.32,2.2);
+  col=bubbleField(col,d,phase,97.0);
+  col=stickerField(col,d,phase,2.0,5.0,0.0,
+    vec3(1.0,0.36,0.62),vec3(1.0,0.82,0.25),vec3(0.54,0.36,1.0),99.0);
+ }
+#elif BG_STYLE==10
+ {
+  col=bgGrad(d,vec3(0.02,0.23,0.32),vec3(0.01,0.08,0.12));
+  for(int k=0;k<3;k++){
+   float fk=float(k);
+   float wy=sin(d.x*2.4+T+fk*2.1)*0.22+(fk-1.0)*0.34;
+   float dy=(d.y-wy)/0.028;
+   vec3 wc=mix(vec3(0.13,0.83,0.93),vec3(1.0),fk*0.35);
+   col+=wc*exp(-dy*dy)*(0.55-fk*0.13);}
+  float waveY=0.78+0.10*sin(d.x*3.0+T*2.0);
+  col=mix(col,vec3(0.02,0.35,0.55),smoothstep(waveY,waveY+0.03,d.y)*0.8);
+  col=bubbleField(col,d,phase,107.0);
+  col=stickerField(col,d,phase,7.0,0.0,4.0,
+    vec3(0.13,0.83,0.93),vec3(0.95,0.93,0.89),vec3(0.23,0.51,0.96),111.0);
+ }
+#elif BG_STYLE==11
+ {
+  col=bgGrad(d,vec3(0.09,0.04,0.24),vec3(0.24,0.04,0.18));
+  col=beamField(col,d,phase,vec3(0.13,0.83,0.93),vec3(1.0,0.18,0.65));
+  vec2 gv=d-vec2(0.0,0.1);
+  col+=vec3(0.65,0.15,0.75)*exp(-dot(gv,gv)*0.7)*0.35;
+  col=confettiField(col,d,phase,121.0);
+  col=stickerField(col,d,phase,12.0,1.0,9.0,
+    vec3(1.0,0.82,0.25),vec3(1.0,0.36,0.78),vec3(0.13,0.83,0.93),122.0);
+ }
+#elif BG_STYLE==12
+ {
+  vec2 g=vec2(d.x/0.34+phase*2.0,d.y/0.34);
+  float chk=mod(floor(g.x)+floor(g.y),2.0);
+  col=mix(vec3(0.09,0.09,0.11),vec3(0.92,0.90,0.86),chk);
+  float slash=1.0-smoothstep(0.13,0.17,
+    abs(d.x*0.45+d.y-0.15*sin(T)));
+  col=mix(col,vec3(0.91,0.15,0.11),slash*0.85);
+  col=stickerField(col,d,phase,10.0,3.0,1.0,
+    vec3(0.91,0.15,0.11),vec3(1.0,0.82,0.25),vec3(0.09,0.09,0.11),133.0);
+ }
+#elif BG_STYLE==13
+ {
+  col=bgGrad(d,vec3(0.02,0.09,0.17),vec3(0.01,0.06,0.06));
+  col=dotField(col,d,phase,10.0,vec3(1.0),141.0,0.85,0.9);
+  for(int k=0;k<3;k++){
+   float fk=float(k);
+   float cy=-0.78+fk*0.22+0.18*sin(d.x*1.6+T+fk*2.1)
+            +0.07*sin(d.x*3.7-T*2.0+fk);
+   float dy=(d.y-cy)/0.17;
+   vec3 ac=fk<0.5?vec3(0.10,0.95,0.55):
+           (fk<1.5?vec3(0.10,0.80,0.85):vec3(0.55,0.35,0.95));
+   col+=ac*exp(-dy*dy)*(0.42-fk*0.09);}
+  float mh=0.72-0.28*abs(sin(d.x*1.7+1.3))-0.10*sin(d.x*4.3);
+  col=mix(col,vec3(0.02,0.08,0.10),smoothstep(mh,mh+0.02,d.y));
+  col+=vec3(0.85,0.95,1.0)*exp(-abs(d.y-mh)*30.0)*0.30;
+  col=stickerField(col,d,phase,0.0,4.0,13.0,
+    vec3(0.18,0.83,0.65),vec3(0.49,0.83,0.99),vec3(0.65,0.55,0.98),144.0);
+ }
+#else
+ {
+ }
+#endif
+ return col;}
+`;
 var GL_FRAG=[
 "precision highp float;",
 "uniform sampler2D uTex;",
 "uniform vec2 uRes; uniform vec2 uCenter; uniform float uRadius;",
 "uniform vec3 uBg; uniform float uRot; uniform float uSquare;",
+"uniform float uBgStyle; uniform float uBgPhase;",
 "uniform float uHoleR; uniform float uHubR; uniform float uLabelR;",
 "uniform float uGlow; uniform float uClear; uniform vec4 uRim;",
 "uniform float uPeak; uniform float uPow; uniform float uTint;",
@@ -818,6 +1407,7 @@ var GL_FRAG=[
 " w.g=pow(abs(cos(delta)),shininess);",
 " w.b=pow(abs(cos(delta+0.055*disp)),shininess);",
 " return w*side;}",
+GL_BG_SRC,
 "void main(){",
 " vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);",
 " vec2 d=(p-uCenter)/uRadius;",
@@ -831,7 +1421,11 @@ var GL_FRAG=[
 " float sdSh=shapeSd(d-vec2(0.0,0.045));",
 " float shadow=smoothstep(0.16,-0.03,sdSh)*0.34*mix(1.0,0.45,uGlow);",
 " float contact=exp(-max(sd,0.0)*20.0)*0.14;",
-" vec3 col=uBg*(1.0-shadow)*(1.0-contact*0.6);",
+/* Animated background behind the disc (skipped well inside the disc,
+   where it cannot be seen, except through the clear glass design). */
+" vec3 col=uBg;",
+" if(uBgStyle>0.5&&!(sd<-0.03&&uClear<0.5))col=animatedBg(d,uBgPhase,uBgStyle);",
+" col*=(1.0-shadow)*(1.0-contact*0.6);",
 " if(uGlow>0.5){vec3 gc=d.y>0.0?vec3(1.0,0.18,0.65):vec3(0.13,0.83,0.93);",
 "  col+=gc*exp(-max(sd,0.0)*7.0)*0.30*(1.0-shape);}",
 " float cs=cos(uRot),sn=sin(uRot);",
@@ -995,6 +1589,34 @@ var GL_FRAG=[
 "}"
 ].join("\n");
 var glState=null, glFailed=false;
+/* One compiled program per background style (BG_STYLE define), cached:
+   only the chosen scene is in the shader, so the other thirteen cost
+   nothing per frame. Matte (0) compiles with no animated scene at all. */
+function glProgram(G,style){
+  if(G.programs[style])return G.programs[style];
+  var gl=G.gl;
+  function shader(type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))
+      throw new Error(gl.getShaderInfoLog(s)||"shader compile failed");
+    return s;
+  }
+  var prog=gl.createProgram();
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,GL_VERT));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,
+    "#define BG_STYLE "+style+"\n"+GL_FRAG));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))
+    throw new Error(gl.getProgramInfoLog(prog)||"link failed");
+  var locs={};
+  ["uTex","uRes","uCenter","uRadius","uBg","uRot","uSquare","uHoleR","uHubR",
+   "uLabelR","uGlow","uClear","uRim","uPeak","uPow","uTint","uGroove","uBase",
+   "uFreq","uHue","uBgStyle","uBgPhase"].forEach(function(n){
+     locs[n]=gl.getUniformLocation(prog,n);});
+  var entry={prog:prog,locs:locs,aPos:gl.getAttribLocation(prog,"aPos")};
+  G.programs[style]=entry;
+  return entry;
+}
 function initGL(){
   if(glState||glFailed)return glState;
   try{
@@ -1005,40 +1627,21 @@ function initGL(){
     var is2=!!gl;
     if(!gl){ canvas=document.createElement("canvas"); gl=canvas.getContext("webgl",opts); }
     if(!gl)throw new Error("no webgl");
-    function shader(type,src){
-      var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
-      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))
-        throw new Error(gl.getShaderInfoLog(s)||"shader compile failed");
-      return s;
-    }
-    var prog=gl.createProgram();
-    gl.attachShader(prog,shader(gl.VERTEX_SHADER,GL_VERT));
-    gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,GL_FRAG));
-    gl.linkProgram(prog);
-    if(!gl.getProgramParameter(prog,gl.LINK_STATUS))
-      throw new Error(gl.getProgramInfoLog(prog)||"link failed");
-    gl.useProgram(prog);
     var buf=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,buf);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-    var aPos=gl.getAttribLocation(prog,"aPos");
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos,2,gl.FLOAT,false,0,0);
     var tex=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    var locs={};
-    ["uTex","uRes","uCenter","uRadius","uBg","uRot","uSquare","uHoleR","uHubR",
-     "uLabelR","uGlow","uClear","uRim","uPeak","uPow","uTint","uGroove","uBase",
-     "uFreq","uHue"].forEach(function(n){locs[n]=gl.getUniformLocation(prog,n)});
-    gl.uniform1i(locs.uTex,0);
     canvas.addEventListener("webglcontextlost",function(e){
       e.preventDefault(); glFailed=true; glState=null;
     });
-    glState={canvas:canvas,gl:gl,tex:tex,texKey:"",locs:locs,is2:is2};
+    glState={canvas:canvas,gl:gl,tex:tex,texKey:"",buf:buf,
+             programs:{},curStyle:-1,is2:is2};
+    glProgram(glState,state.bgStyle);
   }catch(e){ glFailed=true; glState=null; }
   return glState;
 }
@@ -1046,7 +1649,16 @@ function drawDiscGL(ctx,W,H,t,L,cfg){
   var G=initGL();
   if(!G)return false;
   try{
-    var gl=G.gl, cv=G.canvas, u=G.locs, sh=cfg.sheen;
+    var gl=G.gl, cv=G.canvas, sh=cfg.sheen;
+    var P=glProgram(G,state.bgStyle), u=P.locs;
+    if(G.curStyle!==state.bgStyle){
+      gl.useProgram(P.prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER,G.buf);
+      gl.enableVertexAttribArray(P.aPos);
+      gl.vertexAttribPointer(P.aPos,2,gl.FLOAT,false,0,0);
+      gl.uniform1i(u.uTex,0);
+      G.curStyle=state.bgStyle;
+    }
     if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
     gl.viewport(0,0,W,H);
     if(G.texKey!==L.key){
@@ -1067,6 +1679,8 @@ function drawDiscGL(ctx,W,H,t,L,cfg){
     gl.uniform2f(u.uCenter,L.ccx,L.ccy);
     gl.uniform1f(u.uRadius,L.D/2);
     gl.uniform3f(u.uBg,bg[0],bg[1],bg[2]);
+    gl.uniform1f(u.uBgStyle,state.bgStyle);
+    gl.uniform1f(u.uBgPhase,bgPhase(t));
     gl.uniform1f(u.uRot,loopAngle(t));
     gl.uniform1f(u.uSquare,cfg.base==="square"?1:0);
     gl.uniform1f(u.uHoleR,0); // no centre hole on any design
@@ -1097,9 +1711,229 @@ function drawDiscGL(ctx,W,H,t,L,cfg){
    16:9 / 9:16 frame that skips most of the full-frame background copy —
    the restored pixels are identical, so the picture is unchanged. */
 var drawnLayer=(typeof WeakMap!=="undefined")?new WeakMap():null;
+/* ---------- 2D fallback animated backgrounds ----------
+   Only used when WebGL is unavailable: same palettes, patterns and
+   side stickers as the shader, drawn with canvas paths. */
+function stickerPath2D(ctx,kind){
+  ctx.beginPath();
+  if(kind==="note"){
+    ctx.ellipse(-0.38,0.34,0.31,0.22,-0.35,0,Math.PI*2);
+    ctx.ellipse(0.34,0.20,0.31,0.22,-0.35,0,Math.PI*2);
+    ctx.rect(-0.16,-0.42,0.13,0.76); ctx.rect(0.56,-0.54,0.13,0.74);
+    ctx.moveTo(-0.16,-0.54); ctx.lineTo(0.69,-0.66); ctx.lineTo(0.69,-0.42);
+    ctx.lineTo(-0.16,-0.30); ctx.closePath();
+  }else if(kind==="star"){
+    for(var i=0;i<10;i++){ var a=-Math.PI/2+i*Math.PI/5, rr=i%2?0.48:1;
+      var x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+      if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+    ctx.closePath();
+  }else if(kind==="heart"||kind==="pick"){
+    ctx.moveTo(0,0.72);
+    ctx.bezierCurveTo(-0.95,0.10,-0.72,-0.62,-0.34,-0.62);
+    ctx.bezierCurveTo(-0.12,-0.62,0,-0.44,0,-0.32);
+    ctx.bezierCurveTo(0,-0.44,0.12,-0.62,0.34,-0.62);
+    ctx.bezierCurveTo(0.72,-0.62,0.95,0.10,0,0.72);
+  }else if(kind==="bolt"){
+    var pts=[[0.20,-0.88],[-0.40,0.14],[-0.03,0.14],[-0.20,0.88],[0.44,-0.20],[0.05,-0.20]];
+    pts.forEach(function(p,i){ if(i===0)ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); });
+    ctx.closePath();
+  }else if(kind==="sparkle"){
+    ctx.moveTo(0,-1); ctx.quadraticCurveTo(0.10,-0.10,1,0);
+    ctx.quadraticCurveTo(0.10,0.10,0,1); ctx.quadraticCurveTo(-0.10,0.10,-1,0);
+    ctx.quadraticCurveTo(-0.10,-0.10,0,-1);
+  }else if(kind==="smiley"||kind==="vinyl"||kind==="disco"){
+    ctx.arc(0,0,kind==="smiley"?0.78:0.80,0,Math.PI*2);
+  }else if(kind==="cassette"){
+    roundRectPath(ctx,-0.88,-0.58,1.76,1.16,0.15);
+  }else if(kind==="phones"){
+    ctx.arc(0,0.14,0.62,Math.PI,Math.PI*2);
+    ctx.lineTo(0.62,0.30); ctx.lineTo(-0.62,0.30); ctx.closePath();
+    roundRectPath(ctx,-0.82,-0.04,0.40,0.68,0.10);
+    roundRectPath(ctx,0.42,-0.04,0.40,0.68,0.10);
+  }else if(kind==="mic"){
+    roundRectPath(ctx,-0.30,-0.82,0.60,1.14,0.30);
+    ctx.rect(-0.07,0.50,0.14,0.26); ctx.rect(-0.32,0.76,0.64,0.13);
+  }else if(kind==="speaker"){
+    ctx.rect(-0.74,-0.36,0.52,0.72);
+    ctx.moveTo(-0.24,-0.20); ctx.lineTo(0.42,-0.60); ctx.lineTo(0.42,0.60);
+    ctx.lineTo(-0.24,0.20); ctx.closePath();
+  }else if(kind==="flame"){
+    ctx.moveTo(0,0.78);
+    ctx.bezierCurveTo(-0.55,0.55,-0.48,-0.05,-0.12,-0.80);
+    ctx.bezierCurveTo(0.05,-0.35,0.30,-0.20,0.38,0.10);
+    ctx.bezierCurveTo(0.52,0.55,0.35,0.78,0,0.78);
+  }else if(kind==="crown"){
+    ctx.moveTo(-0.72,0.66); ctx.lineTo(-0.72,-0.45); ctx.lineTo(-0.30,0.05);
+    ctx.lineTo(0,-0.62); ctx.lineTo(0.30,0.05); ctx.lineTo(0.72,-0.45);
+    ctx.lineTo(0.72,0.66); ctx.closePath();
+  }else if(kind==="planet"){
+    ctx.arc(0,0,0.52,0,Math.PI*2);
+    ctx.ellipse(0,0,0.95,0.32,-0.35,0,Math.PI*2);
+  }
+}
+function drawSticker2D(ctx,x,y,size,rot,kind,color){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.scale(size,size);
+  ctx.lineJoin="round"; ctx.lineWidth=0.26;
+  ctx.strokeStyle="#ffffff"; ctx.fillStyle=color;
+  stickerPath2D(ctx,kind); ctx.stroke(); ctx.fill();
+  ctx.fillStyle="rgba(16,12,20,0.85)";
+  if(kind==="cassette"){
+    ctx.fillStyle="#f7f2e6"; roundRectPath(ctx,-0.62,-0.39,1.24,0.58,0.08); ctx.fill();
+    ctx.fillStyle="#1f1a24";
+    [-0.34,0.34].forEach(function(rx){ ctx.beginPath(); ctx.arc(rx,-0.10,0.17,0,Math.PI*2); ctx.fill(); });
+  }else if(kind==="smiley"){
+    [-0.30,0.30].forEach(function(ex){ ctx.beginPath(); ctx.arc(ex,-0.18,0.09,0,Math.PI*2); ctx.fill(); });
+    ctx.strokeStyle="#291a05"; ctx.lineWidth=0.11;
+    ctx.beginPath(); ctx.arc(0,-0.02,0.42,Math.PI*0.15,Math.PI*0.85); ctx.stroke();
+  }else if(kind==="vinyl"){
+    ctx.strokeStyle="rgba(255,255,255,0.35)"; ctx.lineWidth=0.05;
+    [0.62,0.48].forEach(function(rr){ ctx.beginPath(); ctx.arc(0,0,rr,0,Math.PI*2); ctx.stroke(); });
+    ctx.fillStyle="#f7f2e6"; ctx.beginPath(); ctx.arc(0,0,0.32,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=color; ctx.beginPath(); ctx.arc(0,0,0.19,0,Math.PI*2); ctx.fill();
+  }else if(kind==="disco"){
+    ctx.strokeStyle="rgba(24,19,64,0.4)"; ctx.lineWidth=0.05;
+    [-0.4,0,0.4].forEach(function(o){
+      ctx.beginPath(); ctx.moveTo(o,-0.75); ctx.lineTo(o,0.75); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-0.75,o); ctx.lineTo(0.75,o); ctx.stroke(); });
+  }else if(kind==="speaker"){
+    ctx.strokeStyle="#ffffff"; ctx.lineWidth=0.09;
+    [0.34,0.58].forEach(function(rr){
+      ctx.beginPath(); ctx.arc(0.42,0,rr,-Math.PI/3,Math.PI/3); ctx.stroke(); });
+  }else if(kind==="flame"){
+    ctx.fillStyle="#ffcc40"; ctx.save(); ctx.translate(0,0.30); ctx.scale(0.55,0.55);
+    stickerPath2D(ctx,"flame"); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+}
+function drawBg2D(ctx,W,H,t){
+  var cfg=BG_STYLES[state.bgStyle]||BG_STYLES[0];
+  var phase=bgPhase(t), T=Math.PI*2*phase;
+  var unit=H*0.44, cx=W/2, cy=H/2, rnd=seededRand(424242+state.bgStyle*977);
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,cfg.grad[0]); g.addColorStop(1,cfg.grad[1]);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  var i,x,y;
+  if(cfg.id==="neon-eq"){
+    var bw=W/18;
+    for(i=0;i<18;i++){
+      var hh=(0.30+0.85*(0.5+0.5*Math.sin(T*2+i*1.37)))*H*0.68;
+      var bg2=ctx.createLinearGradient(0,H,0,H-hh);
+      bg2.addColorStop(0,"#22d3ee"); bg2.addColorStop(1,"#ff2ea6");
+      ctx.fillStyle=bg2; ctx.globalAlpha=0.92;
+      ctx.fillRect(i*bw+bw*0.16,H-hh,bw*0.68,hh);
+    }
+    ctx.globalAlpha=1;
+  }else if(cfg.id==="disco"||cfg.id==="festival"||cfg.id==="stage"){
+    ctx.save(); ctx.translate(cx,-H*0.14);
+    for(i=0;i<7;i++){
+      var ang=Math.PI/2+(i-3)*0.42+Math.sin(T)*0.18;
+      ctx.fillStyle=i%2?"rgba(34,211,238,0.20)":"rgba(255,46,166,0.20)";
+      if(cfg.id==="stage")ctx.fillStyle="rgba(255,190,80,0.20)";
+      ctx.beginPath(); ctx.moveTo(0,0);
+      ctx.lineTo(Math.cos(ang-0.07)*H*1.5,Math.sin(ang-0.07)*H*1.5);
+      ctx.lineTo(Math.cos(ang+0.07)*H*1.5,Math.sin(ang+0.07)*H*1.5);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    if(cfg.id==="festival"){
+      var cols=["#ffd23f","#ff5cc8","#22d3ee","#3ddc84","#ff8a1f"];
+      for(i=0;i<90;i++){
+        x=rnd()*W; y=rnd()*H+Math.sin(T*2+i)*8;
+        ctx.save(); ctx.translate(x,y); ctx.rotate(T*(i%2?1:-1)+i);
+        ctx.fillStyle=cols[i%cols.length]; ctx.globalAlpha=0.9;
+        ctx.fillRect(-unit*0.045,-unit*0.02,unit*0.09,unit*0.04); ctx.restore();
+      }
+      ctx.globalAlpha=1;
+    }
+  }else if(cfg.id==="synthwave"){
+    var sg=ctx.createLinearGradient(0,cy-unit,0,cy+unit);
+    sg.addColorStop(0,"#ffd23f"); sg.addColorStop(1,"#ff2e88");
+    ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(cx,cy,unit*1.02,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(255,46,136,0.8)"; ctx.lineWidth=Math.max(1,H*0.004);
+    for(i=0;i<9;i++){ y=cy+H*0.08+i*i*H*0.006+((phase*H*0.05)%(H*0.02));
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    for(i=-8;i<=8;i++){ ctx.beginPath(); ctx.moveTo(cx+i*W*0.03,cy+H*0.06);
+      ctx.lineTo(cx+i*W*0.16,H); ctx.stroke(); }
+  }else if(cfg.id==="boombox"||cfg.id==="bubble"){
+    ctx.fillStyle="rgba(255,255,255,0.35)";
+    var step=unit*0.42, off=(phase*step)%step;
+    for(x=-step;x<W+step;x+=step)for(y=step*0.5;y<H;y+=step){
+      ctx.beginPath(); ctx.arc(x+off,y,unit*0.07,0,Math.PI*2); ctx.fill(); }
+    if(cfg.id==="bubble"){
+      ctx.strokeStyle="rgba(255,255,255,0.65)"; ctx.lineWidth=Math.max(1,H*0.004);
+      for(i=0;i<36;i++){ var rise=(rnd()+phase)%1;
+        ctx.beginPath(); ctx.arc(rnd()*W,H-rise*H,unit*(0.05+rnd()*0.07),0,Math.PI*2); ctx.stroke(); }
+    }
+  }else if(cfg.id==="galaxy"||cfg.id==="aurora"||cfg.id==="stage"){
+    for(i=0;i<130;i++){
+      ctx.fillStyle="rgba(255,255,255,"+(0.35+0.6*Math.abs(Math.sin(T*2+i*1.7)))+")";
+      ctx.beginPath(); ctx.arc(rnd()*W,rnd()*H,Math.max(0.8,rnd()*H*0.004),0,Math.PI*2); ctx.fill();
+    }
+    if(cfg.id==="aurora"){
+      ["rgba(45,212,140,0.4)","rgba(34,211,238,0.35)","rgba(167,139,250,0.3)"].forEach(function(c,k){
+        ctx.strokeStyle=c; ctx.lineWidth=H*0.09; ctx.beginPath();
+        for(x=0;x<=W;x+=W/24){
+          y=H*(0.14+k*0.10)+Math.sin(x/W*Math.PI*3+T+k*2.1)*H*0.05;
+          if(x===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+      });
+    }
+  }else if(cfg.id==="lofi"){
+    ctx.strokeStyle="rgba(230,240,255,0.55)"; ctx.lineWidth=Math.max(1,H*0.003);
+    for(i=0;i<90;i++){ x=rnd()*W; y=((rnd()+phase*2)%1)*H;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-H*0.02,y+H*0.07); ctx.stroke(); }
+  }else if(cfg.id==="phonk"){
+    ctx.strokeStyle="rgba(255,120,80,0.6)"; ctx.lineWidth=Math.max(1,H*0.005);
+    for(i=0;i<26;i++){ y=rnd()*H; x=W-(((rnd()+phase*2)%1)*(W*1.3));
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+unit*(0.3+rnd()*0.5),y); ctx.stroke(); }
+    var cs=H*0.055, coff=(phase*cs*4)%(cs*2);
+    for(x=-cs*2;x<W+cs;x+=cs)for(i=0;i<2;i++){
+      ctx.fillStyle=((Math.round(x/cs)+i)%2===0)?"#d91a10":"#0d0d0d";
+      ctx.fillRect(x+coff,H-cs*2+i*cs,cs,cs); }
+  }else if(cfg.id==="ocean"){
+    ["rgba(34,211,238,0.8)","rgba(125,211,252,0.6)","rgba(255,255,255,0.45)"].forEach(function(c,k){
+      ctx.strokeStyle=c; ctx.lineWidth=Math.max(1.5,H*0.006); ctx.beginPath();
+      for(x=0;x<=W;x+=W/48){
+        y=cy+(k-1)*H*0.15+Math.sin(x/W*Math.PI*5+T+k*2.1)*H*0.05;
+        if(x===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    });
+  }else if(cfg.id==="punk"){
+    var ps=H*0.15, poff=(phase*ps*2)%(ps*2);
+    for(x=-ps*2;x<W+ps;x+=ps)for(y=0;y<H+ps;y+=ps){
+      ctx.fillStyle=((Math.round(x/ps)+Math.round(y/ps))%2===0)?"#17171c":"#ece7db";
+      ctx.fillRect(x+poff,y,ps,ps); }
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(-0.42);
+    ctx.fillStyle="rgba(232,38,28,0.85)";
+    ctx.fillRect(-W,-H*0.07+Math.sin(T)*H*0.03,W*2,H*0.14); ctx.restore();
+  }
+  if(cfg.stickers.length){
+    for(i=0;i<8;i++){
+      var side=i%2?-1:1, row=Math.floor(i/2);
+      var h1=rnd(), h2=rnd();
+      var px=cx+side*(1.38+h1*0.42)*unit+Math.sin(T+i*2.41)*unit*0.025;
+      var py=cy+(-0.86+row*0.57+(h2-0.5)*0.16)*unit+Math.sin(T*2+i*1.93)*unit*0.035;
+      var st=cfg.stickers[i%cfg.stickers.length];
+      drawSticker2D(ctx,px,py,(0.17+h2*0.09)*unit,
+        (h1-0.5)*0.55+Math.sin(T+i*1.37)*0.14,st[0],st[1]);
+    }
+  }
+}
 function drawDisc(ctx,W,H,t){
   var L=discLayers(W,H);
   if(drawDiscGL(ctx,W,H,t,L,designById(state.design)))return;
+  if(state.bgStyle>0){
+    drawBg2D(ctx,W,H,t);
+    aoLayer(ctx,L.ccx,L.ccy+L.D*0.03,L.D*0.58,0.96,0.30,"10,8,14");
+    ctx.save(); ctx.translate(L.ccx,L.ccy);
+    ctx.rotate(loopAngle(t));
+    ctx.drawImage(L.disc,-L.D/2,-L.D/2);
+    ctx.restore();
+    ctx.drawImage(L.top,L.ox,L.oy);
+    return;
+  }
   var full=true;
   if(drawnLayer){
     full=drawnLayer.get(ctx)!==L.key;
@@ -1124,7 +1958,7 @@ function sizePreview(){
   if(preview.style.width!==wpx)preview.style.width=wpx;
   if(preview.style.height!==hpx)preview.style.height=hpx;
   var dpr=Math.min(window.devicePixelRatio||1,2);
-  var longPx=Math.round(clamp(Math.max(dispW,dispH)*dpr,320,1100));
+  var longPx=Math.round(clamp(Math.max(dispW,dispH)*dpr,320,960));
   var pw=ar>=1?longPx:Math.round(longPx*ar), ph=ar>=1?Math.round(longPx/ar):longPx;
   if(preview.width!==pw||preview.height!==ph){preview.width=pw;preview.height=ph;}
 }
@@ -1146,6 +1980,18 @@ function loop(ts){
   if(state.exporting)return;
   sizePreview();
   drawDisc(pctx,preview.width,preview.height,state.t);
+  // Keep the visible animated-background slide moving so its look can be
+  // judged before picking it (throttled; the other slides stay still).
+  if(bgThumbs.length&&bgThumbVisible&&ts-lastBgThumb>100){
+    lastBgThumb=ts;
+    var th=bgThumbs[bgIndex];
+    if(th){
+      var keepBg=state.bgStyle;
+      state.bgStyle=th.style;
+      drawDisc(th.ctx,th.canvas.width,th.canvas.height,ts/1000);
+      state.bgStyle=keepBg;
+    }
+  }
 }
 requestAnimationFrame(loop);
 window.addEventListener("resize",sizePreview);
@@ -1281,18 +2127,22 @@ segWire("fpsSeg","data-fps",function(v){state.fps=v;refreshMeta()});
 segWire("resSeg","data-res",function(v){state.res=v;refreshMeta()});
 
 
-/* look */
+/* look — picking a matte colour switches the background back to
+   Matte Plain, since that is where the colour applies */
 $("swatches").addEventListener("click",function(e){
   var b=e.target.closest(".sw"); if(!b)return;
   state.bg=b.getAttribute("data-bg"); $("bgCustom").value=state.bg;
   $("bgName").textContent=b.getAttribute("data-name")||"Matte";
   Array.prototype.forEach.call(document.querySelectorAll(".sw"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
-  renderDesignThumbs();
+  if(state.bgStyle!==0)selectBgStyle(0); else renderDesignThumbs();
+  renderBgThumbs();
 });
 var bgThumbTimer=null;
 $("bgCustom").addEventListener("input",function(){
   state.bg=this.value; $("bgName").textContent="Custom matte";
-  clearTimeout(bgThumbTimer); bgThumbTimer=setTimeout(renderDesignThumbs,250);
+  if(state.bgStyle!==0)selectBgStyle(0);
+  clearTimeout(bgThumbTimer);
+  bgThumbTimer=setTimeout(function(){renderDesignThumbs();renderBgThumbs();},250);
   Array.prototype.forEach.call(document.querySelectorAll(".sw"),function(x){x.setAttribute("aria-pressed","false")});
 });
 
@@ -1308,7 +2158,7 @@ function loadImageFile(file){
     $("imgInfo").innerHTML='<span class="ok">✓ Cover loaded</span> — '+img.naturalWidth+"×"+img.naturalHeight+"px. Tap to replace.";
     $("imgName").textContent=file.name; $("imgClear").hidden=false;
     $("dropmsg").textContent="Drop another image to replace the cover";
-    renderDesignThumbs();
+    renderDesignThumbs(); renderBgThumbs();
     if(!state.playing)setPlaying(true);
   };
   img.onerror=function(){showErr("Could not read that image. Try a PNG or JPG.")};
@@ -1342,7 +2192,7 @@ $("imgClear").addEventListener("click",function(){
   $("imgInfo").textContent="PNG, JPG or WebP. Used on every disc design below.";
   $("imgName").textContent="";this.hidden=true;
   $("dropmsg").textContent="Drop a cover image here";
-  renderDesignThumbs();
+  renderDesignThumbs(); renderBgThumbs();
 });
 $("audClear").addEventListener("click",function(){
   state.audioFile=null;state.audioDur=0;audioEl.pause();audioEl.removeAttribute("src");
@@ -1363,6 +2213,10 @@ stage.addEventListener("drop",function(e){
 
 /* ---------- export ---------- */
 var cancelExport=false, resultURL="", resultFile=null;
+function fileBase(){
+  return "spinning-vinyl-"+state.design+
+    (state.bgStyle?"-"+BG_STYLES[state.bgStyle].id:"")+"-";
+}
 $("cancelBtn").addEventListener("click",function(){cancelExport=true});
 
 $("exportBtn").addEventListener("click",function(){ exportVideo(); });
@@ -1454,7 +2308,7 @@ function exportRealtime(warnMsg){
       if(!blob.size){ showErr("The recording came out empty — this can happen if the tab was hidden. Keep the tab visible and try again, or lower the resolution."); return; }
       if(resultURL)URL.revokeObjectURL(resultURL);
       resultURL=URL.createObjectURL(blob);
-      var fname="spinning-vinyl-"+state.design+"-"+W+"x"+H+"-"+fps+"fps."+ext;
+      var fname=fileBase()+W+"x"+H+"-"+fps+"fps."+ext;
       resultFile=null;
       try{ resultFile=new File([blob],fname,{type:type}); }catch(e){}
       var v=$("resultVideo"); v.style.aspectRatio=W+"/"+H; v.src=resultURL;
@@ -1683,7 +2537,7 @@ async function prepareAudio(dur){
 function finishResult(blob,W,H,fps,frames,framesLabel,note,codecLabel){
   if(resultURL)URL.revokeObjectURL(resultURL);
   resultURL=URL.createObjectURL(blob);
-  var fname="spinning-vinyl-"+state.design+"-"+W+"x"+H+"-"+fps+"fps.mp4";
+  var fname=fileBase()+W+"x"+H+"-"+fps+"fps.mp4";
   resultFile=null;
   try{ resultFile=new File([blob],fname,{type:"video/mp4"}); }catch(e){}
   var v=$("resultVideo"); v.style.display=""; v.style.aspectRatio=W+"/"+H; v.src=resultURL;
@@ -1728,7 +2582,7 @@ async function exportOffline(){
     // built in memory; elsewhere the in-memory build is attempted anyway,
     // with the size warning shown beside Duration.
     if(estBytes>900000000&&window.showSaveFilePicker&&window.Mp4Muxer&&Mp4Muxer.FileSystemWritableFileStreamTarget){
-      streamName="spinning-vinyl-"+state.design+"-"+W+"x"+H+"-"+fps+"fps.mp4";
+      streamName=fileBase()+W+"x"+H+"-"+fps+"fps.mp4";
       var handle=await window.showSaveFilePicker({
         suggestedName:streamName,
         types:[{description:"MP4 video",accept:{"video/mp4":[".mp4"]}}]});
@@ -1980,68 +2834,123 @@ $("shareBtn").addEventListener("click",function(){
   navigator.share({files:[resultFile],title:"Spinning Vinyl Video"}).catch(function(){});
 });
 
-/* ---------- design picker ---------- */
-var designThumbs=[];
-function renderDesignThumbs(){
-  var keep=state.design;
-  designThumbs.forEach(function(th){
-    state.design=th.id;
-    drawDisc(th.ctx,th.canvas.width,th.canvas.height,0);
-  });
-  state.design=keep;
+/* ---------- disc + background pickers ----------
+   Both are the same swipeable slider: arrows, dots, a range slider,
+   drag/swipe and arrow keys, with a live 16:9 thumbnail per slide. */
+var designThumbs=[], bgThumbs=[], bgIndex=0, designIndex=0, lastBgThumb=0;
+var bgThumbVisible=false;
+/* Thumbnails render through a deduped idle queue (visible slide first)
+   instead of all at once, so building both sliders never blocks page
+   load — each thumbnail is a full shader render. */
+var thumbQueue=[], thumbPending={}, thumbPumping=false;
+function queueThumb(key,fn,front){
+  if(thumbPending[key]){
+    for(var i=0;i<thumbQueue.length;i++)
+      if(thumbQueue[i].key===key){thumbQueue[i].fn=fn;break;}
+  }else{
+    thumbPending[key]=true;
+    if(front)thumbQueue.unshift({key:key,fn:fn});
+    else thumbQueue.push({key:key,fn:fn});
+  }
+  pumpThumbs();
 }
-(function buildDesignPicker(){
-  var track=$("designTrack"), dotsBox=$("designDots"),
-      range=$("designRange"), viewport=$("designViewport");
-  var index=0, dragMoved=false;
-  range.max=DESIGNS.length-1;
-  DESIGNS.forEach(function(cfg,i){
-    if(cfg.id===state.design)index=i;
+function pumpThumbs(){
+  if(thumbPumping)return;
+  thumbPumping=true;
+  setTimeout(function step(){
+    if(state.exporting){ setTimeout(step,500); return; }
+    var t0=performance.now();
+    while(thumbQueue.length&&performance.now()-t0<24){
+      var job=thumbQueue.shift();
+      delete thumbPending[job.key];
+      job.fn();
+    }
+    if(thumbQueue.length)setTimeout(step,30);
+    else thumbPumping=false;
+  },30);
+}
+/* Only the visible slide and its neighbours render; farther slides
+   render when they are approached, so neither slider ever queues a
+   dozen shader renders at once. */
+function nearIndices(index,count){
+  var out=[], seen={};
+  [-1,0,1].forEach(function(off){
+    var i=((index+off)%count+count)%count;
+    if(!seen[i]){seen[i]=true;out.push(i);}
+  });
+  return out;
+}
+function renderDesignThumbs(){
+  if(!designThumbs.length)return;
+  nearIndices(designIndex,designThumbs.length).forEach(function(i){
+    var th=designThumbs[i];
+    queueThumb("d:"+th.id,function(){
+      var keep=state.design;
+      state.design=th.id;
+      drawDisc(th.ctx,th.canvas.width,th.canvas.height,0);
+      state.design=keep;
+    },i===designIndex);
+  });
+}
+function renderBgThumbs(){
+  if(!bgThumbs.length)return;
+  nearIndices(bgIndex,bgThumbs.length).forEach(function(i){
+    var th=bgThumbs[i];
+    queueThumb("b:"+th.style,function(){
+      var keep=state.bgStyle;
+      state.bgStyle=th.style;
+      drawDisc(th.ctx,th.canvas.width,th.canvas.height,performance.now()/1000);
+      state.bgStyle=keep;
+    },i===bgIndex);
+  });
+}
+function buildCarousel(o){
+  var track=$(o.track), dotsBox=$(o.dots),
+      range=$(o.range), viewport=$(o.viewport);
+  var index=o.initial||0, thumbs=[];
+  range.max=o.items.length-1;
+  o.items.forEach(function(item,i){
     var slide=document.createElement("div");
     slide.className="car-slide";
-    var cv=document.createElement("canvas"); cv.width=384; cv.height=216;
+    var cv=document.createElement("canvas"); cv.width=320; cv.height=180;
     cv.setAttribute("aria-hidden","true");
-    var nm=document.createElement("span"); nm.className="car-name"; nm.textContent=cfg.name;
+    var nm=document.createElement("span"); nm.className="car-name"; nm.textContent=item.name;
     slide.appendChild(cv); slide.appendChild(nm);
     track.appendChild(slide);
-    designThumbs.push({id:cfg.id,canvas:cv,ctx:cv.getContext("2d",{alpha:false})});
+    thumbs.push({item:item,canvas:cv,ctx:cv.getContext("2d",{alpha:false})});
     var dot=document.createElement("button");
     dot.type="button"; dot.className="car-dot";
-    dot.setAttribute("aria-label","Show "+cfg.name);
-    dot.addEventListener("click",function(){selectDesign(i)});
+    dot.setAttribute("aria-label","Show "+item.name);
+    dot.addEventListener("click",function(){select(i)});
     dotsBox.appendChild(dot);
   });
-  function selectDesign(i){
-    index=((i%DESIGNS.length)+DESIGNS.length)%DESIGNS.length;
-    var cfg=DESIGNS[index];
-    state.design=cfg.id;
+  function select(i){
+    index=((i%o.items.length)+o.items.length)%o.items.length;
     track.style.transform="translateX("+(-index*100)+"%)";
-    $("designName").textContent=cfg.name;
-    $("designDesc").textContent=cfg.desc;
     range.value=index;
     Array.prototype.forEach.call(dotsBox.querySelectorAll(".car-dot"),function(x,j){
       x.setAttribute("aria-pressed",j===index?"true":"false");});
     Array.prototype.forEach.call(track.querySelectorAll(".car-slide"),function(x,j){
       if(j===index)x.removeAttribute("aria-hidden");
       else x.setAttribute("aria-hidden","true");});
+    o.onSelect(index,o.items[index]);
   }
-  $("designPrev").addEventListener("click",function(){selectDesign(index-1)});
-  $("designNext").addEventListener("click",function(){selectDesign(index+1)});
-  range.addEventListener("input",function(){selectDesign(Number(this.value))});
+  $(o.prev).addEventListener("click",function(){select(index-1)});
+  $(o.next).addEventListener("click",function(){select(index+1)});
+  range.addEventListener("input",function(){select(Number(this.value))});
   viewport.addEventListener("keydown",function(e){
-    if(e.key==="ArrowLeft"){e.preventDefault();selectDesign(index-1)}
-    else if(e.key==="ArrowRight"){e.preventDefault();selectDesign(index+1)}
+    if(e.key==="ArrowLeft"){e.preventDefault();select(index-1)}
+    else if(e.key==="ArrowRight"){e.preventDefault();select(index+1)}
   });
   var dragStartX=null;
   viewport.addEventListener("pointerdown",function(e){
-    dragStartX=e.clientX; dragMoved=false;
+    dragStartX=e.clientX;
     track.classList.add("dragging");
     try{viewport.setPointerCapture(e.pointerId)}catch(err){}
   });
   viewport.addEventListener("pointermove",function(e){
     if(dragStartX===null)return;
     var dx=e.clientX-dragStartX;
-    if(Math.abs(dx)>6)dragMoved=true;
     track.style.transform="translateX(calc("+(-index*100)+"% + "+dx+"px))";
   });
   function endDrag(e){
@@ -2049,16 +2958,56 @@ function renderDesignThumbs(){
     var dx=(e.clientX||dragStartX)-dragStartX;
     dragStartX=null;
     track.classList.remove("dragging");
-    if(dx<-45)selectDesign(index+1);
-    else if(dx>45)selectDesign(index-1);
-    else selectDesign(index);
-    setTimeout(function(){dragMoved=false},60);
+    if(dx<-45)select(index+1);
+    else if(dx>45)select(index-1);
+    else select(index);
   }
   viewport.addEventListener("pointerup",endDrag);
   viewport.addEventListener("pointercancel",endDrag);
-  selectDesign(index);
-  renderDesignThumbs();
-})();
+  select(index);
+  return {select:select,thumbs:thumbs};
+}
+var designCarousel=buildCarousel({
+  track:"designTrack",dots:"designDots",range:"designRange",
+  viewport:"designViewport",prev:"designPrev",next:"designNext",
+  items:DESIGNS,initial:0,
+  onSelect:function(i,cfg){
+    state.design=cfg.id; designIndex=i;
+    $("designName").textContent=cfg.name;
+    $("designDesc").textContent=cfg.desc;
+    renderDesignThumbs();
+    renderBgThumbs();
+  }
+});
+designThumbs=designCarousel.thumbs.map(function(th){
+  return {id:th.item.id,canvas:th.canvas,ctx:th.ctx};
+});
+renderDesignThumbs();
+var bgCarousel=buildCarousel({
+  track:"bgTrack",dots:"bgDots",range:"bgRange",
+  viewport:"bgViewport",prev:"bgPrev",next:"bgNext",
+  items:BG_STYLES,initial:0,
+  onSelect:function(i,cfg){
+    state.bgStyle=i; bgIndex=i;
+    $("bgStyleName").textContent=cfg.name;
+    $("bgDesc").textContent=cfg.desc;
+    renderBgThumbs();
+    renderDesignThumbs();
+  }
+});
+bgThumbs=bgCarousel.thumbs.map(function(th,i){
+  return {style:i,canvas:th.canvas,ctx:th.ctx};
+});
+renderBgThumbs();
+if(window.IntersectionObserver){
+  new IntersectionObserver(function(entries){
+    bgThumbVisible=entries[0].isIntersecting;
+  },{threshold:0.05}).observe($("bgViewport"));
+}else bgThumbVisible=true;
+function selectBgStyle(i){
+  if(bgCarousel)bgCarousel.select(i);
+  else state.bgStyle=i;
+}
 
 refreshControls();
 setPlaying(true);
