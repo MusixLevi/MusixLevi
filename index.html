@@ -345,51 +345,51 @@ function dimsFor(res){
    No design has a centre hole — cover art runs continuous through the
    middle. Frame is always YouTube 16:9. */
 var DESIGNS=[
- {id:"prism",name:"Prism Picture Disc",desc:"Your cover edge to edge with a bold rainbow-prism reflection — strong spectral wedges and deep, prominent grooves, still coloured light, never blown white. No centre hole.",
+ {id:"prism",name:"Prism Picture Disc",desc:"Your cover edge to edge under ray-traced studio light: the reflection bounces off the grooves with a prism rainbow dispersion, shimmering as it spins. No centre hole.",
   base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0,
-  sheen:{peak:0.30,pow:4,tint:0.81,groove:0.132,base:0.026,freq:64,hue:0}},
- {id:"classic",name:"Classic Black Vinyl",desc:"Black grooved vinyl with your cover as the centre label, like a real record.",
+  sheen:{peak:0.50,pow:4,tint:0.85,groove:0.160,base:0.012,freq:170,hue:0}},
+ {id:"classic",name:"Classic Black Vinyl",desc:"Black grooved vinyl with your cover as the centre label — studio light reflects off the grooves like a real record.",
   base:"disc",stops:[[0,"#26262c"],[0.6,"#141418"],[1,"#0a0a0d"]],labelR:0.38,labelBg:"#111114",rim:"rgba(0,0,0,0.6)",holeR:0,
-  sheen:{peak:0.33,pow:5,tint:0.39,groove:0.216,base:0.031,freq:56,hue:0.1}},
+  sheen:{peak:0.44,pow:5,tint:0.35,groove:0.200,base:0.014,freq:160,hue:0.1}},
  {id:"matte",name:"Matte Black Picture",desc:"Your cover edge to edge with a strong glossy shine sweeping deep grooves — bold and elegant, never harsh white.",
   base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0,
-  sheen:{peak:0.28,pow:4,tint:0.39,groove:0.120,base:0.022,freq:64,hue:0}},
+  sheen:{peak:0.42,pow:4,tint:0.30,groove:0.150,base:0.010,freq:170,hue:0}},
  {id:"holo",name:"Holographic Rainbow",desc:"Your cover under a strong holographic rainbow sheen that shifts colour across the grooves.",
   base:"cover",labelR:0,rim:"rgba(30,20,50,0.55)",holeR:0,
-  sheen:{peak:0.50,pow:3.5,tint:1.00,groove:0.168,base:0.044,freq:70,hue:0.05}},
+  sheen:{peak:0.62,pow:3.5,tint:1.00,groove:0.180,base:0.020,freq:180,hue:0.05}},
  {id:"clear",name:"Clear Glass Disc",desc:"Transparent glass disc — your cover shows through softly, with a polished glass rim. No centre hole.",
   base:"clear",labelR:0,rim:"rgba(255,255,255,0.5)",holeR:0,
-  sheen:{peak:0.35,pow:5,tint:0.28,groove:0.108,base:0.044,freq:58,hue:0.55}},
+  sheen:{peak:0.46,pow:5,tint:0.25,groove:0.120,base:0.020,freq:160,hue:0.55}},
  {id:"gold",name:"Gold Disc",desc:"Award-style gold metal disc with your cover as the centre label.",
   base:"disc",stops:[[0,"#f3d27a"],[0.45,"#d9a83c"],[0.8,"#b9821e"],[1,"#8a5f10"]],labelR:0.34,labelBg:"#7a5410",rim:"rgba(90,60,8,0.65)",holeR:0,
-  sheen:{peak:0.49,pow:5,tint:0.28,groove:0.120,base:0.044,freq:58,hue:0.13}},
+  sheen:{peak:0.59,pow:5,tint:0.22,groove:0.130,base:0.020,freq:160,hue:0.13}},
  {id:"chrome",name:"Silver Chrome",desc:"Mirror chrome metal disc with your cover as the centre label.",
   base:"disc",stops:[[0,"#f2f4f6"],[0.45,"#c3c9d1"],[0.8,"#8d959f"],[1,"#5f666f"]],labelR:0.34,labelBg:"#4c525a",rim:"rgba(40,44,50,0.6)",holeR:0,
-  sheen:{peak:0.50,pow:6,tint:0.09,groove:0.096,base:0.044,freq:58,hue:0.6}},
+  sheen:{peak:0.64,pow:6,tint:0.06,groove:0.110,base:0.020,freq:160,hue:0.6}},
  {id:"cd",name:"CD Disc",desc:"Compact disc: silver surface, your cover printed on it, and strong rainbow diffraction. No centre hole.",
   base:"disc",stops:[[0,"#e8ebee"],[0.5,"#c9ced6"],[1,"#9aa1ab"]],labelR:0.62,labelBg:"#aeb5bf",rim:"rgba(70,76,86,0.55)",holeR:0,
-  sheen:{peak:0.50,pow:3,tint:1.00,groove:0.108,base:0.033,freq:99,hue:0.2}},
+  sheen:{peak:0.62,pow:3,tint:1.00,groove:0.130,base:0.016,freq:240,hue:0.2}},
  {id:"neon",name:"Neon Glow Rim",desc:"Black vinyl with a glossy shine, cover label, and a glowing neon rim — made for dark backgrounds.",
   base:"disc",stops:[[0,"#1d1d24"],[0.6,"#101014"],[1,"#08080b"]],labelR:0.38,labelBg:"#0c0c10",rim:"rgba(0,0,0,0.6)",holeR:0,glow:"255,46,166",
-  sheen:{peak:0.30,pow:5,tint:0.56,groove:0.192,base:0.026,freq:56,hue:0.8}},
+  sheen:{peak:0.44,pow:5,tint:0.50,groove:0.190,base:0.012,freq:160,hue:0.8}},
  {id:"retro",name:"Retro Label",desc:"Vintage pressing: black vinyl with cream and orange label rings around your cover.",
   base:"disc",stops:[[0,"#242428"],[0.6,"#131316"],[1,"#0a0a0c"]],labelR:0.30,labelBg:"#f0e3c8",rings:true,rim:"rgba(0,0,0,0.6)",holeR:0,
-  sheen:{peak:0.32,pow:5,tint:0.34,groove:0.216,base:0.031,freq:56,hue:0.1}},
+  sheen:{peak:0.42,pow:5,tint:0.32,groove:0.200,base:0.014,freq:160,hue:0.1}},
  {id:"white",name:"White Vinyl",desc:"Clean white pressing with a bold prism shine across deep grooves and your cover as the centre label.",
   base:"disc",stops:[[0,"#ffffff"],[0.6,"#f1eee7"],[1,"#ddd8cc"]],labelR:0.38,labelBg:"#e6e1d4",rim:"rgba(120,112,96,0.5)",holeR:0,
-  sheen:{peak:0.26,pow:5,tint:0.67,groove:0.220,base:0.022,freq:56,hue:0.1}},
+  sheen:{peak:0.38,pow:5,tint:0.62,groove:0.200,base:0.010,freq:160,hue:0.1}},
  {id:"crimson",name:"Crimson Vinyl",desc:"Deep red coloured vinyl with your cover as the centre label.",
   base:"disc",stops:[[0,"#8e1620"],[0.6,"#6d0f18"],[1,"#470810"]],labelR:0.38,labelBg:"#3d060c",rim:"rgba(40,4,8,0.65)",holeR:0,
-  sheen:{peak:0.35,pow:5,tint:0.45,groove:0.192,base:0.022,freq:56,hue:0}},
+  sheen:{peak:0.46,pow:5,tint:0.42,groove:0.190,base:0.010,freq:160,hue:0}},
  {id:"splatter",name:"Splatter Vinyl",desc:"Black vinyl splattered with colour, your cover as the centre label. Every export splatters the same way.",
   base:"disc",stops:[[0,"#202026"],[0.6,"#121216"],[1,"#0a0a0d"]],labelR:0.36,labelBg:"#0e0e12",splatter:true,rim:"rgba(0,0,0,0.6)",holeR:0,
-  sheen:{peak:0.32,pow:5,tint:0.39,groove:0.192,base:0.031,freq:56,hue:0.1}},
+  sheen:{peak:0.42,pow:5,tint:0.35,groove:0.190,base:0.014,freq:160,hue:0.1}},
  {id:"galaxy",name:"Galaxy Nebula",desc:"Your cover washed in purple nebula with stars and a prism sheen over the top.",
   base:"cover",labelR:0,tint:"rgba(72,32,150,0.20)",stars:true,rim:"rgba(24,14,48,0.6)",holeR:0,
-  sheen:{peak:0.39,pow:4,tint:0.95,groove:0.120,base:0.026,freq:64,hue:0.7}},
+  sheen:{peak:0.52,pow:4,tint:0.95,groove:0.150,base:0.012,freq:170,hue:0.7}},
  {id:"square",name:"Square Cover Card",desc:"No disc — your square cover art itself spinning, with a glossy prism shine sweeping across it.",
   base:"square",labelR:0,rim:"rgba(20,16,14,0.35)",holeR:0,
-  sheen:{peak:0.30,pow:4,tint:0.62,groove:0.084,base:0.026,freq:64,hue:0}}
+  sheen:{peak:0.44,pow:4,tint:0.55,groove:0.060,base:0.012,freq:170,hue:0}}
 ];
 function designById(id){
   for(var i=0;i<DESIGNS.length;i++)if(DESIGNS[i].id===id)return DESIGNS[i];
@@ -423,7 +423,8 @@ function discOverlay(R,cfg){
   for(i=0;i<LUT;i++){
     rf=i/(LUT-1);
     var ph=rf*Math.PI*2*freq, ph2=rf*Math.PI*2*freq*0.59;
-    groove[i]=(Math.sin(ph)+0.42*Math.sin(ph2+0.9))/1.42;
+    var phC=rf*Math.PI*2*freq*0.36;
+    groove[i]=((Math.sin(ph)+0.35*Math.sin(ph2+0.9))/1.35+0.62*(Math.sin(phC)+0.35*Math.sin(phC*0.59+0.9))/1.35)/1.30;
     var env=smoothstep(0.015,0.20,rf)*(1-0.25*smoothstep(0.96,1,rf));
     var bd=0;
     if(sh.groove>0){
@@ -436,7 +437,8 @@ function discOverlay(R,cfg){
     sEnv[i]=smoothstep(0.02,0.30,rf)*(1-0.10*smoothstep(0.90,1,rf));
   }
   // Wedge axis on the NE-SW diagonal (-42 degrees), as in the reference.
-  var ca=0.743, sa=-0.669, spec=[0,0,0];
+  var ca=0.66, sa=-0.75, spec=[0,0,0];
+  var gFade=clamp((q/2/Math.max(freq*0.36,1)-1.1)/2.4,0.25,1);
   for(var y=0;y<q;y++){
     var dy=(y+0.5-half)/half;
     for(var x=0;x<q;x++){
@@ -448,18 +450,18 @@ function discOverlay(R,cfg){
       var cosD=rf>0.001?Math.abs((dx*ca+dy*sa)/rf):0;
       var wedge=Math.pow(cosD,sh.pow);
       var crest=0.62+0.55*Math.max(g,0); // iridescence rides the groove crests
-      var sheenA=sh.peak*1.15*(wedge+0.65*Math.pow(cosD,16))*sEnv[li]*crest;
-      var baseA=sh.base*sEnv[li];
+      var sheenA=sh.peak*1.35*(wedge+0.5*Math.pow(cosD,18))*sEnv[li]*crest;
+      var baseA=sh.base*0.6*sEnv[li];
       var w2=cosD*cosD;
-      var gLight=Math.max(g,0)*sh.groove*env2*(0.55+0.65*w2);
-      var gDark=Math.max(-g,0)*sh.groove*1.05*env2*(0.55+0.65*w2)+band[li];
+      var gLight=Math.max(g,0)*sh.groove*gFade*env2*(0.40+0.85*wedge);
+      var gDark=Math.max(-g,0)*sh.groove*1.05*gFade*env2*(0.40+0.85*wedge)+band[li];
       var edge=smoothstep(0.972,0.998,rf)*0.13;
       var lightA=sheenA+baseA+gLight;
       var net=lightA-gDark-edge;
       var o=(y*q+x)*4, alpha;
       if(net>=0){
         if(lightA<=0.001)continue;
-        spectralAt(rf*1.35+(sh.hue||0),spec);
+        spectralAt(rf*1.9+(sh.hue||0),spec);
         // tint 0 = dim grey-white light, tint 1 = full spectral colour.
         // Prism sits at 0.72: clearly rainbow, still muted, never white.
         var tr=205+(spec[0]-205)*sh.tint, tg=205+(spec[1]-205)*sh.tint, tb=205+(spec[2]-205)*sh.tint;
@@ -593,11 +595,11 @@ function discLayers(W,H){
     cfg.stops.forEach(function(s){ g.addColorStop(s[0],s[1]); });
     dctx.fillStyle=g; dctx.fillRect(-r,-r,D,D);
     // deep pressed groove rings (rotate with the disc, clearly visible)
-    var rings=62;
+    var rings=48;
     for(var i=1;i<rings;i++){
       var rr=r*(0.05+0.94*i/rings);
       dctx.beginPath(); dctx.arc(0,0,rr,0,Math.PI*2);
-      dctx.strokeStyle=i%2?"rgba(255,255,255,0.10)":"rgba(0,0,0,0.14)";
+      dctx.strokeStyle=i%2?"rgba(255,255,255,0.055)":"rgba(0,0,0,0.08)";
       dctx.lineWidth=Math.max(1.2,D/420); dctx.stroke();
     }
     if(cfg.splatter){
@@ -694,23 +696,22 @@ function discLayers(W,H){
   layerCache={key:key,bg:bg,disc:disc,top:top,D:D,ox:ox,oy:oy,ccx:ccx,ccy:ccy};
   return layerCache;
 }
-/* ---------- WebGL 3D disc renderer ----------
-   The disc is rendered per-pixel in a fragment shader: the baked disc
-   artwork is a texture, and every frame the shader rebuilds the surface
-   normals from the concentric groove profile (plus rotating micro-scratch
-   normals), then lights it with anisotropic groove specular, a procedural
-   studio environment reflection, spectral prism dispersion that shifts
-   with groove slope, fresnel rim light, a bevelled edge with side-wall
-   thickness, label bevel, hub/hole, and a soft shadow + contact ambient
-   occlusion on the matte background. Specular streaks counter-rotate
-   slowly against the spin while the scratch shimmer rotates with the
-   disc, so the reflection visibly interacts with the grooves as it
-   spins. Sheen strength comes from each design's parameters — bold
-   spectral wedges and deep grooves, never blown white; chrome/gold/CD
-   reflect the environment hardest. No centre hole on any design.
-   Preview, carousel thumbnails and export all go through this same
-   renderer, so the exported file matches the preview exactly. If WebGL
-   is unavailable the 2D layered renderer below is the fallback. */
+/* ---------- WebGL ray-traced disc renderer ----------
+   The disc is lit per-pixel in a fragment shader. A virtual studio
+   (warm key softbox, cool fill, warm bounce) is reflected off the
+   surface: the reflection ray is traced from groove-perturbed normals
+   into that studio, anisotropic groove reflection smears each light
+   into the two opposite wedges real vinyl shows, and prism dispersion
+   offsets each wavelength's wedge and reflected ray so the light
+   separates into rainbow where it bounces off the grooves. Groove
+   detail is anti-aliased by pixel footprint (no zigzag moire), and
+   disc-local micro-scratches sweep through the fixed wedges as it
+   spins, so the reflection shimmers and moves. Fresnel rim light,
+   bevelled edge, label bevel, soft shadow and contact occlusion
+   finish it. No centre hole on any design. Preview, carousel
+   thumbnails and export all use this same renderer, so the exported
+   file matches the preview exactly; the 2D layered renderer below is
+   only a fallback if WebGL is unavailable. */
 function hexRgb(hex){
   var m=/^#?([0-9a-f]{6})$/i.exec(hex||"");
   if(!m)return[0.91,0.88,0.82];
@@ -747,17 +748,46 @@ var GL_FRAG=[
 "vec3 spectral(float ph){float p=fract(ph)*7.0;float i=floor(p);",
 " return mix(pal(i),pal(mod(i+1.0,7.0)),p-i);}",
 "float band(float x,float c,float w){float d=(x-c)/w;return exp(-d*d);}",
+/* Analytic anti-aliasing for groove rings: a sinusoidal ring pattern
+   averaged over a pixel footprint attenuates by sinc(pi/pxPerCycle),
+   so rings fade smoothly instead of breaking into moire when they
+   approach pixel size, and stay razor sharp at export resolution. */
+"float grooveAA(float pxPerCycle){float x=3.14159265/max(pxPerCycle,0.5);",
+" return clamp(abs(sin(x)/x),0.0,1.0)*smoothstep(0.9,1.7,pxPerCycle);}",
 "float shapeSd(vec2 d){",
 " if(uSquare>0.5){float cr=0.045;vec2 q=abs(d)-vec2(1.0-cr);",
 "  return length(max(q,vec2(0.0)))+min(max(q.x,q.y),0.0)-cr;}",
 " return length(d)-1.0;}",
-"vec3 envLight(vec3 R){",
-" float up=clamp(-R.y,-1.0,1.0);",
-" vec3 col=mix(vec3(0.09,0.09,0.11),vec3(0.52,0.55,0.59),smoothstep(-0.6,0.9,up));",
-" col+=vec3(1.0,0.97,0.92)*pow(max(dot(R,normalize(vec3(0.55,-0.65,0.52))),0.0),24.0)*0.9;",
-" col+=vec3(0.75,0.85,1.0)*pow(max(dot(R,normalize(vec3(-0.75,-0.25,0.45))),0.0),18.0)*0.45;",
-" col+=vec3(1.0,0.85,0.70)*pow(max(dot(R,normalize(vec3(0.10,0.85,0.35))),0.0),30.0)*0.25;",
+"float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);",
+" return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),",
+"            mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}",
+/* Virtual studio the reflected ray traces into: a dark room with a warm
+   key softbox upper-right, a cool fill strip left and a warm bounce low.
+   The ray direction comes from reflect() off the groove-perturbed
+   normal, so the softboxes only appear where groove facets actually
+   bounce them into the camera. */
+"vec3 envStudio(vec3 R){",
+" vec3 col=mix(vec3(0.035,0.035,0.045),vec3(0.14,0.15,0.18),smoothstep(-0.8,0.8,-R.y));",
+" col+=vec3(1.0,0.96,0.90)*pow(max(dot(R,normalize(vec3(0.42,-0.48,0.77))),0.0),26.0)*1.7;",
+" col+=vec3(1.0,0.93,0.84)*pow(max(dot(R,normalize(vec3(0.72,-0.18,0.67))),0.0),40.0)*0.8;",
+" col+=vec3(0.72,0.84,1.0)*pow(max(dot(R,normalize(vec3(-0.62,-0.05,0.78))),0.0),20.0)*0.55;",
+" col+=vec3(1.0,0.82,0.66)*pow(max(dot(R,normalize(vec3(0.05,0.68,0.73))),0.0),24.0)*0.38;",
 " return col;}",
+/* Anisotropic groove reflection of one studio light (Kajiya-Kay form):
+   grooves run tangentially, so reflected light smears into the two
+   opposite wedges along the light azimuth. Each wavelength's wedge is
+   offset by a slightly different angle — prism dispersion separating
+   the colours across the wedge edge. */
+"vec3 lightWedge(vec3 L,vec3 V,float ang,float shininess,float disp,out float delta){",
+" vec3 H=normalize(L+V);",
+" delta=ang-atan(H.y,H.x);",
+" float side=mix(0.42,1.0,0.5+0.5*cos(delta));",
+" vec3 w;",
+" w.r=pow(abs(cos(delta-0.055*disp)),shininess);",
+" w.g=pow(abs(cos(delta)),shininess);",
+" w.b=pow(abs(cos(delta+0.055*disp)),shininess);",
+" return w*side;}",
 "void main(){",
 " vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);",
 " vec2 d=(p-uCenter)/uRadius;",
@@ -769,7 +799,7 @@ var GL_FRAG=[
 " float sd=shapeSd(d);",
 " float shape=1.0-smoothstep(-aa,aa,sd);",
 " float sdSh=shapeSd(d-vec2(0.0,0.045));",
-" float shadow=smoothstep(0.16,-0.03,sdSh)*0.32*mix(1.0,0.45,uGlow);",
+" float shadow=smoothstep(0.16,-0.03,sdSh)*0.34*mix(1.0,0.45,uGlow);",
 " float contact=exp(-max(sd,0.0)*20.0)*0.14;",
 " vec3 col=uBg*(1.0-shadow)*(1.0-contact*0.6);",
 " if(uGlow>0.5){vec3 gc=d.y>0.0?vec3(1.0,0.18,0.65):vec3(0.13,0.83,0.93);",
@@ -779,56 +809,101 @@ var GL_FRAG=[
 " vec2 uv=vec2(ld.x*0.5+0.5,0.5-ld.y*0.5);",
 " vec4 base=texture2D(uTex,clamp(uv,0.001,0.999));",
 " float sr=uSquare>0.5?r/1.45:r;",
-" float env=smoothstep(0.015,0.20,sr)*(1.0-0.25*smoothstep(0.96,1.0,sr));",
-" float bands=min(band(sr,0.36,0.009)+band(sr,0.54,0.009)+band(sr,0.71,0.009)+band(sr,0.86,0.009),1.0);",
-" if(uGroove<=0.0001){env=0.0;bands=0.0;}",
-" env*=1.0-0.5*bands;",
+/* Grooves live outside the flat centre label; on the square card they
+   are only a faint pressing texture. */
+" float grooveMask=1.0;",
+/* Rings run continuous across the whole disc, label included: over a
+   flat label they are only softened, never broken or interrupted. */
+" if(uLabelR>0.01)grooveMask=mix(0.55,1.0,smoothstep(uLabelR*0.94,uLabelR*1.08,r));",
+" if(uSquare>0.5)grooveMask=0.60;",
+" if(uGroove<=0.0001)grooveMask=0.0;",
+/* Anti-alias the groove detail: when a groove period is only a pixel
+   or two wide (thumbnails, small preview) fade the micro detail out
+   and let the averaged anisotropic wedge carry the reflection, so it
+   never breaks into zigzag moire. */
+" float pxFine=uRadius/max(uFreq,1.0);",
+" float pxCoarse=uRadius/max(uFreq*0.36,1.0);",
+" float aaFine=grooveAA(pxFine);",
+" float grooveAA=grooveAA(pxCoarse);",
+/* Super-fine dense rings (uFreq cycles across the radius, resolved
+   crisply at export size) over a coarser ring structure that stays
+   visible in the small preview. Both depend only on radius, so every
+   ring is a perfect, complete, unbroken circle. */
 " float phase=sr*6.2831853*uFreq;",
-" float groove=(sin(phase)+0.42*sin(phase*0.59+0.9))/1.42;",
-" float slope=(cos(phase)+0.42*0.59*cos(phase*0.59+0.9))/1.42;",
-" float la=ang-uRot;",
-" float micro=sin(la*173.0+sr*70.0)*0.5+sin(la*61.0-sr*150.0)*0.5;",
-" float micro2=sin(la*29.0+sin(sr*44.0)*2.0);",
-" float grooveAmp=clamp(uGroove*9.0,0.0,1.15);",
-" vec2 tilt=er*(slope*grooveAmp*env)+et*(micro*0.06*env)+er*(micro2*0.03*env);",
+" float phaseC=sr*6.2831853*uFreq*0.36;",
+" float grooveFine=(sin(phase)+0.35*sin(phase*0.59+0.9))/1.35;",
+" float grooveCoarse=(sin(phaseC)+0.35*sin(phaseC*0.59+0.9))/1.35;",
+" float groove=(grooveFine*aaFine+grooveCoarse*0.62*grooveAA)/1.30;",
+" float slopeFine=(cos(phase)+0.35*0.59*cos(phase*0.59+0.9))/1.35;",
+" float slopeCoarse=(cos(phaseC)+0.35*0.59*cos(phaseC*0.59+0.9))/1.35;",
+" float slope=(slopeFine*aaFine+slopeCoarse*0.55*grooveAA)/1.30;",
+" float macroGroove=sin(sr*6.2831853*13.0+1.7);",
+" float bands=min(band(sr,0.36,0.009)+band(sr,0.54,0.009)+band(sr,0.71,0.009)+band(sr,0.86,0.009),1.0);",
+/* Micro-scratches fixed in the disc surface (disc-local noise): as the
+   disc spins they sweep through the fixed light wedges, so the
+   reflection shimmers and moves instead of looking painted on. */
+" float scratch=vnoise(ld*46.0)*0.62+vnoise(ld*118.0)*0.38;",
+" float shimmer=mix(1.0,0.78+0.44*scratch,grooveMask*0.75);",
+/* Surface normals: smooth disc + bevel, and the groove-perturbed
+   normal the reflection ray is traced from. */
 " float bevelT=uSquare>0.5?smoothstep(-0.045,-0.004,sd):smoothstep(0.952,0.996,r);",
 " vec2 bevelDir=er;",
 " if(uSquare>0.5)bevelDir=normalize(sign(d)*pow(abs(d),vec2(3.0))+vec2(0.0001));",
-" tilt+=bevelDir*bevelT*0.85;",
-" vec3 N=normalize(vec3(tilt,1.0));",
 " vec3 V=normalize(vec3(-d*0.16,1.0));",
-" vec3 L=normalize(vec3(0.60,-0.64,0.48));",
-" vec3 H=normalize(L+V);",
-" float fres=pow(1.0-max(dot(N,V),0.0),5.0);",
-" vec2 axis=vec2(0.743,-0.669);",
-" float cosD=abs(dot(er,axis));",
-" float wedge=pow(cosD,uPow);",
-" float sEnv=smoothstep(0.02,0.30,sr)*(1.0-0.10*smoothstep(0.90,1.0,sr));",
-" float crest=0.62+0.55*max(groove,0.0);",
-" vec3 T=normalize(vec3(et,0.0)+vec3(er,0.0)*slope*0.2);",
-" float aniso=pow(sqrt(max(0.0,1.0-pow(dot(T,H),2.0))),36.0);",
-" float spec=pow(max(dot(N,H),0.0),110.0);",
-" float sheenA=uPeak*wedge*sEnv*crest*(0.85+0.60*aniso)*(0.92+0.08*micro);",
-" float glintA=uPeak*0.90*spec*sEnv*env;",
-" float axisAng=-0.733-uRot*0.5;",
-" float counterA=uPeak*0.75*pow(abs(cos(ang-axisAng)),16.0)*sEnv*(0.65+0.45*micro2);",
-" float baseA=uBase*sEnv;",
-" float w2=cosD*cosD;",
-" float gLight=max(groove,0.0)*uGroove*env*(0.55+0.65*w2);",
-" float gDark=max(-groove,0.0)*uGroove*1.05*env*(0.55+0.65*w2)+bands*0.15*smoothstep(0.03,0.22,sr);",
-" vec3 tintCol=mix(vec3(205.0/255.0),spectral(sr*1.35+uHue+slope*0.035*env+(cosD-0.5)*0.06),uTint);",
-" vec3 counterCol=mix(vec3(205.0/255.0),spectral(sr*1.35+uHue+0.33),uTint);",
-" vec3 envCol=envLight(reflect(-V,N));",
-" float envA=(uPeak*0.70+uBase*2.0)*(1.15-uTint*0.55)*(0.35+0.80*max(fres*3.0,bevelT*0.7))*(uSquare>0.5?0.8:1.0);",
-" vec3 disc=base.rgb;",
-" disc*=1.0-0.05*smoothstep(0.72,1.0,sr)+0.025*dot(d,axis)*sEnv;",
+" vec3 Ns=normalize(vec3(bevelDir*bevelT*0.85,1.0));",
+" float grooveAmp=clamp(uGroove*2.3,0.0,0.50)*grooveMask;",
+" vec3 Nm=normalize(vec3(er*slope*grooveAmp+bevelDir*bevelT*0.85,1.0));",
+" float fres=pow(1.0-max(dot(Ns,V),0.0),5.0);",
+/* Studio lights. The key azimuth breathes a few degrees as the disc
+   turns, like light catching a real spinning record. */
+" float breathe=sin(uRot)*0.035;",
+" vec3 Lk=normalize(vec3(0.58+breathe,-0.62,0.53));",
+" vec3 Lf=normalize(vec3(-0.72,-0.18,0.52));",
+" vec3 Lb=normalize(vec3(-0.12,0.78,0.45));",
+" float shininess=uPow*6.0;",
+" float disp=0.35+uTint;",
+" float dKey,dFill,dBounce;",
+" vec3 wedge=lightWedge(Lk,V,ang,shininess,disp,dKey)",
+"           +lightWedge(Lf,V,ang,shininess*0.8,disp,dFill)*0.34",
+"           +lightWedge(Lb,V,ang,shininess*0.8,disp,dBounce)*0.20;",
+" float sEnv=smoothstep(0.03,0.28,sr)*(1.0-0.15*smoothstep(0.90,1.0,sr));",
+" float glossMask=mix(0.55,1.0,grooveMask);",
+" wedge*=sEnv*glossMask*shimmer;",
+" float wedgeLum=dot(wedge,vec3(0.3333));",
+/* Prism colour: hue sweeps with radius inside the reflected light
+   (diffraction-grating behaviour), gated entirely by the wedge, so
+   rainbow exists only where light is actually reflecting. */
+" vec3 prismCol=spectral(sr*1.9+uHue+0.16*cos(dKey)+slope*0.03*grooveAA);",
+" vec3 lightCol=mix(vec3(1.02,0.99,0.94),prismCol*1.28,clamp(uTint*0.90,0.0,1.0));",
+/* Ray-traced environment reflection with per-wavelength ray offsets:
+   red and blue rays are bent a touch further along the groove radial
+   than green, fringing the reflected softboxes with rainbow. */
+" vec3 R=reflect(-V,Nm);",
+" float dispAmt=0.060*(0.35+uTint)*grooveMask*(0.35+0.65*grooveAA);",
+" vec3 Rr=normalize(R+vec3(er*dispAmt,0.0));",
+" vec3 Rb=normalize(R-vec3(er*dispAmt,0.0));",
+" vec3 envCol=vec3(envStudio(Rr).r,envStudio(R).g,envStudio(Rb).b);",
+" float envStrength=(uPeak*0.90+uBase)*(1.12-uTint*0.45)*sEnv*mix(0.40,1.0,grooveMask);",
+" vec3 rimEnv=envStudio(reflect(-V,Ns))*fres*uPeak*1.4*sEnv;",
+/* Base artwork lit by the same key light, with prominent groove
+   shading: crest/trough contrast grows inside the light wedges. */
+" float grooveShade=1.0+groove*uGroove*1.55*grooveMask*(0.45+0.85*wedgeLum)",
+"                  +macroGroove*0.045*grooveMask-bands*0.17*grooveMask;",
+" vec3 disc=base.rgb*grooveShade;",
+" disc*=0.90+0.13*dot(d,normalize(vec2(0.55,-0.64)))*sEnv;",
+" disc*=1.0-0.10*smoothstep(0.72,1.0,sr);",
+" float lum=dot(disc,vec3(0.299,0.587,0.114));",
 " col=mix(col,disc,shape*clamp(base.a,0.0,1.0));",
-" col*=1.0-gDark*shape;",
-" vec3 lightAdd=vec3(238.0/255.0)*(baseA+gLight)+tintCol*(sheenA+glintA)+counterCol*counterA+envCol*envA*sEnv;",
-" float rimLight=pow(smoothstep(0.84,1.0,sr),3.0)*(0.30+0.70*max(dot(er,axis),0.0));",
-" lightAdd+=tintCol*rimLight*uPeak*0.85;",
+/* On bright surfaces (white vinyl, chrome) reflected light replaces
+   the surface colour instead of adding to white and clipping. */
+" float replaceAmt=clamp(wedgeLum*uPeak*1.35,0.0,1.0)*mix(0.16,0.60,smoothstep(0.35,0.85,lum));",
+" col=mix(col,lightCol*(0.72+0.50*wedgeLum),replaceAmt*shape*clamp(base.a+0.2,0.0,1.0));",
+" vec3 lightAdd=wedge*lightCol*uPeak*(1.0-lum*0.55)",
+"              +envCol*envStrength+rimEnv;",
 " float bevBand=uSquare>0.5?bevelT*(1.0-bevelT)*4.0:band(r,0.978,0.016);",
-" lightAdd+=tintCol*bevBand*max(dot(bevelDir,axis),0.0)*(uPeak*0.55+0.04);",
+" vec2 axis=vec2(0.66,-0.75);",
+" lightAdd+=lightCol*bevBand*max(dot(bevelDir,axis),0.0)*(uPeak*0.55+0.04);",
+" lightAdd=lightAdd/(1.0+lightAdd*0.42);",
 " col+=lightAdd*shape;",
 " col*=1.0-bevBand*max(dot(bevelDir,-axis),0.0)*0.16*shape;",
 " float side=uSquare>0.5?smoothstep(-0.012,-0.001,sd):smoothstep(0.986,0.999,r);",
