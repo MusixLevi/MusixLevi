@@ -228,7 +228,7 @@
           <div class="ctl-head"><label for="secTurn">Spin speed</label>
             <span class="val"><input id="secTurnNum" type="number" min="0.5" max="60" step="0.5" value="5"> sec / turn</span></div>
           <input type="range" id="secTurn" min="1" max="20" step="0.5" value="5">
-          <div class="sub">Lower = faster spin. 5s is a calm record-player feel.</div>
+          <div class="sub" id="spinSub">Lower = faster spin. 5s is a calm record-player feel.</div>
         </div>
 
         <div class="ctl">
@@ -325,6 +325,26 @@ function fmtT(s){ if(!isFinite(s))return"—"; s=Math.max(0,s);
 function fmtBytes(b){ if(b<1024)return b+" B"; if(b<1048576)return (b/1024).toFixed(0)+" KB";
   if(b<1073741824)return (b/1048576).toFixed(1)+" MB"; return (b/1073741824).toFixed(2)+" GB"; }
 function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+
+/* ---------- seamless loop ----------
+   Whatever the duration, the exported clip must loop with no break when
+   duplicated: the frame after the last one is the first frame again, so
+   the disc has to complete a WHOLE number of turns inside the duration.
+   The requested spin speed is therefore adjusted to the nearest whole
+   number of turns (e.g. 10s at 3s/turn becomes 3 turns at 3.33s/turn).
+   Frame i of N sits at turns*i/N of a revolution, so the step from the
+   last frame back to frame 0 of the next copy is exactly the same size
+   as every other frame step — no jump, no repeated start frame. */
+function syncLoopTurns(){
+  state.turns=Math.max(1,Math.round(state.duration/state.secPerTurn));
+  return state.turns;
+}
+function loopSecPerTurn(){ return state.duration/Math.max(1,state.turns); }
+function loopAngle(t){
+  var dur=Math.max(state.duration,0.001);
+  var phase=(((t%dur)+dur)%dur)/dur; // wrap into [0,1) of the clip
+  return state.dir*Math.PI*2*Math.max(1,state.turns)*phase;
+}
 
 /* ---------- drawing ---------- */
 var RATIOS={"1:1":[1,1],"9:16":[9,16],"16:9":[16,9],"4:5":[4,5],"3:4":[3,4],"21:9":[21,9]};
@@ -1047,7 +1067,7 @@ function drawDiscGL(ctx,W,H,t,L,cfg){
     gl.uniform2f(u.uCenter,L.ccx,L.ccy);
     gl.uniform1f(u.uRadius,L.D/2);
     gl.uniform3f(u.uBg,bg[0],bg[1],bg[2]);
-    gl.uniform1f(u.uRot,state.dir*Math.PI*2*(t/state.secPerTurn));
+    gl.uniform1f(u.uRot,loopAngle(t));
     gl.uniform1f(u.uSquare,cfg.base==="square"?1:0);
     gl.uniform1f(u.uHoleR,0); // no centre hole on any design
     gl.uniform1f(u.uHubR,0);
@@ -1088,7 +1108,7 @@ function drawDisc(ctx,W,H,t){
   if(full)ctx.drawImage(L.bg,0,0);
   else ctx.drawImage(L.bg,L.ox,L.oy,L.D,L.D,L.ox,L.oy,L.D,L.D);
   ctx.save(); ctx.translate(L.ccx,L.ccy);
-  ctx.rotate(state.dir*Math.PI*2*(t/state.secPerTurn));
+  ctx.rotate(loopAngle(t));
   ctx.drawImage(L.disc,-L.D/2,-L.D/2);
   ctx.restore();
   ctx.drawImage(L.top,L.ox,L.oy);
@@ -1178,6 +1198,16 @@ function refreshMeta(){
     var sm=b.querySelector("small"); if(sm)sm.textContent=d.w+"×"+d.h;
   });
   $("formatLine").textContent="YouTube 16:9 · Export "+dims.w+"×"+dims.h+" · "+state.fps+"fps · "+fmtT(state.duration);
+  var spinSub=$("spinSub");
+  if(spinSub){
+    var eff=loopSecPerTurn(), effTxt=(Math.round(eff*100)/100).toString();
+    spinSub.textContent="Lower = faster spin. "+
+      (Math.abs(eff-state.secPerTurn)>0.005
+        ? "Adjusted to "+effTxt+"s/turn so it loops seamlessly: "
+        : "Seamless loop: ")+
+      state.turns+(state.turns===1?" turn":" turns")+" in "+fmtT(state.duration)+
+      " — the last frame steps straight back to the first, so duplicating the clip never breaks the spin.";
+  }
   var est=$("durEst");
   if(est){
     var frames=Math.max(1,Math.round(state.duration*state.fps));
@@ -1204,7 +1234,7 @@ function posToDur(p){
 }
 function setDuration(d){
   state.duration=clamp(Math.round(d)||10,1,3600);
-  state.turns=state.duration/state.secPerTurn;
+  syncLoopTurns();
   refreshControls();
 }
 function refreshControls(){
@@ -1220,7 +1250,7 @@ function refreshControls(){
   syncTransport(); refreshMeta();
 }
 function fromSpin(){
-  state.turns=state.duration/state.secPerTurn;
+  syncLoopTurns();
   refreshControls();
 }
 $("secTurn").addEventListener("input",function(){state.secPerTurn=Number(this.value);fromSpin()});
@@ -1437,7 +1467,7 @@ function exportRealtime(warnMsg){
       $("rFmt").textContent=ext.toUpperCase()+" · "+state.ratio+" · "+W+"×"+H;
       $("rSize").textContent=fmtBytes(blob.size);
       $("rFrames").textContent=frames+" ("+actualFps.toFixed(0)+" fps)";
-      $("rNote").textContent="Done: "+fmtT(dur)+" video, "+state.turns.toFixed(2).replace(/\.?0+$/,"")+" turns at "+state.secPerTurn+"s per turn"+
+      $("rNote").textContent="Done: "+fmtT(dur)+" video, "+state.turns+(state.turns===1?" turn":" turns")+" at "+(Math.round(loopSecPerTurn()*100)/100)+"s per turn — loops seamlessly when duplicated"+
         (state.audioFile?", with your audio.":", silent.")+
         (actualFps<fps*0.85?" This was a real-time recording (no frame-by-frame encoder in this browser) and your device drew about "+actualFps.toFixed(0)+" unique frames per second instead of the "+fps+"fps you picked — lower the resolution for a higher frame rate here.":"");
       $("resultBox").classList.add("on");
@@ -1454,9 +1484,9 @@ function exportRealtime(warnMsg){
       var el=(performance.now()-startAt)/1000;
       if(cancelExport){ clearInterval(timer); try{rec.stop()}catch(e){} return; }
       if(el>=dur){
-        drawDisc(ctx,W,H,dur); frames++;
+        drawDisc(ctx,W,H,Math.max(0,dur-1/fps)); frames++;
         clearInterval(timer);
-        setTimeout(function(){try{rec.stop()}catch(e){}},120);
+        setTimeout(function(){try{rec.stop()}catch(e){}},Math.ceil(1000/fps)+20);
         updateProgress(dur,frames);
         return;
       }
@@ -1900,7 +1930,7 @@ async function exportOffline(){
     if(audioJob)await audioJob.finish(); // last audio chunks, then seal the file
     muxer.finalize();
     var measuredFps=(chunks>1&&lastTs>firstTs)?(chunks-1)/((lastTs-firstTs)/1000000):fps;
-    var turnsTxt=state.turns.toFixed(2).replace(/\.?0+$/,"");
+    var turnsTxt=state.turns+(state.turns===1?" turn":" turns");
     if(streamWritable){
       await streamWritable.close(); streamDone=true;
       var framesTxt=chunks+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps";
@@ -1911,7 +1941,7 @@ async function exportOffline(){
       $("rSize").textContent="~"+fmtBytes(estBytes);
       $("rFrames").textContent=framesTxt;
       $("rNote").textContent="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
-        " video, "+turnsTxt+" turns) saved straight to "+streamName+" on your device."+
+        " video, "+turnsTxt+", loops seamlessly when duplicated) saved straight to "+streamName+" on your device."+
         (hasAudio?" Audio mixed in as "+audio.label+".":" Silent.")+
         " Rendered in "+fmtT((performance.now()-startAt)/1000)+"."+
         (audio&&audio.warning?" "+audio.warning:"");
@@ -1924,7 +1954,7 @@ async function exportOffline(){
     finishResult(blob,W,H,fps,chunks,
       chunks+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps",
       "Done: exactly "+fps+"fps — "+chunks+" frames stamped 1/"+fps+"s apart at "+W+"×"+H+
-      " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" turns at "+state.secPerTurn+"s per turn)"+
+      " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+(Math.round(loopSecPerTurn()*100)/100)+"s per turn — loops seamlessly when duplicated)"+
       (hasAudio?", with your audio mixed in as "+audio.label+".":", silent.")+
       " Rendered in "+fmtT((performance.now()-startAt)/1000)+"."+
       (padded&&chunks>=totalFrames?" The encoder dropped "+padded+" frame"+(padded>1?"s":"")+", so the final frame was re-encoded at the missing timestamp to keep the count exact.":"")+
