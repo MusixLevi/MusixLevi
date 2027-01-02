@@ -310,6 +310,7 @@ var $=function(id){return document.getElementById(id)};
 var state={
   img:null, imgName:"", imgId:0, audioFile:null, audioURL:"", audioDur:0,
   secPerTurn:5, turns:2, duration:10, dir:1, matchAudio:false,
+  loopPlan:{repeats:1,loopDur:10,loopFrames:600,turnsPerLoop:2,bgCycles:1},
   fps:60, res:3840, ratio:"16:9", bg:"#e8e0d0", bgStyle:1, disc:0.88, design:"prism",
   imgFit:"fill", imgZoom:1, imgX:0, imgY:0,
   playing:false, t:0, exporting:false
@@ -327,34 +328,67 @@ function fmtBytes(b){ if(b<1024)return b+" B"; if(b<1048576)return (b/1024).toFi
   if(b<1073741824)return (b/1048576).toFixed(1)+" MB"; return (b/1073741824).toFixed(2)+" GB"; }
 function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
 
-/* ---------- seamless loop ----------
-   Whatever the duration, the exported clip must loop with no break when
-   duplicated: the frame after the last one is the first frame again, so
-   the disc has to complete a WHOLE number of turns inside the duration.
-   The requested spin speed is therefore adjusted to the nearest whole
-   number of turns (e.g. 10s at 3s/turn becomes 3 turns at 3.33s/turn).
-   Frame i of N sits at turns*i/N of a revolution, so the step from the
-   last frame back to frame 0 of the next copy is exactly the same size
-   as every other frame step — no jump, no repeated start frame. */
+/* ---------- one complete loop, duplicated ----------
+   Export renders ONE complete loop animation — a whole number of disc
+   turns AND a whole number of background cycles — then duplicates that
+   encoded loop to fill the chosen duration, instead of rendering every
+   frame of a long video. The loop length is chosen per settings: the
+   duration divided by a whole number of repeats (so the finished clip
+   still loops seamlessly as a whole, frame after last = first again),
+   as close as possible to the requested spin speed and to one
+   background cycle about every 10 seconds, while staying short.
+   At the defaults that is a 10s loop (2 turns + 1 background cycle):
+   a 3-minute video renders 600 frames at 60fps and duplicates them
+   18 times instead of rendering 10,800 frames. A matte background is
+   static, so its loop only needs whole disc turns and can be shorter.
+   Preview uses the same plan, so what you see is what exports. */
 function syncLoopTurns(){
-  state.turns=Math.max(1,Math.round(state.duration/state.secPerTurn));
+  var D=state.duration, S=state.secPerTurn, fps=state.fps;
+  var N=Math.max(1,Math.round(D*fps));
+  var animated=state.bgStyle>0;
+  var maxLoop=Math.min(D,Math.max(18,S*1.35));
+  var minLoop=animated?Math.min(4,D):Math.min(D,Math.max(2,S*0.55));
+  var best=null;
+  function evaluate(R){
+    if(N%R!==0)return;
+    var L=D/R, M=N/R;
+    var k0=Math.max(1,Math.floor(L/S));
+    var c0=animated?Math.max(1,Math.floor(L/10)):1;
+    var ks=[k0,k0+1], cs=animated?[c0,c0+1]:[1];
+    for(var a=0;a<ks.length;a++)for(var b=0;b<cs.length;b++){
+      var k=ks[a], c=cs[b];
+      var spinErr=Math.abs(Math.log((L/k)/S));
+      var bgErr=animated?Math.abs(Math.log((L/c)/10)):0;
+      var score=3.2*spinErr+1.4*bgErr+0.02*L;
+      if(M%(2*fps)!==0)score+=0.015; // prefer even keyframe spacing
+      if(!best||score<best.score-1e-9||
+         (Math.abs(score-best.score)<=1e-9&&L<best.loopDur))
+        best={repeats:R,loopDur:L,loopFrames:M,turnsPerLoop:k,bgCycles:c,score:score};
+    }
+  }
+  var rMin=Math.max(1,Math.ceil(D/maxLoop-1e-9));
+  var rMax=Math.max(rMin,Math.floor(D/minLoop+1e-9));
+  for(var R=rMin;R<=rMax;R++)evaluate(R);
+  if(!best)evaluate(1);
+  if(!best)best={repeats:1,loopDur:D,loopFrames:N,
+    turnsPerLoop:Math.max(1,Math.round(D/S)),bgCycles:1,score:0};
+  state.loopPlan=best;
+  state.turns=best.turnsPerLoop*best.repeats;
   return state.turns;
 }
 function loopSecPerTurn(){ return state.duration/Math.max(1,state.turns); }
 function loopAngle(t){
-  var dur=Math.max(state.duration,0.001);
-  var phase=(((t%dur)+dur)%dur)/dur; // wrap into [0,1) of the clip
-  return state.dir*Math.PI*2*Math.max(1,state.turns)*phase;
+  var plan=state.loopPlan, L=Math.max(plan.loopDur,0.001);
+  var phase=(((t%L)+L)%L)/L; // wrap into [0,1) of one loop
+  return state.dir*Math.PI*2*Math.max(1,plan.turnsPerLoop)*phase;
 }
-/* Animated backgrounds loop with the clip too: a whole number of
-   background cycles (about one every 10 seconds) fits inside the exact
-   duration, so at the loop point the background is back where it started
-   and duplicating the clip never breaks the animation either. Every
-   background motion is a periodic function of this phase. */
+/* Every background motion is a periodic function of this phase, and a
+   whole number of background cycles fits inside one loop, so at each
+   loop point (and at the end of the whole clip) the background is back
+   exactly where it started — duplicating never breaks the animation. */
 function bgPhase(t){
-  var dur=Math.max(state.duration,0.001);
-  var cycles=Math.max(1,Math.round(dur/10));
-  var p=(t*cycles/dur)%1;
+  var plan=state.loopPlan, L=Math.max(plan.loopDur,0.001);
+  var p=(plan.bgCycles*(((t%L)+L)%L)/L)%1;
   return p<0?p+1:p;
 }
 
@@ -1749,9 +1783,9 @@ function loop(ts){
     var th=bgThumbs[bgIndex];
     if(th){
       var keepBg=state.bgStyle;
-      state.bgStyle=th.style;
+      state.bgStyle=th.style; syncLoopTurns();
       drawDisc(th.ctx,th.canvas.width,th.canvas.height,ts/1000);
-      state.bgStyle=keepBg;
+      state.bgStyle=keepBg; syncLoopTurns();
     }
   }
 }
@@ -1800,7 +1834,8 @@ function canOffline(){
   return !!(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer&&Mp4Muxer.Muxer&&Mp4Muxer.ArrayBufferTarget);
 }
 function refreshMeta(){
-  var dims=dimsFor(state.res);
+  syncLoopTurns();
+  var dims=dimsFor(state.res), plan=state.loopPlan;
   syncStopSliders();
   $("formatLine").textContent="YouTube 16:9 · Export "+dims.w+"×"+dims.h+" · "+state.fps+"fps · "+fmtT(state.duration);
   var spinSub=$("spinSub");
@@ -1808,22 +1843,27 @@ function refreshMeta(){
     var eff=loopSecPerTurn(), effTxt=(Math.round(eff*100)/100).toString();
     spinSub.textContent="Lower = faster spin. "+
       (Math.abs(eff-state.secPerTurn)>0.005
-        ? "Adjusted to "+effTxt+"s/turn so it loops seamlessly: "
-        : "Seamless loop: ")+
-      state.turns+(state.turns===1?" turn":" turns")+" in "+fmtT(state.duration)+
-      " — the last frame steps straight back to the first, so duplicating the clip never breaks the spin.";
+        ? "Adjusted to "+effTxt+"s/turn so one complete loop duplicates seamlessly: "
+        : "One complete loop: ")+
+      plan.turnsPerLoop+(plan.turnsPerLoop===1?" turn":" turns")+
+      (state.bgStyle>0?" + "+plan.bgCycles+" background cycle"+(plan.bgCycles===1?"":"s"):"")+
+      " in "+fmtT(plan.loopDur)+
+      (plan.repeats>1?", duplicated "+plan.repeats+"× for "+fmtT(state.duration):"")+
+      " — the last frame steps straight back to the first.";
   }
   var est=$("durEst");
   if(est){
     var frames=Math.max(1,Math.round(state.duration*state.fps));
     var estBytes=bitrateFor(dims.w,dims.h,state.fps)*state.duration/8;
     var txt=fmtT(state.duration)+" · "+frames.toLocaleString()+" frames at "+state.fps+
-      "fps · est. file ~"+fmtBytes(estBytes);
-    var warn=estBytes>800000000||state.duration>=600;
+      "fps · renders one "+fmtT(plan.loopDur)+" loop ("+plan.loopFrames.toLocaleString()+
+      " frames)"+(plan.repeats>1?" and duplicates it "+plan.repeats+"×":"")+
+      " · est. file ~"+fmtBytes(estBytes);
+    var warn=estBytes>800000000;
     if(estBytes>1600000000)
-      txt+=" — very large: export will take a long time and may run out of memory in this browser. Lower resolution/FPS for a smaller file, or use desktop Chrome, which can stream-save big files straight to disk.";
+      txt+=" — very large file: it may run out of memory in this browser. Lower resolution/FPS for a smaller file, or use desktop Chrome, which can stream-save big files straight to disk.";
     else if(warn)
-      txt+=" — large file: export will take a while, keep this tab open and the screen on.";
+      txt+=" — large file: keep this tab open and the screen on while it duplicates and saves.";
     est.textContent=txt;
     est.classList.toggle("durwarn",warn);
   }
@@ -2009,10 +2049,11 @@ function exportVideo(){
   }
   if(canOffline()){ exportOffline(); return; }
   // No WebCodecs / muxer on this device: real-time recording is the only
-  // route, and it can drop frames at high settings — say so up front.
+  // route — it cannot render one loop and duplicate it, and it can drop
+  // frames at high settings — say so up front.
   exportRealtime("Heads up: this browser has no frame-by-frame encoder (WebCodecs), so export records in real time"+
     (state.duration>=600?" — a "+fmtT(state.duration)+" video takes "+fmtT(state.duration)+" to record":"")+
-    " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 4K. For an exact frame rate, lower the resolution, or export in a browser with WebCodecs (recent Chrome, Edge or Safari).");
+    " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 4K. For the fast render-one-loop-and-duplicate export at an exact frame rate, use a browser with WebCodecs (recent Chrome, Edge or Safari).");
 }
 
 /* Fallback: real-time MediaRecorder capture. Frames are stamped by the
@@ -2181,10 +2222,15 @@ function exportRealtime(warnMsg){
 }
 
 /* ---------- offline exact-fps export (WebCodecs + MP4 muxer) ----------
-   Every frame is rendered one at a time and handed to the encoder with a
-   fixed timestamp (frame i at i/fps seconds, duration 1/fps), so the
-   saved file is exactly the selected resolution and frame rate no matter
-   how long rendering takes. Total frames = round(duration × fps). */
+   Only ONE complete loop is rendered and encoded, frame by frame with
+   fixed timestamps (loop frame i at i/fps seconds, duration 1/fps).
+   Its encoded chunks are then duplicated with timestamp offsets to fill
+   the whole duration — no re-rendering and no re-encoding of repeats,
+   so a long video exports in about the time of one loop. The loop
+   starts with a keyframe, so every duplicated copy is independently
+   decodable and the join is seamless. Total frames in the file are
+   still exactly round(duration × fps) at exactly the selected fps;
+   audio is encoded once over the full duration as before. */
 function sleepMs(ms){return new Promise(function(r){setTimeout(r,ms)})}
 /* Yield one macrotask so progress can paint and encoder callbacks can run,
    without setTimeout's 4ms nesting clamp (MessageChannel / scheduler.yield
@@ -2342,19 +2388,25 @@ function finishResult(blob,W,H,fps,frames,framesLabel,note,codecLabel){
 async function exportOffline(){
   showErr("");
   setPlaying(false);
+  syncLoopTurns();
   state.exporting=true; cancelExport=false;
-  $("exportBtn").disabled=true; $("exportBtn").textContent="Rendering frame by frame…";
+  $("exportBtn").disabled=true; $("exportBtn").textContent="Rendering one loop…";
   $("resultBox").classList.remove("on");
   $("progressBox").classList.add("on");
   var dims=dimsFor(state.res), W=dims.w, H=dims.h, fps=state.fps, dur=state.duration;
-  var totalFrames=Math.max(1,Math.round(dur*fps));
+  var plan=state.loopPlan, loopFrames=plan.loopFrames, repeats=plan.repeats;
+  var totalFrames=loopFrames*repeats;
   var bitrate=bitrateFor(W,H,fps);
   var estBytes0=bitrate*dur/8;
-  $("pNote").textContent="Fast export: rendering every frame at exactly "+W+"×"+H+" · "+fps+"fps ("+totalFrames.toLocaleString()+" frames, est. ~"+fmtBytes(estBytes0)+"). Keep this tab open and the screen on."+
-    (estBytes0>800000000?" This is a large export and will take a long time — you can cancel any time.":"");
+  $("pNote").textContent="Fast loop export: rendering one "+fmtT(plan.loopDur)+" loop ("+
+    loopFrames.toLocaleString()+" frames at exactly "+W+"×"+H+" · "+fps+"fps)"+
+    (repeats>1?", then duplicating it "+repeats+"× to make "+fmtT(dur)+" ("+
+      totalFrames.toLocaleString()+" frames)":"")+
+    ", est. file ~"+fmtBytes(estBytes0)+". Keep this tab open and the screen on."+
+    (estBytes0>800000000?" This is a large file — you can cancel any time.":"");
   $("barFill").style.width="0%"; $("pPct").textContent="0%";
-  $("pTime").textContent="0.0s / "+fmtT(totalFrames/fps);
-  $("pFrames").textContent="Frame 0 / "+totalFrames;
+  $("pTime").textContent="Loop 0.0s / "+fmtT(plan.loopDur);
+  $("pFrames").textContent="Loop frame 0 / "+loopFrames.toLocaleString();
   var wakeLock=null, venc=null, aenc=null, streamWritable=null, streamDone=false, streamName="";
   if(navigator.wakeLock&&navigator.wakeLock.request){
     navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
@@ -2379,6 +2431,7 @@ async function exportOffline(){
     var canvas=makeCanvas(W,H);
     var ctx=canvas.getContext("2d",{alpha:false});
     ctx.imageSmoothingEnabled=true; // default "low" quality: fastest rotation sampling
+    state.loopPlan=plan;
     drawDisc(ctx,W,H,0); // bakes the cached layers now, during probing
     var picked=await pickedP;
     if(cancelExport)throw "CANCELLED";
@@ -2399,10 +2452,10 @@ async function exportOffline(){
     });
     var encodeError=null;
 
-    /* Audio encodes in parallel with the video frames (fed a little ahead
-       of the current video timestamp from inside the frame loop) instead of
-       serially before frame 1, so its CPU time hides behind the hardware
-       video encoder. Chunks reach the muxer roughly in timestamp order. */
+    /* Audio is encoded once over the full duration (it does not loop)
+       during the duplication phase, fed up to the video timestamp just
+       duplicated, so audio and video chunks reach the muxer roughly in
+       timestamp order. */
     var audioJob=null;
     if(hasAudio){
       aenc=new AudioEncoder({
@@ -2433,6 +2486,16 @@ async function exportOffline(){
             nextSample+=n;
           }
         },
+        encodeUpToAsync:async function(sec){
+          var target=Math.min(totalSamples,Math.round(sec*audio.sampleRate));
+          while(nextSample<target){
+            if(cancelExport)throw "CANCELLED";
+            if(encodeError)throw encodeError;
+            var before=nextSample;
+            audioJob.encodeUpTo(sec);
+            if(nextSample===before)await sleepMs(2); // audio queue full, let it drain
+          }
+        },
         finish:async function(){
           while(nextSample<totalSamples){
             if(cancelExport)throw "CANCELLED";
@@ -2446,18 +2509,22 @@ async function exportOffline(){
           if(encodeError)throw encodeError;
         }
       };
-      audioJob.encodeUpTo(0);
     }
 
-    var chunks=0, firstTs=null, lastTs=null, seenTs={};
+    /* Encoded loop chunks are stored (bytes copied out) instead of being
+       muxed straight away, so the same encoded loop can be duplicated
+       into the file repeats times with timestamp offsets. */
+    var loopChunks=[], loopMeta=null, seenTs={};
     venc=new VideoEncoder({
       output:function(chunk,meta){
         try{
-          muxer.addVideoChunk(chunk,meta);
-          chunks++;
+          var data=new Uint8Array(chunk.byteLength);
+          chunk.copyTo(data);
+          loopChunks.push({data:data,type:chunk.type,
+            timestamp:chunk.timestamp,
+            duration:chunk.duration||Math.round(1000000/fps)});
+          if(meta&&meta.decoderConfig&&!loopMeta)loopMeta=meta;
           seenTs[chunk.timestamp]=true;
-          if(firstTs===null||chunk.timestamp<firstTs)firstTs=chunk.timestamp;
-          if(lastTs===null||chunk.timestamp>lastTs)lastTs=chunk.timestamp;
         }catch(e){encodeError=e}
       },
       error:function(e){encodeError=e}
@@ -2481,15 +2548,18 @@ async function exportOffline(){
       });
     }
     var startAt=performance.now(), lastUi=startAt;
-    for(var i=0;i<totalFrames;i++){
+    // Rendering the loop is the main cost; duplicating it afterwards is
+    // just copying encoded bytes, so it gets the last slice of the bar.
+    var renderShare=repeats>1?0.8:1;
+    for(var i=0;i<loopFrames;i++){
       if(cancelExport)throw "CANCELLED";
       if(encodeError)throw encodeError;
+      state.loopPlan=plan; // in case a control changed mid-export
       drawDisc(ctx,W,H,i/fps);
       var ts=Math.round(i*1000000/fps);
       var frame=new VideoFrame(canvas,{timestamp:ts,
         duration:Math.round((i+1)*1000000/fps)-ts});
       try{ venc.encode(frame,{keyFrame:i%keyEvery===0}); }finally{ frame.close(); }
-      if(audioJob&&(i&15)===15)audioJob.encodeUpTo(i/fps);
       while(venc.encodeQueueSize>queueLimit){
         await waitDequeue();
         if(cancelExport)throw "CANCELLED";
@@ -2497,16 +2567,19 @@ async function exportOffline(){
       }
       // Progress + yield only periodically (~7×/s), never every frame.
       var now=performance.now();
-      if(now-lastUi>140||i===totalFrames-1){
+      if(now-lastUi>140||i===loopFrames-1){
         lastUi=now;
-        var pct=(i+1)/totalFrames*100;
+        var pct=(i+1)/loopFrames*100*renderShare;
         var elapsed=(now-startAt)/1000;
-        var eta=elapsed/(i+1)*(totalFrames-i-1);
+        var eta=elapsed/(i+1)*(loopFrames-i-1);
         $("barFill").style.width=pct+"%";
         $("pPct").textContent=Math.floor(pct)+"%";
-        $("pTime").textContent=fmtT((i+1)/fps)+" / "+fmtT(totalFrames/fps)+(eta>0.5?" · ETA "+fmtT(eta):"");
-        $("pFrames").textContent="Frame "+(i+1)+" / "+totalFrames+" · rendering "+
-          (elapsed>0.2?Math.round((i+1)/elapsed):"—")+" fps · file exactly "+fps+"fps";
+        $("pTime").textContent="Loop "+fmtT((i+1)/fps)+" / "+fmtT(plan.loopDur)+
+          (eta>0.5?" · ETA "+fmtT(eta):"");
+        $("pFrames").textContent="Loop frame "+(i+1).toLocaleString()+" / "+
+          loopFrames.toLocaleString()+" · rendering "+
+          (elapsed>0.2?Math.round((i+1)/elapsed):"—")+" fps"+
+          (repeats>1?" · then duplicate "+repeats+"×":"")+" · file exactly "+fps+"fps";
         await fastYield();
       }
     }
@@ -2515,63 +2588,113 @@ async function exportOffline(){
     // Some encoders (notably iOS Safari at 4K·90) resolve flush() before the
     // final output callback fires, or drop the last frame outright — that is
     // how a 900-frame export came back with 899. Wait briefly for late
-    // chunks first, then pad any small shortfall by re-encoding the final
-    // frame (the canvas still holds it) at the missing timestamp, so the
-    // file always has exactly totalFrames frames at exactly fps. A finished
-    // export is never thrown away over a frame or two.
+    // chunks first, then pad any small shortfall in the stored loop by
+    // copying the nearest encoded chunk at the missing timestamp, so every
+    // duplicated copy still has exactly loopFrames frames at exactly fps.
+    // A finished loop is never thrown away over a frame or two.
     async function waitForChunks(){
       var t0=performance.now();
-      while(chunks<totalFrames&&performance.now()-t0<2000){
+      while(loopChunks.length<loopFrames&&performance.now()-t0<2000){
         await sleepMs(25);
         if(cancelExport)throw "CANCELLED";
         if(encodeError)throw encodeError;
       }
     }
     await waitForChunks();
-    var padded=0, padLimit=Math.max(10,Math.ceil(totalFrames*0.01));
-    if(chunks<totalFrames&&totalFrames-chunks<=padLimit){
-      var shortfall=totalFrames-chunks, missing=[];
-      for(var mi=0;mi<totalFrames;mi++){
-        if(!seenTs[Math.round(mi*1000000/fps)])missing.push(mi);
-      }
-      // Normally missing is just the tail (e.g. [899]). If timestamps were
-      // shifted so more look missing than are actually short, pad the last
-      // ones; if none look missing (duplicate timestamps), append at the end.
-      var padIdx=missing.length?missing.slice(-shortfall):[];
-      while(padIdx.length<shortfall)padIdx.push(totalFrames+padIdx.length);
-      $("pFrames").textContent="Encoder returned "+chunks+" / "+totalFrames+" frames — padding the missing "+shortfall+"…";
-      for(var pi=0;pi<padIdx.length;pi++){
-        // Pad at the missing timestamp when it extends the stream (the usual
-        // dropped-last-frame case). A missing interior timestamp would go
-        // into the muxer out of order, so append those at the end instead —
-        // frame count and fps spacing stay exact either way.
-        var pIdx=padIdx[pi];
-        if(lastTs!==null&&Math.round(pIdx*1000000/fps)<=lastTs)pIdx=totalFrames+padded;
-        var pts=Math.round(pIdx*1000000/fps);
-        var pdur=Math.round((pIdx+1)*1000000/fps)-pts;
-        var pframe=new VideoFrame(canvas,{timestamp:pts,duration:pdur});
-        try{ venc.encode(pframe,{keyFrame:true}); }finally{ pframe.close(); }
-        padded++;
-      }
-      await venc.flush();
-      if(encodeError)throw encodeError;
-      await waitForChunks();
-    }
     try{venc.close()}catch(e){} venc=null;
     if(encodeError)throw encodeError;
-    if(!chunks)
-      throw new Error("The encoder produced no frames at "+W+"×"+H+" · "+fps+"fps. Try a lower resolution or frame rate.");
-    if(totalFrames-chunks>padLimit)
-      throw new Error("The encoder produced only "+chunks+" of the "+totalFrames+" frames needed for exactly "+fps+"fps at "+W+"×"+H+", so the file would not have been "+fps+"fps. Try a lower resolution or frame rate.");
-    // Still a frame or two short after padding: save it anyway — every
-    // frame present is stamped exactly 1/fps apart, so the file is fps-exact.
+    if(!loopChunks.length)
+      throw new Error("The encoder produced no frames at "+W+"\u00d7"+H+" \u00b7 "+fps+"fps. Try a lower resolution or frame rate.");
+    var padded=0, padLimit=Math.max(10,Math.ceil(loopFrames*0.01));
+    if(loopFrames-loopChunks.length>padLimit)
+      throw new Error("The encoder produced only "+loopChunks.length+" of the "+loopFrames+" loop frames needed for exactly "+fps+"fps at "+W+"\u00d7"+H+", so the file would not have been "+fps+"fps. Try a lower resolution or frame rate.");
+    if(loopChunks.length<loopFrames){
+      var shortfall=loopFrames-loopChunks.length, missing=[];
+      for(var mi=0;mi<loopFrames;mi++){
+        if(!seenTs[Math.round(mi*1000000/fps)])missing.push(mi);
+      }
+      var padIdx=missing.length?missing.slice(-shortfall):[];
+      while(padIdx.length<shortfall)padIdx.push(loopFrames-1);
+      $("pFrames").textContent="Encoder returned "+loopChunks.length+" / "+loopFrames+
+        " loop frames \u2014 padding the missing "+shortfall+"\u2026";
+      for(var pi=0;pi<padIdx.length;pi++){
+        var pIdx=padIdx[pi];
+        // Copy the nearest earlier chunk (the usual dropped-last-frame
+        // case repeats the previous frame for one frame), or the first
+        // chunk if frame 0 itself is missing.
+        var srcChunk=null, srcPos=loopChunks.length;
+        for(var si=0;si<loopChunks.length;si++){
+          if(loopChunks[si].timestamp<=Math.round(pIdx*1000000/fps)){
+            if(!srcChunk||loopChunks[si].timestamp>=srcChunk.timestamp){
+              srcChunk=loopChunks[si]; srcPos=si+1;
+            }
+          }
+        }
+        if(!srcChunk){ srcChunk=loopChunks[0]; srcPos=1; }
+        var pts=Math.round(pIdx*1000000/fps);
+        loopChunks.splice(srcPos,0,{data:srcChunk.data,
+          type:pIdx===0?"key":"delta",timestamp:pts,
+          duration:Math.round((pIdx+1)*1000000/fps)-pts});
+        padded++;
+      }
+    }
+    var renderedSecs=(performance.now()-startAt)/1000;
+
+    /* Duplicate the encoded loop to fill the duration. Each copy's
+       chunks keep their encoded bytes and type (so each copy starts
+       with the loop's keyframe) and only their timestamps shift by
+       whole loop lengths. Audio encodes alongside, up to each copy's
+       end time, so chunks stay roughly in timestamp order. */
+    $("exportBtn").textContent=repeats>1?"Duplicating loop "+repeats+"\u00d7\u2026":"Saving\u2026";
+    var loopDurUs=Math.round(loopFrames*1000000/fps);
+    var chunks=0, firstTs=null, lastTs=null, lastDupUi=0;
+    for(var copy=0;copy<repeats;copy++){
+      if(cancelExport)throw "CANCELLED";
+      if(encodeError)throw encodeError;
+      var offset=copy*loopDurUs;
+      for(var ci=0;ci<loopChunks.length;ci++){
+        var lc=loopChunks[ci], dupTs=lc.timestamp+offset;
+        // Raw chunk entry avoids copying the encoded bytes through an
+        // EncodedVideoChunk for every duplicate; fall back if unavailable.
+        if(muxer.addVideoChunkRaw)
+          muxer.addVideoChunkRaw(lc.data,lc.type,dupTs,lc.duration,
+            chunks===0?loopMeta:undefined);
+        else
+          muxer.addVideoChunk(new EncodedVideoChunk({type:lc.type,
+            timestamp:dupTs,duration:lc.duration,data:lc.data}),
+            chunks===0?loopMeta:undefined);
+        chunks++;
+        if(firstTs===null||dupTs<firstTs)firstTs=dupTs;
+        if(lastTs===null||dupTs>lastTs)lastTs=dupTs;
+      }
+      if(audioJob)await audioJob.encodeUpToAsync(Math.min(dur,(copy+1)*plan.loopDur));
+      var dupNow=performance.now();
+      if(dupNow-lastDupUi>140||copy===repeats-1){
+        lastDupUi=dupNow;
+        var dupPct=(renderShare+(1-renderShare)*(copy+1)/repeats)*100;
+        $("barFill").style.width=dupPct+"%";
+        $("pPct").textContent=Math.floor(dupPct)+"%";
+        $("pTime").textContent=fmtT(Math.min(dur,(copy+1)*plan.loopDur))+" / "+fmtT(dur);
+        $("pFrames").textContent=(repeats>1
+          ?"Duplicated loop copy "+(copy+1)+" / "+repeats+" \u00b7 "
+          :"")+"frame "+chunks.toLocaleString()+" / "+totalFrames.toLocaleString()+
+          " \u00b7 file exactly "+fps+"fps";
+        await fastYield();
+      }
+    }
+    loopChunks=null; // free the stored loop before sealing the file
     if(audioJob)await audioJob.finish(); // last audio chunks, then seal the file
     muxer.finalize();
     var measuredFps=(chunks>1&&lastTs>firstTs)?(chunks-1)/((lastTs-firstTs)/1000000):fps;
-    var turnsTxt=state.turns+(state.turns===1?" turn":" turns");
+    var totalTurns=plan.turnsPerLoop*repeats;
+    var turnsTxt=totalTurns+(totalTurns===1?" turn":" turns");
+    var loopTxt=repeats>1
+      ?"Rendered one "+fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+
+        " frames) once and duplicated it "+repeats+"×. "
+      :"Rendered the full "+fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+" frames). ";
     if(streamWritable){
       await streamWritable.close(); streamDone=true;
-      var framesTxt=chunks+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps";
+      var framesTxt=chunks.toLocaleString()+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps";
       $("resultVideo").style.display="none";
       $("dlRow").style.display="none";
       $("shareBtn").hidden=true;
@@ -2579,9 +2702,12 @@ async function exportOffline(){
       $("rSize").textContent="~"+fmtBytes(estBytes);
       $("rFrames").textContent=framesTxt;
       $("rNote").textContent="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
-        " video, "+turnsTxt+", loops seamlessly when duplicated) saved straight to "+streamName+" on your device."+
-        (hasAudio?" Audio mixed in as "+audio.label+".":" Silent.")+
-        " Rendered in "+fmtT((performance.now()-startAt)/1000)+"."+
+        " video, "+turnsTxt+", loops seamlessly) saved straight to "+streamName+" on your device. "+
+        loopTxt+
+        (hasAudio?"Audio mixed in as "+audio.label+".":"Silent.")+
+        " Finished in "+fmtT((performance.now()-startAt)/1000)+
+        " (loop rendered in "+fmtT(renderedSecs)+")."+
+        (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
         (audio&&audio.warning?" "+audio.warning:"");
       $("resultBox").classList.add("on");
       $("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
@@ -2590,13 +2716,15 @@ async function exportOffline(){
     var blob=new Blob([muxer.target.buffer],{type:"video/mp4"});
     if(!blob.size)throw new Error("The encoded file came out empty. Try a lower resolution or frame rate.");
     finishResult(blob,W,H,fps,chunks,
-      chunks+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps",
-      "Done: exactly "+fps+"fps — "+chunks+" frames stamped 1/"+fps+"s apart at "+W+"×"+H+
-      " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+(Math.round(loopSecPerTurn()*100)/100)+"s per turn — loops seamlessly when duplicated)"+
-      (hasAudio?", with your audio mixed in as "+audio.label+".":", silent.")+
-      " Rendered in "+fmtT((performance.now()-startAt)/1000)+"."+
-      (padded&&chunks>=totalFrames?" The encoder dropped "+padded+" frame"+(padded>1?"s":"")+", so the final frame was re-encoded at the missing timestamp to keep the count exact.":"")+
-      (chunks<totalFrames?" The encoder returned "+chunks+" of "+totalFrames+" frames; the file was saved anyway rather than discarded.":"")+
+      chunks.toLocaleString()+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps",
+      "Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames stamped 1/"+fps+"s apart at "+W+"×"+H+
+      " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+
+      (Math.round(plan.loopDur/plan.turnsPerLoop*100)/100)+"s per turn — loops seamlessly). "+
+      loopTxt+
+      (hasAudio?"Audio mixed in as "+audio.label+".":"Silent.")+
+      " Finished in "+fmtT((performance.now()-startAt)/1000)+
+      " (loop rendered in "+fmtT(renderedSecs)+")."+
+      (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
       (picked.label!=="H.264"?" Encoded as "+picked.label+" because this browser has no H.264 encoder — it plays in Chrome/Android; for iPhone, export in Chrome or Safari for H.264.":"")+
       (audio&&audio.warning?" "+audio.warning:""),picked.label);
   }catch(e){
@@ -2610,6 +2738,7 @@ async function exportOffline(){
     state.exporting=false;
     $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
     $("progressBox").classList.remove("on");
+    refreshMeta(); // restore the plan for the current settings
   }
 }
 
@@ -2682,9 +2811,9 @@ function renderBgThumbs(){
     var th=bgThumbs[i];
     queueThumb("b:"+th.style,function(){
       var keep=state.bgStyle;
-      state.bgStyle=th.style;
+      state.bgStyle=th.style; syncLoopTurns();
       drawDisc(th.ctx,th.canvas.width,th.canvas.height,performance.now()/1000);
-      state.bgStyle=keep;
+      state.bgStyle=keep; syncLoopTurns();
     },i===bgIndex);
   });
 }
@@ -2769,6 +2898,7 @@ var bgCarousel=buildCarousel({
     state.bgStyle=i; bgIndex=i;
     $("bgStyleName").textContent=cfg.name+" · "+(i+1)+"/"+BG_STYLES.length;
     $("bgDesc").textContent=cfg.desc;
+    refreshMeta(); // matte vs animated changes the loop plan
     renderBgThumbs();
   }
 });
