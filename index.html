@@ -307,7 +307,6 @@
   </div>
 </div>
 <audio id="audioEl" preload="auto"></audio>
-<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.min.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1836,7 +1835,67 @@ function pickMime(){
   return {m:"",ext:"webm",label:"WebM"};
 }
 function canOffline(){
-  return !!(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer&&Mp4Muxer.Muxer&&Mp4Muxer.ArrayBufferTarget);
+  return !!(window.VideoEncoder&&window.VideoFrame);
+}
+/* The MP4 muxer (Mediabunny) and its AAC encoder are loaded lazily on the
+   first export, so page load stays light. The AAC encoder matters: Safari
+   before version 26 has WebCodecs video encoding but NO AudioEncoder, so
+   relying on the browser's own audio encoder silently produced videos
+   with no audio on iPhones. This WASM AAC-LC encoder (FFmpeg's, via
+   Mediabunny's extension) runs in every browser, so uploaded audio is
+   always embedded in the generated video as an AAC track. It is used
+   even where a native AAC encoder exists, so the audio path is the same
+   everywhere; if it cannot load, the native encoder is the fallback. */
+var muxerLoadP=null, aacLoadP=null, aacRegistered=false;
+function loadScriptOnce(src){
+  return new Promise(function(resolve,reject){
+    var s=document.createElement("script");
+    s.src=src; s.async=true;
+    s.onload=function(){resolve(true)};
+    s.onerror=function(){try{s.remove()}catch(e){} reject(new Error("script load failed"))};
+    document.head.appendChild(s);
+  });
+}
+function ensureMuxer(){
+  if(!muxerLoadP){
+    muxerLoadP=loadScriptOnce("https://unpkg.com/mediabunny@1.66.8/dist/bundles/mediabunny.min.cjs")
+      .then(function(){
+        var ok=!!(window.Mediabunny&&Mediabunny.Output&&Mediabunny.Mp4OutputFormat&&
+          Mediabunny.EncodedVideoPacketSource&&Mediabunny.AudioSampleSource);
+        if(!ok)muxerLoadP=null; /* let the next export retry the load */
+        return ok;
+      })
+      .catch(function(){muxerLoadP=null;return false});
+  }
+  return muxerLoadP.then(function(ok){
+    if(!ok||!state.audioFile||aacRegistered)return ok;
+    if(!aacLoadP){
+      aacLoadP=loadScriptOnce("https://unpkg.com/@mediabunny/aac-encoder@1.66.8/dist/bundles/mediabunny-aac-encoder.min.js")
+        .then(function(){
+          try{
+            if(window.MediabunnyAacEncoder&&MediabunnyAacEncoder.registerAacEncoder){
+              MediabunnyAacEncoder.registerAacEncoder();
+              aacRegistered=true;
+            }
+          }catch(e){}
+          if(!aacRegistered)aacLoadP=null; /* retry on the next export */
+          return aacRegistered;
+        })
+        .catch(function(){aacLoadP=null;return false});
+    }
+    /* Even if the WASM encoder cannot load, export proceeds: a native
+       AAC encoder (Chrome, Safari 26+) can still embed the audio. */
+    return aacLoadP.then(function(){return true});
+  });
+}
+/* ensureMuxer with a ceiling: on a stalled connection the export falls
+   back to real-time recording (which still embeds the audio) instead of
+   waiting on the library forever. */
+function ensureMuxerTimed(){
+  return Promise.race([
+    ensureMuxer(),
+    new Promise(function(resolve){ setTimeout(function(){resolve(false)},45000); })
+  ]);
 }
 function refreshMeta(){
   syncLoopTurns();
@@ -1999,7 +2058,7 @@ function loadAudioFile(file){
   var probe=new Audio(); probe.preload="metadata"; probe.src=state.audioURL;
   probe.addEventListener("loadedmetadata",function(){
     state.audioDur=probe.duration||0;
-    $("audInfo").innerHTML='<span class="ok">✓ Audio loaded</span> — '+fmtT(state.audioDur)+' long. It will be mixed into the export.';
+    $("audInfo").innerHTML='<span class="ok">✓ Audio loaded</span> — '+fmtT(state.audioDur)+' long. It will be embedded in the exported video.';
     refreshMeta();
   });
   probe.addEventListener("error",function(){
@@ -2264,8 +2323,9 @@ $("cancelBtn").addEventListener("click",function(){cancelExport=true});
 
 $("exportBtn").addEventListener("click",function(){ exportVideo(); });
 
+var loadingEncoder=false;
 function exportVideo(){
-  if(state.exporting)return;
+  if(state.exporting||loadingEncoder)return;
   $("cancelBtn").style.display="";
   var bgRec=bgImageFor(state.bgStyle);
   if(bgRec&&!bgRec.ready&&!bgRec.failed){
@@ -2273,8 +2333,26 @@ function exportVideo(){
     bgRec.promise.then(function(){ showErr(""); exportVideo(); });
     return;
   }
-  if(canOffline()){ exportOffline(); return; }
-  // No WebCodecs / muxer on this device: real-time recording is the only
+  if(canOffline()){
+    /* Load the MP4 muxer (and, when audio is present, the AAC encoder
+       that embeds it) before rendering, so a load failure is known up
+       front instead of after a long render. */
+    loadingEncoder=true;
+    $("exportBtn").disabled=true;
+    $("exportBtn").textContent=state.audioFile?"Loading audio encoder…":"Loading encoder…";
+    ensureMuxerTimed().then(function(ok){
+      loadingEncoder=false;
+      $("exportBtn").disabled=false;
+      $("exportBtn").innerHTML="⬇&ensp;Export";
+      if(ok){ exportOffline(); return; }
+      exportRealtime("Heads up: the MP4 encoder library could not be loaded (check your connection), so export records in real time"+
+        (state.duration>=600?" — a "+fmtT(state.duration)+" video takes "+fmtT(state.duration)+" to record":"")+
+        " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 4K."+
+        (state.audioFile?" Your audio is still recorded into the video.":""));
+    });
+    return;
+  }
+  // No WebCodecs on this device: real-time recording is the only
   // route — it cannot render one loop and duplicate it, and it can drop
   // frames at high settings — say so up front.
   exportRealtime("Heads up: this browser has no frame-by-frame encoder (WebCodecs), so export records in real time"+
@@ -2307,7 +2385,7 @@ function exportRealtime(warnMsg){
   var ctx=canvas.getContext("2d",{alpha:false});
   drawDisc(ctx,W,H,0);
 
-  var actx=null, audioNodes=[];
+  var actx=null, audioNodes=[], audioIncluded=false;
   var stream;
   try{ stream=canvas.captureStream(fps); }
   catch(e){ return fail("Your browser refused a "+W+"×"+H+" capture stream. Try 2160 or 1080 resolution."); }
@@ -2326,6 +2404,7 @@ function exportRealtime(warnMsg){
   }
 
   function startRecorder(audioTrack, startAudioFn){
+    audioIncluded=!!audioTrack;
     var tracks=stream.getVideoTracks().slice();
     if(audioTrack)tracks.push(audioTrack);
     var combined=new MediaStream(tracks);
@@ -2374,7 +2453,8 @@ function exportRealtime(warnMsg){
         fmt:ext.toUpperCase()+" · "+state.ratio+" · "+W+"×"+H,
         frames:frames+" ("+actualFps.toFixed(0)+" fps)",
         note:"Done: "+fmtT(dur)+" video, "+state.turns+(state.turns===1?" turn":" turns")+" at "+(Math.round(loopSecPerTurn()*100)/100)+"s per turn — loops seamlessly when duplicated"+
-          (state.audioFile?", with your audio.":", silent.")+
+          (audioIncluded?", with your audio embedded in the video.":
+            (state.audioFile?", but your audio could not be embedded in this browser — the video is silent.":", silent."))+
           (actualFps<fps*0.85?" This was a real-time recording (no frame-by-frame encoder in this browser) and your device drew about "+actualFps.toFixed(0)+" unique frames per second instead of the "+fps+"fps you picked — lower the resolution for a higher frame rate here.":"")
       };
       /* Free the capture canvas/stream before the kept-copy save, and
@@ -2418,10 +2498,15 @@ function exportRealtime(warnMsg){
 
   if(!state.audioFile){ startRecorder(null,null); return; }
 
-  // Mix audio: decode the file and play it into the recording (not the speakers).
+  // Embed audio: decode the file and play it into the recording (not the
+  // speakers). Resume the context right away, while the Export tap that
+  // started this is still the active user gesture — iOS keeps a context
+  // suspended (and the recorded track silent) if resume is left until
+  // after the asynchronous decode.
   var AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC){ startRecorder(null,null); showErr("Audio could not be mixed in this browser — exporting silent video."); return; }
+  if(!AC){ startRecorder(null,null); showErr("Audio could not be embedded in this browser — exporting silent video."); return; }
   actx=new AC();
+  if(actx.resume){ try{ var rp=actx.resume(); if(rp&&rp.catch)rp.catch(function(){}); }catch(e){} }
   var dest=actx.createMediaStreamDestination();
   var audioTrack=dest.stream.getAudioTracks()[0];
   state.audioFile.arrayBuffer().then(function(buf){
@@ -2433,8 +2518,11 @@ function exportRealtime(warnMsg){
     src.connect(gain); gain.connect(dest);
     audioNodes.push(src);
     startRecorder(audioTrack,function(){
-      if(actx.state==="suspended")actx.resume();
-      try{ src.start(0,0,Math.min(dur,buffer.duration)); }catch(e){ try{src.start()}catch(e2){} }
+      var begin=function(){
+        try{ src.start(0,0,Math.min(dur,buffer.duration)); }catch(e){ try{src.start()}catch(e2){} }
+      };
+      if(actx.state==="suspended"&&actx.resume)actx.resume().then(begin,begin);
+      else begin();
     });
   }).catch(function(){
     // Fallback: play through a media element into the stream.
@@ -2443,19 +2531,24 @@ function exportRealtime(warnMsg){
       var srcNode=actx.createMediaElementSource(el); srcNode.connect(dest);
       audioNodes.push(srcNode);
       startRecorder(audioTrack,function(){
-        if(actx.state==="suspended")actx.resume();
-        el.currentTime=0; el.play();
-        setTimeout(function(){try{el.pause()}catch(e){}},dur*1000+300);
+        var begin=function(){
+          el.currentTime=0;
+          var pp=null; try{pp=el.play()}catch(e){}
+          if(pp&&pp.catch)pp.catch(function(){});
+          setTimeout(function(){try{el.pause()}catch(e){}},dur*1000+300);
+        };
+        if(actx.state==="suspended"&&actx.resume)actx.resume().then(begin,begin);
+        else begin();
       });
     }catch(e){
       cleanupAudio();
-      showErr("Your audio format could not be decoded for mixing here — exporting silent video. WAV or MP3 works best.");
+      showErr("Your audio format could not be decoded for embedding here — exporting silent video. WAV or MP3 works best.");
       startRecorder(null,null);
     }
   });
 }
 
-/* ---------- offline exact-fps export (WebCodecs + MP4 muxer) ----------
+/* ---------- offline exact-fps export (WebCodecs + Mediabunny) ----------
    Only ONE complete loop is rendered and encoded, frame by frame with
    fixed timestamps (loop frame i at i/fps seconds, duration 1/fps).
    Its encoded chunks are then duplicated with timestamp offsets to fill
@@ -2547,55 +2640,62 @@ async function pickVideoConfig(W,H,fps,bitrate){
   return null;
 }
 
-async function pickAudioConfig(codec,sampleRate,channels){
-  if(!window.AudioEncoder||!window.AudioData)return null;
-  var rates=[320000,256000,192000,128000];
-  for(var i=0;i<rates.length;i++){
-    var config={codec:codec,sampleRate:sampleRate,numberOfChannels:channels,bitrate:rates[i]};
-    try{
-      var sup=await AudioEncoder.isConfigSupported(config);
-      if(sup&&sup.supported)return sup.config||config;
-    }catch(e){}
-  }
-  return null;
-}
-
+/* Decode the uploaded audio and confirm it can be encoded to AAC for
+   embedding in the video. Encoding goes through Mediabunny, which uses
+   the WASM AAC encoder loaded by ensureMuxer() — present in every
+   browser, including Safari versions with no WebCodecs AudioEncoder —
+   or the native encoder if the WASM one could not load. The decoded
+   samples are fed to the encoder during the duplication phase, trimmed
+   or silence-padded to exactly the video duration. */
 async function prepareAudio(dur){
   if(!state.audioFile)return null;
-  if(!window.AudioEncoder||!window.AudioData)
-    return {warning:"Your audio was not included: this browser has no AAC encoder (AudioEncoder). The video itself is exact; add the song in your editor, or export in a browser with WebCodecs audio."};
   var AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC)return {warning:"Your audio was not included: this browser cannot decode it here."};
+  if(!AC)return {warning:"Your audio could not be decoded in this browser, so the video is silent. WAV or MP3 works best."};
   var actx=new AC(), buffer=null;
   try{
     var raw=await state.audioFile.arrayBuffer();
     buffer=await actx.decodeAudioData(raw);
   }catch(e){
     try{actx.close()}catch(e2){}
-    return {warning:"Your audio could not be decoded for mixing here, so the video is silent. WAV or MP3 works best."};
+    return {warning:"Your audio could not be decoded for embedding here, so the video is silent. WAV or MP3 works best."};
   }
   try{actx.close()}catch(e){}
   var channels=Math.min(2,buffer.numberOfChannels||1);
-  // AAC first (plays everywhere); Opus only if this browser has no AAC encoder.
-  var config=await pickAudioConfig("mp4a.40.2",buffer.sampleRate,channels);
-  var muxCodec="aac", label="AAC";
-  if(!config&&buffer.sampleRate!==48000&&window.OfflineAudioContext){
-    try{
-      var off=new OfflineAudioContext(channels,Math.ceil(dur*48000),48000);
-      var src=off.createBufferSource(); src.buffer=buffer; src.connect(off.destination); src.start();
-      var rendered=await off.startRendering();
-      config=await pickAudioConfig("mp4a.40.2",48000,channels);
-      if(!config){ config=await pickAudioConfig("opus",48000,channels); if(config){muxCodec="opus";label="Opus";} }
-      if(config)buffer=rendered;
-    }catch(e){}
+  var MB=window.Mediabunny;
+  var quality=new MB.Quality({bitrate:channels>1?320000:192000});
+  var can=false, transformRate=0;
+  try{ can=await MB.canEncodeAudio("aac",{numberOfChannels:channels,sampleRate:buffer.sampleRate,quality:quality}); }catch(e){}
+  if(!can&&buffer.sampleRate!==48000){
+    /* The encoder rejects this sample rate: Mediabunny resamples the
+       samples to 48 kHz before encoding instead. */
+    try{ can=await MB.canEncodeAudio("aac",{numberOfChannels:channels,sampleRate:48000,quality:quality}); }catch(e){}
+    if(can)transformRate=48000;
   }
-  if(!config&&buffer.sampleRate===48000){
-    config=await pickAudioConfig("opus",48000,channels);
-    if(config){muxCodec="opus";label="Opus";}
-  }
-  if(!config)
-    return {warning:"Your audio was not included: this device has no AAC or Opus encoder that accepts its sample rate ("+buffer.sampleRate+" Hz)."};
-  return {buffer:buffer,channels:channels,config:config,sampleRate:buffer.sampleRate,muxCodec:muxCodec,label:label};
+  if(!can)
+    return {warning:"Your audio was not included: no AAC encoder could be loaded in this browser. Check your connection and export again — the video itself is exact."};
+  /* Preflight: encode a fraction of a second of silence before the
+     render starts, so an encoder that cannot actually run here (blocked
+     worker/WASM, or a native encoder that silently produces nothing) is
+     caught now — with a clear warning — instead of after a long render
+     or, worse, as a silently silent video. */
+  var packets=0;
+  try{
+    var testOut=new MB.Output({format:new MB.Mp4OutputFormat(),target:new MB.NullTarget()});
+    var testSrc=new MB.AudioSampleSource({codec:"aac",quality:quality,
+      transform:transformRate?{sampleRate:transformRate}:undefined,
+      onEncodedPacket:function(){packets++}});
+    testOut.addAudioTrack(testSrc);
+    await testOut.start();
+    var testSample=new MB.AudioSample({
+      data:new Float32Array(channels*8192),format:"f32-planar",
+      numberOfChannels:channels,sampleRate:buffer.sampleRate,timestamp:0});
+    try{ await testSrc.add(testSample); }finally{ testSample.close(); }
+    await testOut.finalize();
+  }catch(e){ packets=0; }
+  if(!packets)
+    return {warning:"Your audio was not included: the AAC encoder could not run in this browser, so the video is silent. The video itself is exact — try exporting again, or in another browser."};
+  return {buffer:buffer,channels:channels,sampleRate:buffer.sampleRate,
+    transformRate:transformRate,label:"AAC"};
 }
 
 async function exportOffline(){
@@ -2616,11 +2716,13 @@ async function exportOffline(){
     (repeats>1?", then duplicating it "+repeats+"× to make "+fmtT(dur)+" ("+
       totalFrames.toLocaleString()+" frames)":"")+
     ", est. file ~"+fmtBytes(estBytes0)+". Keep this tab open and the screen on."+
+    (state.audioFile?" Your audio will be embedded in the video as AAC.":"")+
     (estBytes0>800000000?" This is a large file — you can cancel any time.":"");
   $("barFill").style.width="0%"; $("pPct").textContent="0%";
   $("pTime").textContent="Loop 0.0s / "+fmtT(plan.loopDur);
   $("pFrames").textContent="Loop frame 0 / "+loopFrames.toLocaleString();
-  var wakeLock=null, venc=null, aenc=null, streamWritable=null, streamDone=false, streamName="";
+  var wakeLock=null, venc=null, output=null, outputStarted=false, outputDone=false,
+      streamWritable=null, streamDone=false, streamName="";
   if(navigator.wakeLock&&navigator.wakeLock.request){
     navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
   }
@@ -2630,7 +2732,7 @@ async function exportOffline(){
     // where the browser supports it (desktop Chrome/Edge) instead of being
     // built in memory; elsewhere the in-memory build is attempted anyway,
     // with the size warning shown beside Duration.
-    if(estBytes>900000000&&window.showSaveFilePicker&&window.Mp4Muxer&&Mp4Muxer.FileSystemWritableFileStreamTarget){
+    if(estBytes>900000000&&window.showSaveFilePicker){
       streamName=fileBase()+W+"x"+H+"-"+fps+"fps.mp4";
       var handle=await window.showSaveFilePicker({
         suggestedName:streamName,
@@ -2654,72 +2756,65 @@ async function exportOffline(){
         " — that export will still be exact.");
     var audio=await audioP;
     if(cancelExport)throw "CANCELLED";
-    var hasAudio=!!(audio&&audio.config);
-    var muxer=new Mp4Muxer.Muxer({
-      target:streamWritable?new Mp4Muxer.FileSystemWritableFileStreamTarget(streamWritable)
-                            :new Mp4Muxer.ArrayBufferTarget(),
-      video:{codec:picked.muxCodec,width:W,height:H,frameRate:fps},
-      audio:hasAudio?{codec:audio.muxCodec,numberOfChannels:audio.channels,sampleRate:audio.sampleRate}:undefined,
-      fastStart:streamWritable?false:"in-memory",
-      firstTimestampBehavior:"offset"
+    var hasAudio=!!(audio&&audio.buffer);
+    /* Mediabunny muxes the MP4: duplicated video packets on one track,
+       the uploaded audio encoded to AAC and embedded on the other, so
+       the generated video file itself carries the sound. */
+    var MB=window.Mediabunny;
+    var target=streamWritable
+      ? new MB.StreamTarget(streamWritable,{chunked:true})
+      : new MB.BufferTarget();
+    output=new MB.Output({
+      format:new MB.Mp4OutputFormat({fastStart:streamWritable?false:"in-memory"}),
+      target:target
     });
+    var vsrc=new MB.EncodedVideoPacketSource(picked.muxCodec);
+    output.addVideoTrack(vsrc,{frameRate:fps});
+    var asrc=null;
+    if(hasAudio){
+      asrc=new MB.AudioSampleSource({
+        codec:"aac",
+        quality:new MB.Quality({bitrate:audio.channels>1?320000:192000}),
+        transform:audio.transformRate?{sampleRate:audio.transformRate}:undefined
+      });
+      output.addAudioTrack(asrc);
+    }
+    await output.start(); outputStarted=true;
     var encodeError=null;
 
     /* Audio is encoded once over the full duration (it does not loop)
        during the duplication phase, fed up to the video timestamp just
-       duplicated, so audio and video chunks reach the muxer roughly in
-       timestamp order. */
+       duplicated, so audio and video packets reach the muxer roughly in
+       timestamp order. Samples past the end of the uploaded file are
+       silence, so the embedded track always spans the whole video. */
     var audioJob=null;
     if(hasAudio){
-      aenc=new AudioEncoder({
-        output:function(chunk,meta){ try{muxer.addAudioChunk(chunk,meta)}catch(e){encodeError=e} },
-        error:function(e){encodeError=e}
-      });
-      aenc.configure(audio.config);
       var totalSamples=Math.round(dur*audio.sampleRate);
       var chanData=[];
       for(var ch=0;ch<audio.channels;ch++)chanData.push(audio.buffer.getChannelData(ch));
       var ACHUNK=8192, nextSample=0;
-      var audioBuf=new Float32Array(audio.channels*ACHUNK); // reused, AudioData copies it
+      var audioBuf=new Float32Array(audio.channels*ACHUNK); // reused, AudioSample copies it
       audioJob={
-        encodeUpTo:function(sec){
-          var target=Math.min(totalSamples,Math.round((sec+0.5)*audio.sampleRate));
-          while(nextSample<target&&aenc.encodeQueueSize<=32){
-            var n=Math.min(ACHUNK,totalSamples-nextSample);
+        encodeUpToAsync:async function(sec){
+          var targetS=Math.min(totalSamples,Math.round(sec*audio.sampleRate));
+          while(nextSample<targetS){
+            if(cancelExport)throw "CANCELLED";
+            var n=Math.min(ACHUNK,targetS-nextSample);
             audioBuf.fill(0,0,audio.channels*n);
             for(var c2=0;c2<audio.channels;c2++){
               var avail=clamp(chanData[c2].length-nextSample,0,n);
               if(avail>0)audioBuf.set(chanData[c2].subarray(nextSample,nextSample+avail),c2*n);
             }
-            var ad=new AudioData({format:"f32-planar",sampleRate:audio.sampleRate,
-              numberOfFrames:n,numberOfChannels:audio.channels,
-              timestamp:Math.round(nextSample/audio.sampleRate*1000000),
-              data:audioBuf.subarray(0,audio.channels*n)});
-            try{aenc.encode(ad)}finally{ad.close()}
+            var sample=new MB.AudioSample({
+              data:audioBuf.subarray(0,audio.channels*n),format:"f32-planar",
+              numberOfChannels:audio.channels,sampleRate:audio.sampleRate,
+              timestamp:nextSample/audio.sampleRate});
+            try{ await asrc.add(sample); }finally{ sample.close(); }
             nextSample+=n;
           }
         },
-        encodeUpToAsync:async function(sec){
-          var target=Math.min(totalSamples,Math.round(sec*audio.sampleRate));
-          while(nextSample<target){
-            if(cancelExport)throw "CANCELLED";
-            if(encodeError)throw encodeError;
-            var before=nextSample;
-            audioJob.encodeUpTo(sec);
-            if(nextSample===before)await sleepMs(2); // audio queue full, let it drain
-          }
-        },
         finish:async function(){
-          while(nextSample<totalSamples){
-            if(cancelExport)throw "CANCELLED";
-            if(encodeError)throw encodeError;
-            var before=nextSample;
-            audioJob.encodeUpTo(Infinity);
-            if(nextSample===before)await sleepMs(2); // audio queue full, let it drain
-          }
-          await aenc.flush();
-          try{aenc.close()}catch(e){} aenc=null;
-          if(encodeError)throw encodeError;
+          await audioJob.encodeUpToAsync(Infinity);
         }
       };
     }
@@ -2860,26 +2955,29 @@ async function exportOffline(){
        end time, so chunks stay roughly in timestamp order. */
     $("exportBtn").textContent=repeats>1?"Duplicating loop "+repeats+"\u00d7\u2026":"Saving\u2026";
     var loopDurUs=Math.round(loopFrames*1000000/fps);
-    var chunks=0, firstTs=null, lastTs=null, lastDupUi=0;
+    var chunks=0, firstTs=null, lastTs=null, lastDupUi=0, pendingAdds=[];
     for(var copy=0;copy<repeats;copy++){
       if(cancelExport)throw "CANCELLED";
       if(encodeError)throw encodeError;
       var offset=copy*loopDurUs;
       for(var ci=0;ci<loopChunks.length;ci++){
         var lc=loopChunks[ci], dupTs=lc.timestamp+offset;
-        // Raw chunk entry avoids copying the encoded bytes through an
-        // EncodedVideoChunk for every duplicate; fall back if unavailable.
-        if(muxer.addVideoChunkRaw)
-          muxer.addVideoChunkRaw(lc.data,lc.type,dupTs,lc.duration,
-            chunks===0?loopMeta:undefined);
-        else
-          muxer.addVideoChunk(new EncodedVideoChunk({type:lc.type,
-            timestamp:dupTs,duration:lc.duration,data:lc.data}),
-            chunks===0?loopMeta:undefined);
+        /* Same encoded bytes, shifted timestamp: the duplicated packet
+           shares the loop chunk's data, nothing is re-encoded. Adds are
+           awaited in batches to respect muxer backpressure without
+           serialising every frame. */
+        pendingAdds.push(vsrc.add(
+          new MB.EncodedPacket(lc.data,lc.type,dupTs/1000000,lc.duration/1000000),
+          chunks===0?loopMeta:undefined));
         chunks++;
         if(firstTs===null||dupTs<firstTs)firstTs=dupTs;
         if(lastTs===null||dupTs>lastTs)lastTs=dupTs;
+        if(pendingAdds.length>=240){
+          await Promise.all(pendingAdds); pendingAdds=[];
+          if(cancelExport)throw "CANCELLED";
+        }
       }
+      if(pendingAdds.length){ await Promise.all(pendingAdds); pendingAdds=[]; }
       if(audioJob)await audioJob.encodeUpToAsync(Math.min(dur,(copy+1)*plan.loopDur));
       var dupNow=performance.now();
       if(dupNow-lastDupUi>140||copy===repeats-1){
@@ -2896,8 +2994,8 @@ async function exportOffline(){
       }
     }
     loopChunks=null; // free the stored loop before sealing the file
-    if(audioJob)await audioJob.finish(); // last audio chunks, then seal the file
-    muxer.finalize();
+    if(audioJob)await audioJob.finish(); // last audio samples, then seal the file
+    await output.finalize(); outputDone=true;
     var measuredFps=(chunks>1&&lastTs>firstTs)?(chunks-1)/((lastTs-firstTs)/1000000):fps;
     var totalTurns=plan.turnsPerLoop*repeats;
     var turnsTxt=totalTurns+(totalTurns===1?" turn":" turns");
@@ -2906,7 +3004,7 @@ async function exportOffline(){
         " frames) once and duplicated it "+repeats+"×. "
       :"Rendered the full "+fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+" frames). ";
     if(streamWritable){
-      await streamWritable.close(); streamDone=true;
+      streamDone=true; /* finalize() already closed the file stream */
       /* The new video is safely on disk, so only now does it replace the
          previous kept render. */
       var cleared=await vaultClear();
@@ -2917,12 +3015,12 @@ async function exportOffline(){
       var streamNote="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
         " video, "+turnsTxt+", loops seamlessly) saved straight to "+streamName+" on your device. "+
         loopTxt+
-        (hasAudio?"Audio mixed in as "+audio.label+".":"Silent.")+
+        (hasAudio?"Audio embedded in the video as "+audio.label+".":"Silent.")+
         " Finished in "+fmtT((performance.now()-startAt)/1000)+
         " (loop rendered in "+fmtT(renderedSecs)+")."+
         (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
         (audio&&audio.warning?" "+audio.warning:"");
-      muxer=null; audio=null; audioJob=null;
+      output=null; audio=null; audioJob=null;
       try{canvas.width=1;canvas.height=1;}catch(e){}
       $("rHead").textContent="Rendered video — saved to your device";
       $("resultVideo").style.display="none";
@@ -2940,7 +3038,7 @@ async function exportOffline(){
       $("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
       return;
     }
-    var blob=new Blob([muxer.target.buffer],{type:"video/mp4"});
+    var blob=new Blob([target.buffer],{type:"video/mp4"});
     if(!blob.size)throw new Error("The encoded file came out empty. Try a lower resolution or frame rate.");
     var meta={
       fname:fileBase()+W+"x"+H+"-"+fps+"fps.mp4",type:"video/mp4",w:W,h:H,
@@ -2950,7 +3048,7 @@ async function exportOffline(){
         " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+
         (Math.round(plan.loopDur/plan.turnsPerLoop*100)/100)+"s per turn — loops seamlessly). "+
         loopTxt+
-        (hasAudio?"Audio mixed in as "+audio.label+".":"Silent.")+
+        (hasAudio?"Audio embedded in the video as "+audio.label+".":"Silent.")+
         " Finished in "+fmtT((performance.now()-startAt)/1000)+
         " (loop rendered in "+fmtT(renderedSecs)+")."+
         (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
@@ -2960,19 +3058,19 @@ async function exportOffline(){
     /* Free the muxer buffer, decoded audio and export canvas before the
        kept-copy save, so saving never stacks on top of render memory —
        that spike is what got the page reloaded at the finish line. */
-    muxer=null; audio=null; audioJob=null;
+    output=null; audio=null; audioJob=null;
     try{canvas.width=1;canvas.height=1;}catch(e){}
     var finishing=finishResult(blob,meta);
     blob=null;
     await finishing;
   }catch(e){
+    if(output&&outputStarted&&!outputDone){ try{await output.cancel()}catch(e2){} }
     if(streamWritable&&!streamDone){ try{await streamWritable.abort()}catch(e2){} }
     if(cancelExport||e==="CANCELLED"||(e&&e.name==="AbortError"))
       showErr("Export cancelled — no new file was made."+keptSuffix());
     else showErr(((e&&e.message)?e.message:"Export failed in this browser. Try a lower resolution or frame rate.")+keptSuffix());
   }finally{
     if(venc){try{venc.close()}catch(e){}}
-    if(aenc){try{aenc.close()}catch(e){}}
     if(wakeLock){try{wakeLock.release()}catch(e){}}
     state.exporting=false;
     $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
