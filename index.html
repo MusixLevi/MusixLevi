@@ -158,7 +158,7 @@
   <header class="topbar">
     <div>
       <h1>Spinning Vinyl <span>Video Maker</span></h1>
-      <p>Cover and audio in, looping vinyl video out — 15 disc designs, 62 animated backgrounds.</p>
+      <p>Cover and audio in, looping vinyl video out — 10 disc designs, 62 animated backgrounds.</p>
     </div>
     <div class="topbadge">YouTube 16:9 · seamless loop</div>
   </header>
@@ -186,7 +186,7 @@
             <div class="upwrap">
               <button class="up" id="imgBtn" type="button">
                 <span class="t"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Cover image</span>
-                <span class="s" id="imgInfo">PNG, JPG or WebP — shown on every disc.</span>
+                <span class="s" id="imgInfo">PNG, JPG or WebP — shown full-face on every disc, no centre label, no hole.</span>
                 <span class="fn" id="imgName"></span>
               </button>
               <button class="clearbtn" id="imgClear" type="button" aria-label="Remove cover image" hidden>×</button>
@@ -214,7 +214,7 @@
             </div>
             <button class="car-arrow" id="designNext" type="button" aria-label="Next disc design">›</button>
           </div>
-          <input type="range" id="designRange" min="0" max="14" step="1" value="0"
+          <input type="range" id="designRange" min="0" max="9" step="1" value="0"
                  aria-label="Slide between disc designs">
           <p class="note" id="designDesc"></p>
         </div>
@@ -374,54 +374,51 @@ function dimsFor(res){
    export, so the exported video always matches the preview exactly.
    sheen.peak drives the reflection wedge strength: bold spectral
    prismatic light with deep grooves, still coloured, never blown white.
-   No design has a centre hole — cover art runs continuous through the
-   middle. Frame is always YouTube 16:9. */
+   No design has a centre hole or centre label — the cover fills the
+   whole face edge to edge on all ten. Designs 2-10 are physical
+   pressings: each has its own edge thickness/colour, groove depth,
+   track-band layout, finish and surface, like a real record.
+   Frame is always YouTube 16:9. */
 var DESIGNS=[
  {id:"prism",name:"Prism Picture Disc",desc:"Your cover edge to edge under a clear glossy glass disc: the grooves and prism shine sit on the glass, so the cover underneath stays clean and crisp. No centre hole.",
   base:"cover",labelR:0,rim:"rgba(20,16,14,0.55)",holeR:0,
   sheen:{peak:0.50,pow:4,tint:0.85,groove:0.160,base:0.012,freq:170,hue:0}},
- {id:"eclipse",name:"Obsidian Eclipse",desc:"Your cover eclipsed by a glowing gold corona on a starfield disc, with a thin orbit ring and moon circling it as it spins.",
-  base:"art",art:"eclipse",labelR:0.46,rim:"rgba(8,8,18,0.65)",holeR:0,fxAmt:0.30,fxCol:"#ffb020",fxRgb:"255,176,32",
-  sheen:{peak:0.46,pow:5,tint:0.55,groove:0.170,base:0.012,freq:170,hue:0.12}},
- {id:"shatter",name:"Holographic Shatter",desc:"Your cover edge to edge under fractured holographic glass — rainbow shards and crack lines spin with the disc while the shine stays fixed.",
-  base:"art",art:"shatter",labelR:0,rim:"rgba(30,20,50,0.55)",holeR:0,
-  sheen:{peak:0.58,pow:3.5,tint:0.95,groove:0.070,base:0.018,freq:150,hue:0.30}},
- {id:"sunburst",name:"Gold Foil Sunburst",desc:"Art-deco gold sunburst rays radiating from your cover, ringed with deco arcs and dots — pure award-ceremony shine.",
-  base:"art",art:"sunburst",labelR:0.42,rim:"rgba(90,60,8,0.65)",holeR:0,fxAmt:0.16,fxCol:"#d9a83c",fxRgb:"217,168,60",
-  sheen:{peak:0.50,pow:5,tint:0.25,groove:0.130,base:0.018,freq:160,hue:0.13}},
- {id:"checker",name:"Midnight Checker Racer",desc:"A chequered-flag band and red pinstripe around your cover on midnight black — motorsport energy, sharp glossy shine.",
-  base:"art",art:"checker",labelR:0.48,rim:"rgba(0,0,0,0.65)",holeR:0,
-  sheen:{peak:0.40,pow:6,tint:0.18,groove:0.180,base:0.012,freq:170,hue:0}},
- {id:"rose-quartz",name:"Rose Quartz Marble",desc:"Blush-pink marble veined with white and gold, scattered petals, your cover set in a gold ring at the centre.",
-  base:"art",art:"rose",labelR:0.44,rim:"rgba(140,80,95,0.55)",holeR:0,
-  sheen:{peak:0.44,pow:4,tint:0.50,groove:0.100,base:0.012,freq:150,hue:0.90}},
- {id:"peacock",name:"Emerald Peacock Fan",desc:"Iridescent peacock feather eyes fanned around your cover on deep emerald — every eye catches the light as it turns.",
-  base:"art",art:"peacock",labelR:0.40,rim:"rgba(4,40,38,0.65)",holeR:0,fxAmt:0.15,fxCol:"#2ee6c8",fxRgb:"46,230,200",
-  sheen:{peak:0.52,pow:4,tint:0.80,groove:0.140,base:0.014,freq:170,hue:0.45}},
- {id:"neon-tokyo",name:"Neon Tokyo Ring",desc:"Glowing pink, cyan and violet neon rings with city-light ticks on black glass, dual neon rim — made for dark backgrounds.",
-  base:"art",art:"neon",labelR:0.42,rim:"rgba(0,0,0,0.6)",holeR:0,glow:"255,46,166",
-  sheen:{peak:0.48,pow:5,tint:0.65,groove:0.180,base:0.012,freq:170,hue:0.80}},
- {id:"candy",name:"Candy Swirl",desc:"A glossy pink, white and mint lollipop swirl spinning around your cover — sweet, bold and impossible to ignore.",
-  base:"art",art:"candy",labelR:0.30,rim:"rgba(160,60,100,0.5)",holeR:0,
-  sheen:{peak:0.55,pow:3.5,tint:0.45,groove:0.050,base:0.016,freq:140,hue:0.85}},
- {id:"woodgrain",name:"Woodgrain Turntable",desc:"Warm walnut woodgrain with growth rings and knots, your cover as the label — a vintage hi-fi feel with a soft matte shine.",
-  base:"art",art:"wood",labelR:0.42,rim:"rgba(60,36,16,0.6)",holeR:0,
-  sheen:{peak:0.30,pow:5,tint:0.12,groove:0.080,base:0.008,freq:130,hue:0.08}},
- {id:"denim",name:"Denim Stitch",desc:"Indigo denim weave with orange stitching circles and copper rivets, your cover stitched on like a jacket patch.",
-  base:"art",art:"denim",labelR:0.46,rim:"rgba(16,24,48,0.65)",holeR:0,
-  sheen:{peak:0.26,pow:5,tint:0.08,groove:0.060,base:0.006,freq:120,hue:0.60}},
- {id:"galaxy-spiral",name:"Galaxy Spiral Arms",desc:"Two spiral arms of stars and nebula winding out from your cover — a whole galaxy pressed into one disc.",
-  base:"art",art:"galaxy",labelR:0.36,rim:"rgba(24,14,48,0.6)",holeR:0,fxAmt:0.20,fxCol:"#a855f7",fxRgb:"168,85,247",
-  sheen:{peak:0.52,pow:4,tint:0.95,groove:0.150,base:0.012,freq:170,hue:0.70}},
- {id:"ember",name:"Fire & Ember",desc:"Cracked black lava rock with glowing orange seams and drifting embers, your cover ringed in molten light.",
-  base:"art",art:"ember",labelR:0.44,rim:"rgba(30,8,2,0.7)",holeR:0,fxAmt:0.32,fxCol:"#ff7a1a",fxRgb:"255,122,26",
-  sheen:{peak:0.42,pow:5,tint:0.40,groove:0.160,base:0.010,freq:160,hue:0.02}},
- {id:"ice",name:"Ice Crystal Frost",desc:"Pale glacier ice with frost crystals branching in from the rim and diamond sparkle around your cover.",
-  base:"art",art:"ice",labelR:0.44,rim:"rgba(90,140,170,0.55)",holeR:0,fxAmt:0.18,fxCol:"#7dd8ff",fxRgb:"125,216,255",
-  sheen:{peak:0.56,pow:4,tint:0.60,groove:0.090,base:0.016,freq:190,hue:0.55}},
- {id:"rainbow-target",name:"Rainbow Target Pop",desc:"Bold pop-art rainbow rings with halftone dots around your cover — graphic, loud and made to stop the scroll.",
-  base:"art",art:"rainbow",labelR:0.38,rim:"rgba(20,16,14,0.55)",holeR:0,
-  sheen:{peak:0.50,pow:4,tint:0.70,groove:0.120,base:0.014,freq:160,hue:0}}
+ {id:"classic-black",name:"Classic Black Vinyl",desc:"A real pressed black record like the turntable reference: thick black edge, deep grooves and five track bands over your cover, which fills the whole face — no centre label, no hole.",
+  base:"cover",labelR:0,rim:"rgba(0,0,0,0.8)",holeR:0,edge:0.030,edgeCol:"#0a0a0c",edgeA:0.97,shadow:1.15,
+  bands:[0.30,0.46,0.62,0.78,0.90],bandAmt:1.5,
+  sheen:{peak:0.42,pow:6,tint:0.06,groove:0.20,base:0.010,freq:185,hue:0}},
+ {id:"clear-picture",name:"Clear Picture Disc",desc:"Thick transparent vinyl with a pale glass edge you can see your cover through — glossy, fine grooves, cover edge to edge with no middle.",
+  base:"cover",labelR:0,rim:"rgba(190,220,228,0.7)",holeR:0,clear:true,edge:0.042,edgeCol:"#cfe8ec",edgeA:0.55,shadow:0.85,
+  bands:[0.42,0.66,0.86],bandAmt:0.7,
+  sheen:{peak:0.55,pow:4.5,tint:0.35,groove:0.12,base:0.020,freq:160,hue:0.55}},
+ {id:"white-vinyl",name:"White Vinyl Pressing",desc:"Milky-white pressed vinyl with a soft satin shine and shallow grooves — your full cover sits on the white pressing, no centre circle.",
+  base:"cover",labelR:0,rim:"rgba(210,200,185,0.8)",holeR:0,edge:0.028,edgeCol:"#f4efe6",edgeA:0.97,shadow:0.9,
+  bands:[0.38,0.58,0.78],bandAmt:0.8,
+  sheen:{peak:0.34,pow:3,tint:0.10,groove:0.09,base:0.025,freq:145,hue:0.1}},
+ {id:"gold-pressing",name:"Gold Metallic Pressing",desc:"A gold award-disc pressing: warm metallic edge and golden light in the grooves, fine gold flecks in the surface, cover filling the face.",
+  base:"cover",labelR:0,rim:"rgba(140,100,30,0.8)",holeR:0,edge:0.032,edgeCol:"#b8862a",edgeA:0.97,shadow:1.05,surface:"goldfleck",
+  bands:[0.34,0.52,0.70,0.86],bandAmt:1.1,
+  sheen:{peak:0.52,pow:5,tint:0.28,groove:0.15,base:0.016,freq:170,hue:0.11}},
+ {id:"splatter-vinyl",name:"Splatter Vinyl",desc:"Coloured splatter flecks pressed into the vinyl over your full cover, black physical edge, glossy grooves — splatter runs right through the middle, no label.",
+  base:"cover",labelR:0,rim:"rgba(0,0,0,0.8)",holeR:0,edge:0.030,edgeCol:"#111114",edgeA:0.97,shadow:1.1,surface:"splatter",
+  bands:[0.48,0.74],bandAmt:0.6,
+  sheen:{peak:0.46,pow:4,tint:0.25,groove:0.13,base:0.014,freq:165,hue:0.85}},
+ {id:"marble-swirl",name:"Marble Swirl Vinyl",desc:"Smoky marble veins swirled through the pressing over your cover, soft low shine — every vein crosses the full face, nothing in the centre.",
+  base:"cover",labelR:0,rim:"rgba(40,34,48,0.8)",holeR:0,edge:0.034,edgeCol:"#2a2430",edgeA:0.95,shadow:1.0,surface:"marble",
+  bands:[0.40,0.64,0.84],bandAmt:0.7,
+  sheen:{peak:0.40,pow:3.5,tint:0.30,groove:0.10,base:0.012,freq:150,hue:0.75}},
+ {id:"holographic-foil",name:"Holographic Foil Pressing",desc:"Iridescent holographic foil pressed over your full cover: rainbow light in fine grooves and glitter in the surface, pale foil edge, no middle.",
+  base:"cover",labelR:0,rim:"rgba(190,170,240,0.75)",holeR:0,edge:0.026,edgeCol:"#d9c8ff",edgeA:0.80,shadow:0.95,surface:"foil",
+  bands:[0.36,0.54,0.71,0.86],bandAmt:0.9,
+  sheen:{peak:0.62,pow:3.2,tint:0.98,groove:0.14,base:0.018,freq:200,hue:0.35}},
+ {id:"matte-satin",name:"Matte Satin Pressing",desc:"A frosted matte pressing: almost no gloss, broad soft sheen, faint grooves and a frosted surface over your full cover — quiet and physical.",
+  base:"cover",labelR:0,rim:"rgba(70,70,78,0.8)",holeR:0,edge:0.024,edgeCol:"#3a3a40",edgeA:0.95,shadow:0.9,surface:"frost",
+  bands:[9,9,9,9],bandAmt:0,
+  sheen:{peak:0.18,pow:1.8,tint:0.05,groove:0.045,base:0.008,freq:120,hue:0}},
+ {id:"heavyweight-180",name:"Heavyweight 180g Vinyl",desc:"The heavy one: extra-thick black edge, raised outer lip, deepest grooves and the strongest shadow — your cover fills the face, no centre label, no hole.",
+  base:"cover",labelR:0,rim:"rgba(0,0,0,0.85)",holeR:0,edge:0.045,edgeCol:"#08080a",edgeA:0.98,shadow:1.45,lip:1,
+  bands:[0.28,0.44,0.60,0.76,0.89],bandAmt:1.7,
+  sheen:{peak:0.48,pow:7,tint:0.08,groove:0.23,base:0.010,freq:195,hue:0}}
 ];
 function designById(id){
   for(var i=0;i<DESIGNS.length;i++)if(DESIGNS[i].id===id)return DESIGNS[i];
@@ -607,7 +604,7 @@ function discOverlay(R,cfg){
   var half=q/2;
   var LUT=8192, groove=new Float32Array(LUT), gEnv=new Float32Array(LUT),
       sEnv=new Float32Array(LUT), band=new Float32Array(LUT);
-  var bands=[0.36,0.54,0.71,0.86], i, rf;
+  var bands=cfg.bands||[0.36,0.54,0.71,0.86], bandAmt=cfg.bandAmt!=null?cfg.bandAmt:1, i, rf;
   var freq=sh.freq||100;
   for(i=0;i<LUT;i++){
     rf=i/(LUT-1);
@@ -619,7 +616,7 @@ function discOverlay(R,cfg){
     if(sh.groove>0){
       for(var b=0;b<bands.length;b++){
         var dd=(rf-bands[b])/0.009, gg=Math.exp(-dd*dd);
-        bd+=gg; env*=1-0.5*gg;
+        bd+=gg*bandAmt; env*=1-0.5*Math.min(1,gg*bandAmt);
       }
     }
     gEnv[i]=env; band[i]=Math.min(1,bd)*0.15*smoothstep(0.03,0.22,rf);
@@ -712,23 +709,34 @@ function roundRectPath(ctx,x,y,w,h,rad){
   ctx.arcTo(x,y+h,x,y,rad); ctx.arcTo(x,y,x+w,y,rad); ctx.closePath();
 }
 function drawDefaultArt(ctx,r){
-  var g=ctx.createRadialGradient(0,0,r*0.1,0,0,r);
-  g.addColorStop(0,"#232329"); g.addColorStop(0.6,"#141418"); g.addColorStop(1,"#0b0b0e");
+  /* Placeholder cover filling the whole face — no centre label, no hole,
+     exactly like an uploaded cover on every design. */
+  var g=ctx.createLinearGradient(-r,-r,r,r);
+  g.addColorStop(0,"#ff8a3c"); g.addColorStop(0.45,"#e83e6b");
+  g.addColorStop(0.75,"#6d3bd1"); g.addColorStop(1,"#1d2a6b");
   ctx.fillStyle=g; ctx.fillRect(-r,-r,r*2,r*2);
-  drawDefaultLabel(ctx,r*0.38);
-  ctx.beginPath(); ctx.arc(0,-r*0.86,r*0.022,0,Math.PI*2); ctx.fillStyle="#ffb020"; ctx.fill();
-}
-function drawDefaultLabel(ctx,lr){
-  var lg=ctx.createLinearGradient(-lr,-lr,lr,lr);
-  lg.addColorStop(0,"#ffb020"); lg.addColorStop(1,"#ff5c28");
-  ctx.beginPath(); ctx.arc(0,0,lr,0,Math.PI*2); ctx.fillStyle=lg; ctx.fill();
-  ctx.strokeStyle="rgba(0,0,0,0.35)"; ctx.lineWidth=Math.max(1,lr*0.012); ctx.stroke();
-  ctx.fillStyle="#1a0e02"; ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.font="900 "+(lr*0.30)+"px Archivo,system-ui,sans-serif";
-  ctx.fillText("SPINNING",0,-lr*0.34);
-  ctx.fillText("VINYL",0,lr*0.01);
-  ctx.font="700 "+(lr*0.145)+"px 'JetBrains Mono',monospace";
-  ctx.fillText("YOUR COVER HERE",0,lr*0.42);
+  var rnd=seededRand(20270102), i;
+  for(i=0;i<130;i++){
+    var a=rnd()*Math.PI*2, rad=r*Math.sqrt(rnd());
+    ctx.globalAlpha=0.25+rnd()*0.65;
+    ctx.fillStyle="#ffffff";
+    ctx.beginPath();
+    ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,Math.max(0.6,r*(0.002+rnd()*0.005)),0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  ctx.save(); ctx.rotate(-0.5);
+  ctx.fillStyle="rgba(255,255,255,0.10)"; ctx.fillRect(-r*1.4,-r*0.62,r*2.8,r*0.20);
+  ctx.fillStyle="rgba(0,0,0,0.14)"; ctx.fillRect(-r*1.4,r*0.46,r*2.8,r*0.26);
+  ctx.restore();
+  ctx.fillStyle="#ffffff"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.shadowColor="rgba(0,0,0,0.35)"; ctx.shadowBlur=r*0.02; ctx.shadowOffsetY=r*0.012;
+  ctx.font="900 "+(r*0.30)+"px Archivo,system-ui,sans-serif";
+  ctx.fillText("SPINNING",0,-r*0.20);
+  ctx.fillText("VINYL",0,r*0.12);
+  ctx.font="700 "+(r*0.105)+"px 'JetBrains Mono',monospace";
+  ctx.fillText("YOUR COVER HERE",0,r*0.42);
+  ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
 }
 /* Cover image centred at 0,0 covering a square of the given side. */
 function drawCover(ctx,size,allowFit){
@@ -744,406 +752,79 @@ function drawCover(ctx,size,allowFit){
   var sc=base*state.imgZoom, w=iw*sc, h=ih*sc;
   ctx.drawImage(state.img,-w/2+state.imgX*size,-h/2+state.imgY*size,w,h);
 }
-/* ---------- unique disc artwork (designs 2-15) ----------
-   Each design paints its own rotating face procedurally (deterministic
-   seeds, so every export matches) with the cover set into it; the fixed
-   glass sheen/grooves are layered over it by the shader as usual. The
-   first design (Prism) does not use this — it is unchanged. */
-function coverCircle(ctx,lr,ringCol,ringW){
-  ctx.save();
-  ctx.beginPath(); ctx.arc(0,0,lr,0,Math.PI*2); ctx.clip();
-  ctx.fillStyle="#101013"; ctx.fillRect(-lr,-lr,lr*2,lr*2);
-  if(state.img)drawCover(ctx,lr*2,false);
-  else drawDefaultLabel(ctx,lr);
-  ctx.restore();
-  ctx.beginPath(); ctx.arc(0,0,lr,0,Math.PI*2);
-  ctx.strokeStyle=ringCol||"rgba(0,0,0,0.45)";
-  ctx.lineWidth=ringW||Math.max(1,lr*0.02); ctx.stroke();
-}
-function discRing(ctx,rad,w,style,dash){
-  ctx.save(); if(dash)ctx.setLineDash(dash);
-  ctx.beginPath(); ctx.arc(0,0,rad,0,Math.PI*2);
-  ctx.strokeStyle=style; ctx.lineWidth=w; ctx.stroke(); ctx.restore();
-}
-function annulusSeg(ctx,r0,r1,a0,a1){
-  ctx.beginPath(); ctx.arc(0,0,r1,a0,a1);
-  ctx.arc(0,0,r0,a1,a0,true); ctx.closePath();
-}
-function starField(ctx,r,n,seed,cols,maxRad){
-  var rnd=seededRand(seed);
-  for(var i=0;i<n;i++){
-    var a=rnd()*Math.PI*2, rad=r*(maxRad||1)*Math.sqrt(rnd());
-    ctx.globalAlpha=0.3+rnd()*0.7;
-    ctx.fillStyle=cols[(rnd()*cols.length)|0];
-    ctx.beginPath();
-    ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,Math.max(0.6,r*(0.0015+rnd()*0.004)),0,Math.PI*2);
-    ctx.fill();
-  }
-  ctx.globalAlpha=1;
-}
-function nebulaBlobs(ctx,r,blobs){
-  blobs.forEach(function(nb){
-    var g=ctx.createRadialGradient(r*nb[0],r*nb[1],0,r*nb[0],r*nb[1],r*nb[2]);
-    g.addColorStop(0,"rgba("+nb[3]+","+nb[4]+")");
-    g.addColorStop(1,"rgba("+nb[3]+",0)");
-    ctx.fillStyle=g; ctx.fillRect(-r,-r,r*2,r*2);
-  });
-}
-function radialBg(ctx,r,stops){
-  var g=ctx.createRadialGradient(0,0,r*0.05,0,0,r);
-  stops.forEach(function(s){g.addColorStop(s[0],s[1]);});
-  ctx.fillStyle=g; ctx.fillRect(-r,-r,r*2,r*2);
-}
-function paintDesignArt(ctx,r,cfg){
+/* ---------- physical pressing surfaces (designs 2-10) ----------
+   Translucent material pressed into the vinyl over the full cover:
+   splatter flecks, marble veins, foil glitter, frost, gold fleck.
+   It runs across the whole face including the middle — there is no
+   centre label on any design — and spins with the disc. Deterministic
+   seeds, so preview and export match. The first design (Prism) has
+   no surface layer and is unchanged. */
+function paintSurface(ctx,r,cfg){
   var rnd,i,a,rad,x,y;
-  switch(cfg.art){
-  case "eclipse":
-    radialBg(ctx,r,[[0,"#14102a"],[0.55,"#0a0819"],[1,"#04040c"]]);
-    nebulaBlobs(ctx,r,[[-0.5,-0.4,0.8,"120,80,255",0.16],[0.55,0.45,0.75,"45,212,191",0.10],[0.4,-0.6,0.6,"255,92,196",0.08]]);
-    starField(ctx,r,300,777001,["#ffffff","#cfe4ff","#ffe9b0"]);
-    var corona=ctx.createRadialGradient(0,0,r*0.40,0,0,r*0.66);
-    corona.addColorStop(0,"rgba(255,190,60,0)");
-    corona.addColorStop(0.32,"rgba(255,176,32,0.85)");
-    corona.addColorStop(0.45,"rgba(255,122,26,0.45)");
-    corona.addColorStop(1,"rgba(255,122,26,0)");
-    ctx.fillStyle=corona;
-    ctx.beginPath(); ctx.arc(0,0,r*0.66,0,Math.PI*2); ctx.fill();
-    ctx.save(); ctx.rotate(-0.32); ctx.scale(1,0.36);
-    discRing(ctx,r*0.84,Math.max(1,r*0.006),"rgba(255,214,120,0.75)");
-    ctx.restore();
-    ctx.save(); ctx.rotate(-0.32);
-    ctx.beginPath(); ctx.arc(r*0.84,0,r*0.035,0,Math.PI*2);
-    ctx.fillStyle="#f5ead2"; ctx.fill();
-    ctx.beginPath(); ctx.arc(r*0.855,-r*0.012,r*0.03,0,Math.PI*2);
-    ctx.fillStyle="rgba(10,8,25,0.55)"; ctx.fill();
-    ctx.restore();
-    coverCircle(ctx,r*0.46,"rgba(255,200,90,0.9)",Math.max(1.5,r*0.012));
-    discRing(ctx,r*0.985,Math.max(1,r*0.008),"rgba(255,214,120,0.5)");
-    break;
-  case "shatter":
-    if(state.img)drawCover(ctx,r*2,true); else drawDefaultArt(ctx,r);
-    rnd=seededRand(31337);
-    for(i=0;i<52;i++){
-      var cx=(rnd()*2-1)*r, cy=(rnd()*2-1)*r, sz=r*(0.12+rnd()*0.34);
+  if(cfg.surface==="splatter"){
+    rnd=seededRand(987654321);
+    var cols=["#ff2ea6","#22d3ee","#facc15","#ffffff","#fb923c","#a78bfa","#34d399"];
+    for(i=0;i<300;i++){
+      a=rnd()*Math.PI*2; rad=r*Math.sqrt(rnd());
+      x=Math.cos(a)*rad; y=Math.sin(a)*rad;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(rnd()*Math.PI);
+      ctx.globalAlpha=0.45+rnd()*0.45;
+      ctx.fillStyle=cols[(rnd()*cols.length)|0];
       ctx.beginPath();
-      for(var k=0;k<3;k++){
-        var pa=rnd()*Math.PI*2, pr=sz*(0.5+rnd()*0.8);
-        x=cx+Math.cos(pa)*pr; y=cy+Math.sin(pa)*pr;
-        if(k===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
-      }
-      ctx.closePath();
-      ctx.fillStyle="hsla("+((rnd()*360)|0)+",90%,72%,"+(0.08+rnd()*0.16)+")";
-      ctx.fill();
-      ctx.strokeStyle="rgba(255,255,255,"+(0.25+rnd()*0.35)+")";
-      ctx.lineWidth=Math.max(0.7,r*0.0025); ctx.stroke();
+      ctx.ellipse(0,0,r*(0.004+rnd()*0.016)*(rnd()<0.10?2.6:1),r*(0.003+rnd()*0.009),0,0,Math.PI*2);
+      ctx.fill(); ctx.restore();
     }
-    var ix=r*0.34, iy=-r*0.30;
-    rnd=seededRand(4242);
-    for(i=0;i<11;i++){
-      a=i/11*Math.PI*2+rnd()*0.4;
-      ctx.beginPath(); ctx.moveTo(ix,iy);
-      var px=ix, py=iy;
-      for(var st=0;st<5;st++){
-        px+=Math.cos(a+(rnd()-0.5)*0.5)*r*0.16;
-        py+=Math.sin(a+(rnd()-0.5)*0.5)*r*0.16;
-        ctx.lineTo(px,py);
-      }
-      ctx.strokeStyle="rgba(255,255,255,0.55)";
-      ctx.lineWidth=Math.max(0.8,r*0.003); ctx.stroke();
+    ctx.globalAlpha=1;
+  }else if(cfg.surface==="marble"){
+    rnd=seededRand(606060);
+    for(i=0;i<9;i++){
+      x=(rnd()*2-1)*r; y=(rnd()*2-1)*r;
+      var mg=ctx.createRadialGradient(x,y,0,x,y,r*(0.3+rnd()*0.45));
+      var mc=rnd()<0.5?"235,230,245":"40,32,58";
+      mg.addColorStop(0,"rgba("+mc+",0.16)"); mg.addColorStop(1,"rgba("+mc+",0)");
+      ctx.fillStyle=mg; ctx.fillRect(-r,-r,r*2,r*2);
     }
-    ctx.beginPath(); ctx.arc(ix,iy,r*0.02,0,Math.PI*2);
-    ctx.fillStyle="rgba(255,255,255,0.85)"; ctx.fill();
-    break;
-  case "sunburst":
-    radialBg(ctx,r,[[0,"#f6d67c"],[0.5,"#e0aa3e"],[1,"#9a6a14"]]);
-    for(i=0;i<36;i++){
-      annulusSeg(ctx,r*0.40,r,i/36*Math.PI*2,(i+1)/36*Math.PI*2);
-      ctx.fillStyle=i%2?"rgba(120,74,8,0.30)":"rgba(255,240,190,0.28)";
-      ctx.fill();
-    }
-    [0.58,0.72,0.86,0.96].forEach(function(f,j){
-      discRing(ctx,r*f,Math.max(1,r*(j%2?0.004:0.008)),"rgba(110,68,6,0.55)");
-    });
-    for(i=0;i<24;i++){
-      a=i/24*Math.PI*2;
-      ctx.beginPath(); ctx.arc(Math.cos(a)*r*0.79,Math.sin(a)*r*0.79,r*0.014,0,Math.PI*2);
-      ctx.fillStyle="#7a5410"; ctx.fill();
-    }
-    coverCircle(ctx,r*0.42,"#7a5410",Math.max(1.5,r*0.016));
-    discRing(ctx,r*0.455,Math.max(1,r*0.007),"rgba(255,240,190,0.85)");
-    break;
-  case "checker":
-    radialBg(ctx,r,[[0,"#1d1d24"],[0.7,"#101014"],[1,"#070709"]]);
-    for(var row=0;row<2;row++){
-      for(i=0;i<32;i++){
-        annulusSeg(ctx,r*(0.79+row*0.105),r*(0.895+row*0.105),
-          i/32*Math.PI*2,(i+1)/32*Math.PI*2);
-        ctx.fillStyle=(i+row)%2?"#0c0c0e":"#f2efe8"; ctx.fill();
-      }
-    }
-    discRing(ctx,r*0.775,Math.max(1.5,r*0.014),"#e8262e");
-    discRing(ctx,r*0.60,Math.max(1,r*0.005),"rgba(255,255,255,0.22)");
-    for(i=0;i<8;i++){
-      a=i/8*Math.PI*2+0.39;
-      ctx.beginPath(); ctx.arc(Math.cos(a)*r*0.66,Math.sin(a)*r*0.66,r*0.016,0,Math.PI*2);
-      ctx.fillStyle="#e8262e"; ctx.fill();
-    }
-    coverCircle(ctx,r*0.48,"rgba(255,255,255,0.85)",Math.max(1.5,r*0.010));
-    break;
-  case "rose":
-    radialBg(ctx,r,[[0,"#f9e3e8"],[0.55,"#f0c3cf"],[1,"#dd93a9"]]);
-    rnd=seededRand(60606);
     for(i=0;i<30;i++){
       x=(rnd()*2-1)*r; y=(rnd()*2-1)*r;
       ctx.beginPath(); ctx.moveTo(x,y);
       ctx.bezierCurveTo(x+(rnd()-0.5)*r,y+(rnd()-0.5)*r,
                         x+(rnd()-0.5)*r*1.4,y+(rnd()-0.5)*r*1.4,
-                        x+(rnd()-0.5)*r*1.8,y+(rnd()-0.5)*r*1.8);
-      ctx.strokeStyle=rnd()<0.3?"rgba(190,140,60,"+(0.25+rnd()*0.3)+")"
-                               :"rgba(255,255,255,"+(0.35+rnd()*0.4)+")";
-      ctx.lineWidth=Math.max(0.7,r*(0.002+rnd()*0.006)); ctx.stroke();
+                        x+(rnd()-0.5)*r*1.9,y+(rnd()-0.5)*r*1.9);
+      ctx.strokeStyle=rnd()<0.55?"rgba(240,236,250,"+(0.14+rnd()*0.20)+")"
+                                 :"rgba(30,24,46,"+(0.14+rnd()*0.20)+")";
+      ctx.lineWidth=Math.max(0.7,r*(0.002+rnd()*0.009)); ctx.stroke();
     }
-    for(i=0;i<26;i++){
-      a=rnd()*Math.PI*2; rad=r*(0.55+rnd()*0.42);
-      ctx.save();
-      ctx.translate(Math.cos(a)*rad,Math.sin(a)*rad); ctx.rotate(rnd()*Math.PI*2);
-      ctx.beginPath(); ctx.ellipse(0,0,r*0.045,r*0.022,0,0,Math.PI*2);
-      ctx.fillStyle="rgba(232,120,150,"+(0.35+rnd()*0.35)+")"; ctx.fill();
-      ctx.restore();
-    }
-    starField(ctx,r,90,5150,["#d4af37","#ffffff"],0.98);
-    coverCircle(ctx,r*0.44,"#c9973f",Math.max(1.5,r*0.014));
-    discRing(ctx,r*0.475,Math.max(1,r*0.005),"rgba(255,255,255,0.8)");
-    break;
-  case "peacock":
-    radialBg(ctx,r,[[0,"#0a4a44"],[0.6,"#06332f"],[1,"#031c1a"]]);
-    for(i=0;i<12;i++){
-      a=i/12*Math.PI*2;
-      ctx.save(); ctx.rotate(a); ctx.translate(r*0.70,0);
-      var fg=ctx.createRadialGradient(0,0,0,0,0,r*0.30);
-      fg.addColorStop(0,"rgba(46,230,200,0.55)");
-      fg.addColorStop(0.6,"rgba(20,140,120,0.35)");
-      fg.addColorStop(1,"rgba(10,80,70,0)");
-      ctx.fillStyle=fg;
-      ctx.beginPath(); ctx.ellipse(0,0,r*0.30,r*0.17,0,0,Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0,0,r*0.16,r*0.105,0,0,Math.PI*2);
-      ctx.fillStyle="#0e7a6a"; ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0,0,r*0.11,r*0.075,0,0,Math.PI*2);
-      ctx.fillStyle="#d4af37"; ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0,0,r*0.075,r*0.052,0,0,Math.PI*2);
-      ctx.fillStyle="#123a8a"; ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0,0,r*0.04,r*0.03,0,0,Math.PI*2);
-      ctx.fillStyle="#2ee6c8"; ctx.fill();
-      ctx.restore();
-    }
-    starField(ctx,r,80,9090,["#d4af37","#a8fff0"],0.98);
-    coverCircle(ctx,r*0.40,"#d4af37",Math.max(1.5,r*0.014));
-    break;
-  case "neon":
-    radialBg(ctx,r,[[0,"#10101e"],[0.65,"#0a0a14"],[1,"#05050a"]]);
-    ctx.save();
-    ctx.shadowBlur=r*0.03;
-    [[0.94,"#ff2ea6"],[0.84,"#22d3ee"],[0.72,"#a855f7"],[0.58,"#ff2ea6"]].forEach(function(nr){
-      ctx.shadowColor=nr[1];
-      discRing(ctx,r*nr[0],Math.max(1.5,r*0.011),nr[1]);
-    });
-    ctx.restore();
-    for(i=0;i<60;i++){
-      a=i/60*Math.PI*2;
-      var long=i%5===0;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a)*r*0.885,Math.sin(a)*r*0.885);
-      ctx.lineTo(Math.cos(a)*r*(long?0.815:0.85),Math.sin(a)*r*(long?0.815:0.85));
-      ctx.strokeStyle=i%2?"rgba(34,211,238,0.85)":"rgba(255,46,166,0.85)";
-      ctx.lineWidth=Math.max(1,r*0.006); ctx.stroke();
-    }
-    starField(ctx,r,120,24680,["#ffffff","#ffb0dd","#a8ecff"],0.98);
-    coverCircle(ctx,r*0.42,"#22d3ee",Math.max(1.5,r*0.012));
-    break;
-  case "candy":
-    radialBg(ctx,r,[[0,"#fff6f8"],[1,"#ffd9e6"]]);
-    var candyCols=["#ff4d8d","#ffffff","#3ddcB0".toLowerCase()];
-    for(var arm=0;arm<3;arm++){
-      for(i=0;i<=110;i++){
-        var t=i/110;
-        rad=r*(0.06+0.94*t);
-        a=arm*Math.PI*2/3+t*4.4;
-        ctx.beginPath();
-        ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,r*(0.035+0.115*t),0,Math.PI*2);
-        ctx.fillStyle=candyCols[arm]; ctx.fill();
-      }
-    }
-    rnd=seededRand(13579);
-    for(i=0;i<70;i++){
-      a=rnd()*Math.PI*2; rad=r*(0.4+rnd()*0.58);
-      ctx.save();
-      ctx.translate(Math.cos(a)*rad,Math.sin(a)*rad); ctx.rotate(rnd()*Math.PI);
-      ctx.fillStyle=["#ffd23c","#4dc9ff","#ff7a1a","#a855f7"][(rnd()*4)|0];
-      ctx.fillRect(-r*0.016,-r*0.005,r*0.032,r*0.01);
-      ctx.restore();
-    }
-    coverCircle(ctx,r*0.30,"#ffffff",Math.max(2,r*0.02));
-    discRing(ctx,r*0.30,Math.max(1,r*0.006),"rgba(255,77,141,0.8)");
-    break;
-  case "wood":
-    radialBg(ctx,r,[[0,"#8a5a34"],[0.6,"#6e4423"],[1,"#4a2c14"]]);
-    rnd=seededRand(11223);
-    for(rad=r*0.05;rad<r*1.02;rad+=r*0.042){
-      ctx.beginPath();
-      for(i=0;i<=72;i++){
-        a=i/72*Math.PI*2;
-        var wob=rad+Math.sin(a*3+rad*9/r)*r*0.006+Math.sin(a*7+rad*23/r)*r*0.003;
-        x=Math.cos(a)*wob; y=Math.sin(a)*wob;
-        if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
-      }
-      ctx.closePath();
-      ctx.strokeStyle=rnd()<0.5?"rgba(46,26,10,0.45)":"rgba(214,164,110,0.35)";
-      ctx.lineWidth=Math.max(0.8,r*0.011); ctx.stroke();
-    }
-    [[-0.62,0.4],[0.66,-0.52],[0.3,0.78]].forEach(function(kp){
-      for(i=4;i>0;i--){
-        ctx.beginPath();
-        ctx.ellipse(r*kp[0],r*kp[1],r*0.028*i,r*0.019*i,0.6,0,Math.PI*2);
-        ctx.strokeStyle="rgba(40,22,8,0.55)";
-        ctx.lineWidth=Math.max(0.8,r*0.007); ctx.stroke();
-      }
-    });
-    coverCircle(ctx,r*0.42,"#f0e3c8",Math.max(1.5,r*0.016));
-    discRing(ctx,r*0.455,Math.max(1,r*0.006),"rgba(46,26,10,0.7)");
-    break;
-  case "denim":
-    radialBg(ctx,r,[[0,"#2c4470"],[0.65,"#22355c"],[1,"#16233e"]]);
-    ctx.save();
-    ctx.lineWidth=Math.max(0.6,r*0.004);
-    var sp=r*0.034;
-    for(x=-r*1.5;x<r*1.5;x+=sp){
-      ctx.beginPath(); ctx.moveTo(x,-r); ctx.lineTo(x+r,r);
-      ctx.strokeStyle="rgba(255,255,255,0.07)"; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x,-r); ctx.lineTo(x-r,r);
-      ctx.strokeStyle="rgba(0,0,0,0.16)"; ctx.stroke();
-    }
-    ctx.restore();
-    discRing(ctx,r*0.93,Math.max(1.5,r*0.009),"#e07b2a",[r*0.035,r*0.022]);
-    discRing(ctx,r*0.82,Math.max(1.5,r*0.009),"#e07b2a",[r*0.035,r*0.022]);
-    for(i=0;i<8;i++){
-      a=i/8*Math.PI*2+0.2;
-      ctx.beginPath(); ctx.arc(Math.cos(a)*r*0.875,Math.sin(a)*r*0.875,r*0.018,0,Math.PI*2);
-      ctx.fillStyle="#c47a3a"; ctx.fill();
-      ctx.beginPath(); ctx.arc(Math.cos(a)*r*0.875-r*0.005,Math.sin(a)*r*0.875-r*0.005,r*0.007,0,Math.PI*2);
-      ctx.fillStyle="#f0c090"; ctx.fill();
-    }
-    coverCircle(ctx,r*0.46,"rgba(10,16,32,0.8)",Math.max(1.5,r*0.012));
-    discRing(ctx,r*0.495,Math.max(1.5,r*0.010),"#e07b2a",[r*0.035,r*0.022]);
-    break;
-  case "galaxy":
-    radialBg(ctx,r,[[0,"#1c0b33"],[0.6,"#0d0522"],[1,"#050210"]]);
-    nebulaBlobs(ctx,r,[[-0.45,-0.35,0.85,"150,80,255",0.20],[0.5,0.4,0.8,"255,92,196",0.14],[0.45,-0.55,0.65,"45,212,191",0.12]]);
-    starField(ctx,r,340,998877,["#ffffff","#cfe4ff","#ffd9f2"]);
-    rnd=seededRand(554433);
-    for(var arm2=0;arm2<2;arm2++){
-      for(i=0;i<420;i++){
-        var t2=Math.pow(rnd(),0.8);
-        rad=r*(0.30+0.68*t2);
-        a=arm2*Math.PI+t2*3.6+(rnd()-0.5)*(0.55-0.35*t2);
-        ctx.globalAlpha=0.25+rnd()*0.75;
-        ctx.fillStyle=["#ffffff","#c99aff","#7dd8ff","#ff9ad5"][(rnd()*4)|0];
-        ctx.beginPath();
-        ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,Math.max(0.6,r*(0.002+rnd()*0.007)*(1.2-t2*0.6)),0,Math.PI*2);
-        ctx.fill();
-      }
-    }
-    ctx.globalAlpha=1;
-    coverCircle(ctx,r*0.36,"rgba(201,154,255,0.9)",Math.max(1.5,r*0.012));
-    break;
-  case "ember":
-    radialBg(ctx,r,[[0,"#241008"],[0.6,"#160a05"],[1,"#0a0402"]]);
-    rnd=seededRand(776655);
-    for(i=0;i<64;i++){
-      var ex=(rnd()*2-1)*r, ey=(rnd()*2-1)*r, esz=r*(0.14+rnd()*0.3);
-      ctx.beginPath();
-      var pts=5+((rnd()*3)|0);
-      for(var q=0;q<pts;q++){
-        a=q/pts*Math.PI*2+rnd()*0.5;
-        x=ex+Math.cos(a)*esz*(0.6+rnd()*0.6);
-        y=ey+Math.sin(a)*esz*(0.6+rnd()*0.6);
-        if(q===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
-      }
-      ctx.closePath();
-      ctx.fillStyle="rgba("+(20+rnd()*30|0)+","+(10+rnd()*14|0)+",6,0.85)";
-      ctx.fill();
-      ctx.save();
-      ctx.shadowColor="#ff7a1a"; ctx.shadowBlur=r*0.018;
-      ctx.strokeStyle="rgba(255,"+(110+rnd()*80|0)+",26,"+(0.5+rnd()*0.5)+")";
-      ctx.lineWidth=Math.max(0.8,r*0.004); ctx.stroke();
-      ctx.restore();
-    }
-    for(i=0;i<130;i++){
+  }else if(cfg.surface==="foil"||cfg.surface==="goldfleck"){
+    rnd=seededRand(cfg.surface==="foil"?1357911:2468024);
+    var fcols=cfg.surface==="foil"
+      ?["#ffffff","#ffd9f2","#bfe9ff","#d9c8ff","#fff3b0"]
+      :["#ffe9a8","#f6c453","#fff6d8","#d9a83c"];
+    for(i=0;i<650;i++){
       a=rnd()*Math.PI*2; rad=r*Math.sqrt(rnd());
-      ctx.globalAlpha=0.3+rnd()*0.7;
-      ctx.fillStyle=rnd()<0.6?"#ffb020":"#ff7a1a";
+      ctx.globalAlpha=0.25+rnd()*0.55;
+      ctx.fillStyle=fcols[(rnd()*fcols.length)|0];
       ctx.beginPath();
-      ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,Math.max(0.6,r*(0.002+rnd()*0.005)),0,Math.PI*2);
+      ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,Math.max(0.5,r*(0.0012+rnd()*0.0032)),0,Math.PI*2);
       ctx.fill();
     }
     ctx.globalAlpha=1;
-    var lava=ctx.createRadialGradient(0,0,r*0.40,0,0,r*0.58);
-    lava.addColorStop(0,"rgba(255,150,40,0)");
-    lava.addColorStop(0.4,"rgba(255,122,26,0.75)");
-    lava.addColorStop(1,"rgba(255,80,10,0)");
-    ctx.fillStyle=lava;
-    ctx.beginPath(); ctx.arc(0,0,r*0.58,0,Math.PI*2); ctx.fill();
-    coverCircle(ctx,r*0.44,"rgba(255,170,60,0.95)",Math.max(1.5,r*0.012));
-    break;
-  case "ice":
-    radialBg(ctx,r,[[0,"#eef9fe"],[0.55,"#c4e6f5"],[1,"#8fc6e2"]]);
-    rnd=seededRand(101010);
-    function frost(x0,y0,ang,len,w,depth){
-      if(depth<=0||len<r*0.02)return;
-      var x1=x0+Math.cos(ang)*len, y1=y0+Math.sin(ang)*len;
-      ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
-      ctx.strokeStyle="rgba(255,255,255,0.85)";
-      ctx.lineWidth=Math.max(0.6,w); ctx.lineCap="round"; ctx.stroke();
-      frost(x1,y1,ang-0.55,len*0.62,w*0.7,depth-1);
-      frost(x1,y1,ang+0.55,len*0.62,w*0.7,depth-1);
-      frost(x1,y1,ang+(rnd()-0.5)*0.3,len*0.78,w*0.8,depth-1);
+  }else if(cfg.surface==="frost"){
+    rnd=seededRand(112233);
+    for(i=0;i<7;i++){
+      x=(rnd()*2-1)*r; y=(rnd()*2-1)*r;
+      var fg=ctx.createRadialGradient(x,y,0,x,y,r*(0.35+rnd()*0.4));
+      fg.addColorStop(0,"rgba(255,255,255,0.10)"); fg.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=fg; ctx.fillRect(-r,-r,r*2,r*2);
     }
-    for(i=0;i<14;i++){
-      a=i/14*Math.PI*2+rnd()*0.3;
-      frost(Math.cos(a)*r*0.99,Math.sin(a)*r*0.99,a+Math.PI+(rnd()-0.5)*0.4,
-            r*0.20,Math.max(1,r*0.008),4);
-    }
-    for(i=0;i<26;i++){
-      a=rnd()*Math.PI*2; rad=r*(0.5+rnd()*0.47);
-      x=Math.cos(a)*rad; y=Math.sin(a)*rad;
-      var ss=r*(0.012+rnd()*0.02);
-      ctx.beginPath();
-      ctx.moveTo(x-ss,y); ctx.lineTo(x+ss,y);
-      ctx.moveTo(x,y-ss); ctx.lineTo(x,y+ss);
-      ctx.strokeStyle="rgba(255,255,255,0.95)";
-      ctx.lineWidth=Math.max(0.8,r*0.004); ctx.stroke();
-    }
-    coverCircle(ctx,r*0.44,"rgba(255,255,255,0.95)",Math.max(1.5,r*0.014));
-    discRing(ctx,r*0.475,Math.max(1,r*0.005),"rgba(90,160,200,0.7)");
-    break;
-  case "rainbow":
-    var bands=["#e8262e","#ff7a1a","#ffd23c","#2ecc71","#2e7aff","#8a3ffc"];
-    for(i=0;i<bands.length;i++){
-      ctx.beginPath(); ctx.arc(0,0,r*(1-i*0.105),0,Math.PI*2);
-      ctx.fillStyle=bands[i]; ctx.fill();
-    }
-    rnd=seededRand(202020);
-    for(i=0;i<220;i++){
-      a=rnd()*Math.PI*2; rad=r*(0.90+rnd()*0.09);
-      ctx.globalAlpha=0.25+rnd()*0.4;
+    for(i=0;i<1100;i++){
+      a=rnd()*Math.PI*2; rad=r*Math.sqrt(rnd());
+      ctx.globalAlpha=0.05+rnd()*0.16;
       ctx.fillStyle="#ffffff";
       ctx.beginPath();
-      ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,r*0.008,0,Math.PI*2);
+      ctx.arc(Math.cos(a)*rad,Math.sin(a)*rad,Math.max(0.5,r*(0.001+rnd()*0.0026)),0,Math.PI*2);
       ctx.fill();
     }
     ctx.globalAlpha=1;
-    coverCircle(ctx,r*0.38,"#ffffff",Math.max(2,r*0.02));
-    discRing(ctx,r*0.38,Math.max(1,r*0.006),"rgba(10,10,12,0.85)");
-    break;
   }
 }
 var layerCache={key:"",bg:null,disc:null,top:null,D:0,ox:0,oy:0,ccx:0,ccy:0};
@@ -1166,9 +847,10 @@ function discLayers(W,H){
     roundRectPath(bctx,ox,oy,D,D,r*0.045); bctx.fill();
     bctx.restore();
   }else{
-    aoLayer(bctx,ccx,ccy+r*0.055,r*1.16,0.94,0.16);
-    aoLayer(bctx,ccx,ccy+r*0.04, r*1.07,0.96,0.20);
-    aoLayer(bctx,ccx,ccy+r*0.028,r*1.025,0.98,0.30);
+    var shw=cfg.shadow||1;
+    aoLayer(bctx,ccx,ccy+r*0.055*shw,r*1.16,0.94,0.16*shw);
+    aoLayer(bctx,ccx,ccy+r*0.04*shw, r*1.07,0.96,0.20*shw);
+    aoLayer(bctx,ccx,ccy+r*0.028*shw,r*1.025,0.98,0.30*shw);
   }
   // rotating layer
   var disc=makeCanvas(D,D), dctx=disc.getContext("2d");
@@ -1178,11 +860,11 @@ function discLayers(W,H){
   else{ dctx.beginPath(); dctx.arc(0,0,r,0,Math.PI*2); }
   dctx.clip();
   dctx.fillStyle="#101013"; dctx.fillRect(-r,-r,D,D);
-  if(cfg.art){ paintDesignArt(dctx,r,cfg); }
-  else if(cfg.base==="cover"||square){
+  if(cfg.base==="cover"||square){
     if(state.img)drawCover(dctx,D,true);
     else drawDefaultArt(dctx,r);
     if(cfg.base==="cover"&&cfg.tint){ dctx.fillStyle=cfg.tint; dctx.fillRect(-r,-r,D,D); }
+    if(cfg.surface)paintSurface(dctx,r,cfg);
   }else if(cfg.base==="clear"){
     dctx.clearRect(-r,-r,D,D);
     dctx.fillStyle="rgba(235,242,246,0.13)"; dctx.fillRect(-r,-r,D,D);
@@ -1271,6 +953,26 @@ function discLayers(W,H){
     if(cfg.clear){
       tctx.beginPath(); tctx.arc(0,0,r*0.985,Math.PI*1.08,Math.PI*1.62);
       tctx.strokeStyle="rgba(255,255,255,0.35)"; tctx.lineWidth=Math.max(1,r*0.01); tctx.stroke();
+    }
+    if(cfg.edge){
+      // physical side wall of the pressing, lit from the upper right
+      var eg=tctx.createLinearGradient(-r,-r,r,r);
+      eg.addColorStop(0,cfg.edgeCol); eg.addColorStop(0.55,cfg.edgeCol);
+      eg.addColorStop(1,"rgba(0,0,0,0.9)");
+      tctx.save(); tctx.globalAlpha=cfg.edgeA!=null?cfg.edgeA:1;
+      tctx.beginPath(); tctx.arc(0,0,r*(1-cfg.edge/2),0,Math.PI*2);
+      tctx.strokeStyle=eg; tctx.lineWidth=r*cfg.edge; tctx.stroke();
+      tctx.restore();
+      tctx.beginPath(); tctx.arc(0,0,r*(1-cfg.edge),0,Math.PI*2);
+      tctx.strokeStyle="rgba(255,255,255,0.28)"; tctx.lineWidth=Math.max(1,r*0.005); tctx.stroke();
+      tctx.beginPath(); tctx.arc(0,0,r*(1-cfg.edge-0.008),0,Math.PI*2);
+      tctx.strokeStyle="rgba(0,0,0,0.20)"; tctx.lineWidth=Math.max(1,r*0.008); tctx.stroke();
+    }
+    if(cfg.lip){
+      tctx.beginPath(); tctx.arc(0,0,r*0.932,0,Math.PI*2);
+      tctx.strokeStyle="rgba(255,255,255,0.30)"; tctx.lineWidth=Math.max(1,r*0.006); tctx.stroke();
+      tctx.beginPath(); tctx.arc(0,0,r*0.945,0,Math.PI*2);
+      tctx.strokeStyle="rgba(0,0,0,0.28)"; tctx.lineWidth=Math.max(1,r*0.008); tctx.stroke();
     }
     // thin rim, as in the reference
     tctx.beginPath(); tctx.arc(0,0,r-Math.max(0.5,M*0.0009),0,Math.PI*2);
@@ -1467,6 +1169,8 @@ var GL_FRAG=[
 "uniform float uFxAmt; uniform vec3 uFxCol;",
 "uniform float uPeak; uniform float uPow; uniform float uTint;",
 "uniform float uGroove; uniform float uBase; uniform float uFreq; uniform float uHue;",
+"uniform float uEdgeW; uniform vec3 uEdgeCol; uniform float uEdgeA;",
+"uniform float uLip; uniform float uShadow; uniform vec4 uBandPos; uniform float uBandAmt; uniform float uBand5;",
 "vec3 pal(float i){",
 " if(i<0.5)return vec3(255.0,92.0,92.0)/255.0;",
 " if(i<1.5)return vec3(255.0,172.0,82.0)/255.0;",
@@ -1533,8 +1237,8 @@ GL_BG_SRC,
 " float sd=shapeSd(d);",
 " float shape=1.0-smoothstep(-aa,aa,sd);",
 " float sdSh=shapeSd(d-vec2(0.0,0.045));",
-" float shadow=smoothstep(0.16,-0.03,sdSh)*0.34*mix(1.0,0.45,uGlow);",
-" float contact=exp(-max(sd,0.0)*20.0)*0.14;",
+" float shadow=smoothstep(0.16,-0.03,sdSh)*0.34*mix(1.0,0.45,uGlow)*uShadow;",
+" float contact=exp(-max(sd,0.0)*20.0)*0.14*uShadow;",
 /* Animated background behind the disc (skipped well inside the disc,
    where it cannot be seen, except through the clear glass design). */
 " vec3 col=uBg;",
@@ -1575,7 +1279,7 @@ GL_BG_SRC,
 " float slopeCoarse=(cos(phaseC)+0.35*0.59*cos(phaseC*0.59+0.9))/1.35;",
 " float slope=(slopeFine*aaFine+slopeCoarse*0.55*grooveAA)/1.30;",
 " float macroGroove=sin(sr*6.2831853*13.0+1.7);",
-" float bands=min(band(sr,0.36,0.009)+band(sr,0.54,0.009)+band(sr,0.71,0.009)+band(sr,0.86,0.009),1.0);",
+" float bands=min(band(sr,uBandPos.x,0.009)+band(sr,uBandPos.y,0.009)+band(sr,uBandPos.z,0.009)+band(sr,uBandPos.w,0.009)+band(sr,uBand5,0.009),1.0)*uBandAmt;",
 /* Micro-scratches fixed in the glass surface (disc-local noise): as the
    disc spins they sweep through the fixed light wedges, so the
    reflection shimmers and moves instead of looking painted on. */
@@ -1682,6 +1386,16 @@ GL_BG_SRC,
 " float glassRim=uSquare>0.5?band(sd,-0.008,0.007):band(r,0.991,0.007);",
 " col=mix(col,mix(vec3(0.55,0.72,0.78),vec3(0.97,1.0,1.0),",
 "         clamp(0.5+0.5*dot(bevelDir,axis),0.0,1.0)),glassRim*0.38*shape);",
+" if(uEdgeW>0.001){",
+"  float edgeM=smoothstep(1.0-uEdgeW-aa,1.0-uEdgeW+aa,r);",
+"  float edgeLight=(0.45+0.75*clamp(0.5+0.5*dot(er,axis),0.0,1.0))",
+"                 *(0.72+0.38*clamp(0.5-0.5*er.y,0.0,1.0));",
+"  vec3 edgeCol=uEdgeCol*edgeLight+lightCol*band(r,1.0-uEdgeW,0.006)*0.35;",
+"  col=mix(col,edgeCol,edgeM*uEdgeA*shape);",
+"  col*=1.0-band(r,1.0-uEdgeW-0.008,0.007)*0.18*shape;}",
+" if(uLip>0.5){",
+"  col+=vec3(1.0)*band(r,0.932,0.005)*clamp(0.5+0.5*dot(er,axis),0.0,1.0)*0.22*shape;",
+"  col*=1.0-band(r,0.945,0.006)*0.20*shape;}",
 " if(uLabelR>0.01){",
 "  col*=1.0-band(r,uLabelR,0.007)*0.10*shape;",
 "  col+=vec3(1.0)*band(r,uLabelR*0.985,0.005)*max(dot(er,axis),0.0)*0.05*shape;}",
@@ -1737,7 +1451,7 @@ function glProgram(G,style){
   var locs={};
   ["uTex","uRes","uCenter","uRadius","uBg","uRot","uSquare","uHoleR","uHubR",
    "uLabelR","uGlow","uClear","uRim","uFxAmt","uFxCol","uPeak","uPow","uTint","uGroove","uBase",
-   "uFreq","uHue","uBgStyle","uBgPhase","uBgTex","uBgFx","uBgAccent",
+   "uFreq","uHue","uEdgeW","uEdgeCol","uEdgeA","uLip","uShadow","uBandPos","uBandAmt","uBand5","uBgStyle","uBgPhase","uBgTex","uBgFx","uBgAccent",
    "uBgZoom","uBgReady","uBgPalA","uBgPalB","uBgPalC","uBgPattern",
    "uBgSeed"].forEach(function(n){
      locs[n]=gl.getUniformLocation(prog,n);});
@@ -1874,6 +1588,15 @@ function drawDiscGL(ctx,W,H,t,L,cfg){
     gl.uniform1f(u.uBase,sh.base);
     gl.uniform1f(u.uFreq,sh.freq||100);
     gl.uniform1f(u.uHue,sh.hue||0);
+    var ec=hexRgb(cfg.edgeCol||"#000000"), bp=cfg.bands||[0.36,0.54,0.71,0.86];
+    gl.uniform1f(u.uEdgeW,cfg.edge||0);
+    gl.uniform3f(u.uEdgeCol,ec[0],ec[1],ec[2]);
+    gl.uniform1f(u.uEdgeA,cfg.edgeA!=null?cfg.edgeA:1);
+    gl.uniform1f(u.uLip,cfg.lip?1:0);
+    gl.uniform1f(u.uShadow,cfg.shadow||1);
+    gl.uniform4f(u.uBandPos,bp[0],bp[1],bp[2],bp.length>3?bp[3]:9);
+    gl.uniform1f(u.uBandAmt,cfg.bandAmt!=null?cfg.bandAmt:1);
+    gl.uniform1f(u.uBand5,bp.length>4?bp[4]:9);
     gl.drawArrays(gl.TRIANGLES,0,3);
     ctx.drawImage(cv,0,0);
     return true;
