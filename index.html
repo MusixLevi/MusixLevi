@@ -135,16 +135,18 @@
   .cancelbtn{width:100%;min-height:44px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:800}
   .result{display:none;margin-top:14px}
   .result.on{display:block}
+  .resulthead{margin:0 0 10px;font-size:15px;font-weight:900;line-height:1.35}
+  .resulthead .when{color:var(--mut);font-weight:600;font-size:12.5px}
+  .result .note{min-height:0}
   .result video{display:block;width:100%;max-height:72vh;object-fit:contain;background:#000;border-radius:12px;border:1px solid var(--line)}
   .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
   .meta div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
   .meta .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:800}
   .meta .v{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:13px;margin-top:3px;word-break:break-word}
-  .dlrow{display:grid;gap:9px;margin-top:10px}
-  @media(min-width:560px){.dlrow{grid-template-columns:1fr 1fr}}
-  .dl{display:grid;place-items:center;min-height:50px;border-radius:12px;text-decoration:none;font-weight:900;font-size:15px;padding:9px;text-align:center}
-  .dl.primary{background:var(--good);color:#04150b;border:0;width:100%}
-  .dl.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line);width:100%}
+  .dlrow{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
+  .dl{display:grid;place-items:center;min-height:50px;border-radius:12px;text-decoration:none;font-weight:900;font-size:15px;padding:9px;text-align:center;flex:1 1 150px}
+  .dl.primary{background:var(--good);color:#04150b;border:0;flex-grow:1.5}
+  .dl.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
   .err{display:none;margin-top:12px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.45);
     color:#ffc9c9;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.55}
   .err.on{display:block}
@@ -284,7 +286,8 @@
         </div>
 
         <div class="result" id="resultBox">
-          <video id="resultVideo" controls playsinline loop></video>
+          <p class="resulthead" id="rHead">Rendered video — ready to download</p>
+          <video id="resultVideo" controls playsinline loop preload="none" hidden></video>
           <div class="meta">
             <div><div class="k">File</div><div class="v" id="rFmt">—</div></div>
             <div><div class="k">Size</div><div class="v" id="rSize">—</div></div>
@@ -294,8 +297,10 @@
           <div class="dlrow" id="dlRow">
             <a class="dl primary" id="downloadBtn" href="#" download="spinning-vinyl.mp4">Download video</a>
             <button class="dl ghost" id="shareBtn" type="button" hidden>Save / Share…</button>
+            <button class="dl ghost" id="previewBtn" type="button">▶&ensp;Preview</button>
           </div>
-          <p class="note">On iPhone, if Download opens the video instead of saving it, tap <b>Save / Share…</b> and choose <b>Save Video</b> / <b>Save to Files</b>.</p>
+          <p class="note" id="rKept">Kept on this device until you render another video — refresh the page and it will still be here to download. Rendering a new video replaces it; nothing removes it before then.</p>
+          <p class="note">On iPhone, if Download opens the video instead of saving it, tap <b>Save / Share…</b> and choose <b>Save Video</b> / <b>Save to Files</b>. Even if the page refreshes, your rendered video above stays ready to download.</p>
         </div>
       </section>
     </div>
@@ -2031,9 +2036,229 @@ stage.addEventListener("drop",function(e){
 
 /* ---------- export ---------- */
 var cancelExport=false, resultURL="", resultFile=null;
+var resultMeta=null, resultPersisted=false, resultPreviewLoaded=false;
 function fileBase(){
   return "spinning-vinyl-"+state.design+
     (state.bgStyle?"-"+BG_STYLES[state.bgStyle].id:"")+"-";
+}
+
+/* ---------- rendered-video vault: the download survives a refresh ----------
+   A finished render used to live only in memory as a blob URL, so if the
+   page refreshed (or the phone killed and reloaded it under memory
+   pressure from a 4K render) the video was gone before it could be
+   downloaded. Now every finished render is written to a single slot in
+   IndexedDB on this device before its download is shown, and restored
+   on page load. The slot is only overwritten once a NEW render has
+   fully succeeded — starting, cancelling or failing a render never
+   removes the previous video, and the write is one transaction, so an
+   interrupted save leaves the previous video intact too.
+   The preview player is never loaded automatically: decoding a 4K file
+   the moment it appears (or on every refresh) is exactly the kind of
+   memory spike that gets the page reloaded. Download and Save/Share
+   work without it; Preview loads the player only when tapped. */
+var VAULT_DB="spinning-vinyl-video-maker", VAULT_STORE="renders", VAULT_KEY="latest";
+function vaultOpen(){
+  return new Promise(function(resolve,reject){
+    if(!window.indexedDB){reject(new Error("IndexedDB unavailable"));return;}
+    var req;
+    try{req=indexedDB.open(VAULT_DB,1);}catch(e){reject(e);return;}
+    req.onupgradeneeded=function(){
+      var db=req.result;
+      if(!db.objectStoreNames.contains(VAULT_STORE))db.createObjectStore(VAULT_STORE);
+    };
+    req.onsuccess=function(){resolve(req.result);};
+    req.onerror=function(){reject(req.error||new Error("vault open failed"));};
+    req.onblocked=function(){reject(new Error("vault blocked"));};
+  });
+}
+function vaultRequest(mode,makeReq){
+  return vaultOpen().then(function(db){
+    return new Promise(function(resolve,reject){
+      var tx,req,result;
+      try{
+        tx=db.transaction(VAULT_STORE,mode);
+        req=makeReq(tx.objectStore(VAULT_STORE));
+      }catch(e){try{db.close();}catch(e2){} reject(e);return;}
+      req.onsuccess=function(){result=req.result;};
+      req.onerror=function(){/* the transaction handlers below reject */};
+      tx.oncomplete=function(){try{db.close();}catch(e){} resolve(result);};
+      tx.onerror=function(){try{db.close();}catch(e){}
+        reject(tx.error||req.error||new Error("vault failed"));};
+      tx.onabort=function(){try{db.close();}catch(e){}
+        reject(tx.error||req.error||new Error("vault aborted"));};
+    });
+  });
+}
+function withTimeout(p,ms){
+  return Promise.race([p,new Promise(function(resolve,reject){
+    setTimeout(function(){reject(new Error("vault timeout"));},ms);
+  })]);
+}
+/* Returns "saved", or why not: "quota", "timeout", "unavailable", "error". */
+async function vaultSave(record){
+  if(!window.indexedDB)return "unavailable";
+  try{
+    if(navigator.storage&&navigator.storage.estimate){
+      var est=await withTimeout(navigator.storage.estimate(),5000);
+      if(est&&est.quota){
+        /* Overwriting the previous render frees its space, so it counts
+           as available. Only skip the save when the file clearly cannot
+           fit — the in-memory download is shown either way. */
+        var free=est.quota-(est.usage||0)+
+          (resultPersisted&&resultMeta?(resultMeta.size||0):0);
+        if(record.size>free)return "quota";
+      }
+    }
+  }catch(e){}
+  try{
+    await withTimeout(
+      vaultRequest("readwrite",function(s){return s.put(record,VAULT_KEY);}),
+      Math.min(180000,20000+record.size/10000));
+    return "saved";
+  }catch(e){
+    if(e&&e.name==="QuotaExceededError")return "quota";
+    if(e&&e.message==="vault timeout")return "timeout";
+    return "error";
+  }
+}
+async function vaultLoad(){
+  return withTimeout(
+    vaultRequest("readonly",function(s){return s.get(VAULT_KEY);}),30000);
+}
+async function vaultClear(){
+  try{
+    await withTimeout(
+      vaultRequest("readwrite",function(s){return s.delete(VAULT_KEY);}),15000);
+    return true;
+  }catch(e){return false;}
+}
+function fmtSavedAt(ts){
+  try{
+    return new Date(ts).toLocaleString(undefined,
+      {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  }catch(e){return "";}
+}
+function unloadPreview(){
+  var v=$("resultVideo");
+  try{v.pause();}catch(e){}
+  if(v.getAttribute("src")){v.removeAttribute("src");try{v.load();}catch(e){}}
+  v.hidden=true; resultPreviewLoaded=false;
+  $("previewBtn").innerHTML="▶&ensp;Preview";
+}
+$("previewBtn").addEventListener("click",function(){
+  if(!resultURL)return;
+  var v=$("resultVideo");
+  if(v.hidden){
+    v.hidden=false;
+    if(!resultPreviewLoaded){v.src=resultURL;resultPreviewLoaded=true;}
+    this.textContent="Hide preview";
+    var p=null;
+    try{p=v.play();}catch(e){}
+    if(p&&p.catch)p.catch(function(){});
+  }else{
+    try{v.pause();}catch(e){}
+    v.hidden=true;
+    this.innerHTML="▶&ensp;Preview";
+  }
+});
+function presentResult(record,persisted,head,scroll){
+  unloadPreview(); /* free any old preview decoder before swapping files */
+  var oldURL=resultURL;
+  resultMeta=record; resultPersisted=!!persisted;
+  resultURL=URL.createObjectURL(record.blob);
+  resultFile=null;
+  try{
+    resultFile=(record.blob instanceof File&&record.blob.name===record.fname)
+      ?record.blob
+      :new File([record.blob],record.fname,
+        {type:record.type||record.blob.type||"video/mp4"});
+  }catch(e){}
+  var v=$("resultVideo");
+  v.style.display="";
+  v.style.aspectRatio=(record.w&&record.h)?record.w+"/"+record.h:"16/9";
+  $("dlRow").style.display="";
+  $("previewBtn").hidden=false;
+  var ext=(record.fname.split(".").pop()||"mp4").toUpperCase();
+  var dl=$("downloadBtn");
+  dl.href=resultURL; dl.setAttribute("download",record.fname);
+  dl.innerHTML="⬇&ensp;Download "+ext+" ("+fmtBytes(record.size||record.blob.size)+")";
+  var canShare=false;
+  try{canShare=!!(resultFile&&navigator.canShare&&
+    navigator.canShare({files:[resultFile]}));}catch(e){}
+  $("shareBtn").hidden=!canShare;
+  $("rHead").textContent=head;
+  $("rFmt").textContent=record.fmt||"—";
+  $("rSize").textContent=fmtBytes(record.size||record.blob.size);
+  $("rFrames").textContent=record.frames||"—";
+  $("rNote").textContent=record.note||"";
+  $("rKept").textContent=persisted
+    ?"Kept on this device until you render another video — refresh the page and it will still be here to download. Rendering a new video replaces it; nothing removes it before then."
+    :"Download it now to be safe — this browser could not confirm a kept copy for after a refresh (storage may be full or unavailable), so a refresh may lose it. Rendering a new video replaces it.";
+  $("resultBox").classList.add("on");
+  if(oldURL&&oldURL!==resultURL)URL.revokeObjectURL(oldURL);
+  if(scroll)$("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+/* Save first, show second: the download only appears once the kept copy
+   is confirmed, so a refresh at any point after this still finds it.
+   The presented blob is read back from the vault — a file-backed copy —
+   so the in-memory render can be freed instead of held for the session. */
+async function finishResult(blob,meta){
+  if($("progressBox").classList.contains("on")){
+    $("barFill").style.width="100%"; $("pPct").textContent="100%";
+    $("pNote").textContent="Rendered — keeping your download ready, even if the page refreshes…";
+    $("exportBtn").textContent="Keeping download ready…";
+    $("cancelBtn").style.display="none"; /* render is done; nothing to cancel */
+  }
+  var record={blob:blob,fname:meta.fname,
+    type:meta.type||blob.type||"video/mp4",size:blob.size,
+    fmt:meta.fmt,frames:meta.frames,note:meta.note,
+    w:meta.w,h:meta.h,savedAt:Date.now()};
+  var saveState=await vaultSave(record);
+  var persisted=saveState==="saved";
+  if(!persisted){
+    /* The new render succeeded, so the previous one is replaced now —
+       clear it so it cannot reappear after a refresh labelled as the
+       last render. Clearing may also free the space that blocked this
+       save, so retry once (never after a timeout: that write may still
+       land, and the clear above is queued behind it either way). */
+    var cleared=await vaultClear();
+    if(cleared&&(saveState==="quota"||saveState==="error")){
+      saveState=await vaultSave(record);
+      persisted=saveState==="saved";
+    }
+  }
+  if(persisted){
+    try{
+      var stored=await vaultLoad();
+      if(stored&&stored.blob&&stored.blob.size===record.size&&
+         stored.savedAt===record.savedAt)record=stored;
+    }catch(e){}
+  }
+  presentResult(record,persisted,"Rendered video — ready to download",true);
+  return persisted;
+}
+async function restoreSavedRender(){
+  try{
+    var rec=await vaultLoad();
+    if(!rec||!rec.blob||!rec.blob.size||!rec.fname)return;
+    if(resultMeta||state.exporting)return; /* a fresh render already won */
+    var when=rec.savedAt?fmtSavedAt(rec.savedAt):"";
+    presentResult(rec,true,
+      "Your last rendered video — ready to download"+
+      (when?" · rendered "+when:""),false);
+  }catch(e){/* no kept render, or storage unavailable: nothing to show */}
+}
+/* While a new video renders, the previous one stays downloadable below
+   the progress bar. Only its preview player is unloaded, to give the
+   render the memory; the file itself is replaced only on success. */
+function parkPreviousResult(){
+  if(!resultMeta)return;
+  unloadPreview();
+  $("rHead").textContent="Previous rendered video — still ready to download";
+}
+function keptSuffix(){
+  return resultMeta
+    ?" Your previous rendered video is still ready to download below.":"";
 }
 $("cancelBtn").addEventListener("click",function(){cancelExport=true});
 
@@ -2041,6 +2266,7 @@ $("exportBtn").addEventListener("click",function(){ exportVideo(); });
 
 function exportVideo(){
   if(state.exporting)return;
+  $("cancelBtn").style.display="";
   var bgRec=bgImageFor(state.bgStyle);
   if(bgRec&&!bgRec.ready&&!bgRec.failed){
     showErr("Loading the background texture…");
@@ -2072,7 +2298,7 @@ function exportRealtime(warnMsg){
   setPlaying(false);
   state.exporting=true; cancelExport=false;
   $("exportBtn").disabled=true; $("exportBtn").textContent="Rendering… keep this tab open";
-  $("resultBox").classList.remove("on");
+  parkPreviousResult(); /* previous download stays put until this succeeds */
   $("progressBox").classList.add("on");
   $("pNote").textContent="Recording in real time — keep this tab open and the screen on until it finishes.";
 
@@ -2081,16 +2307,16 @@ function exportRealtime(warnMsg){
   var ctx=canvas.getContext("2d",{alpha:false});
   drawDisc(ctx,W,H,0);
 
+  var actx=null, audioNodes=[];
   var stream;
   try{ stream=canvas.captureStream(fps); }
   catch(e){ return fail("Your browser refused a "+W+"×"+H+" capture stream. Try 2160 or 1080 resolution."); }
 
-  var actx=null, audioNodes=[];
   function fail(msg){
     state.exporting=false;
     $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
     $("progressBox").classList.remove("on");
-    showErr(msg);
+    showErr(msg+keptSuffix());
     cleanupAudio();
   }
   function cleanupAudio(){
@@ -2119,38 +2345,46 @@ function exportRealtime(warnMsg){
       navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
     }
     rec.ondataavailable=function(e){ if(e.data&&e.data.size)chunks.push(e.data); };
-    rec.onstop=function(){
+    rec.onstop=async function(){
       if(timer)clearInterval(timer);
       if(wakeLock){try{wakeLock.release()}catch(e){}}
       cleanupAudio();
-      state.exporting=false;
-      $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
-      $("progressBox").classList.remove("on");
-      if(cancelExport){ showErr("Export cancelled — no file was made."); return; }
+      function done(){
+        state.exporting=false;
+        $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
+        $("progressBox").classList.remove("on");
+      }
+      if(cancelExport){
+        done();
+        showErr("Export cancelled — no new file was made."+keptSuffix());
+        return;
+      }
       var type=(rec.mimeType||mime.m||"video/webm").split(";")[0];
       var ext=type.indexOf("mp4")>=0?"mp4":"webm";
       var blob=new Blob(chunks,{type:type});
-      if(!blob.size){ showErr("The recording came out empty — this can happen if the tab was hidden. Keep the tab visible and try again, or lower the resolution."); return; }
-      if(resultURL)URL.revokeObjectURL(resultURL);
-      resultURL=URL.createObjectURL(blob);
-      var fname=fileBase()+W+"x"+H+"-"+fps+"fps."+ext;
-      resultFile=null;
-      try{ resultFile=new File([blob],fname,{type:type}); }catch(e){}
-      var v=$("resultVideo"); v.style.aspectRatio=W+"/"+H; v.src=resultURL;
-      var dl=$("downloadBtn"); dl.href=resultURL; dl.setAttribute("download",fname);
-      dl.innerHTML="⬇&ensp;Download "+ext.toUpperCase()+" ("+fmtBytes(blob.size)+")";
-      var canShare=false;
-      try{ canShare=!!(resultFile&&navigator.canShare&&navigator.canShare({files:[resultFile]})); }catch(e){}
-      $("shareBtn").hidden=!canShare;
+      chunks=null; /* the blob holds the bytes now; drop the chunk refs */
+      if(!blob.size){
+        done();
+        showErr("The recording came out empty — this can happen if the tab was hidden. Keep the tab visible and try again, or lower the resolution."+keptSuffix());
+        return;
+      }
       var actualFps=frames/Math.max(0.001,dur);
-      $("rFmt").textContent=ext.toUpperCase()+" · "+state.ratio+" · "+W+"×"+H;
-      $("rSize").textContent=fmtBytes(blob.size);
-      $("rFrames").textContent=frames+" ("+actualFps.toFixed(0)+" fps)";
-      $("rNote").textContent="Done: "+fmtT(dur)+" video, "+state.turns+(state.turns===1?" turn":" turns")+" at "+(Math.round(loopSecPerTurn()*100)/100)+"s per turn — loops seamlessly when duplicated"+
-        (state.audioFile?", with your audio.":", silent.")+
-        (actualFps<fps*0.85?" This was a real-time recording (no frame-by-frame encoder in this browser) and your device drew about "+actualFps.toFixed(0)+" unique frames per second instead of the "+fps+"fps you picked — lower the resolution for a higher frame rate here.":"");
-      $("resultBox").classList.add("on");
-      $("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
+      var meta={
+        fname:fileBase()+W+"x"+H+"-"+fps+"fps."+ext,type:type,w:W,h:H,
+        fmt:ext.toUpperCase()+" · "+state.ratio+" · "+W+"×"+H,
+        frames:frames+" ("+actualFps.toFixed(0)+" fps)",
+        note:"Done: "+fmtT(dur)+" video, "+state.turns+(state.turns===1?" turn":" turns")+" at "+(Math.round(loopSecPerTurn()*100)/100)+"s per turn — loops seamlessly when duplicated"+
+          (state.audioFile?", with your audio.":", silent.")+
+          (actualFps<fps*0.85?" This was a real-time recording (no frame-by-frame encoder in this browser) and your device drew about "+actualFps.toFixed(0)+" unique frames per second instead of the "+fps+"fps you picked — lower the resolution for a higher frame rate here.":"")
+      };
+      /* Free the capture canvas/stream before the kept-copy save, and
+         keep the progress UI up until the download is safely shown. */
+      try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+      try{canvas.width=1;canvas.height=1;}catch(e){}
+      var finishing=finishResult(blob,meta);
+      blob=null;
+      try{await finishing;}catch(e){}
+      done();
     };
     rec.onerror=function(){ if(timer)clearInterval(timer); fail("Recording error in this browser. Try a lower resolution or frame rate."); };
 
@@ -2193,7 +2427,7 @@ function exportRealtime(warnMsg){
   state.audioFile.arrayBuffer().then(function(buf){
     return actx.decodeAudioData(buf);
   }).then(function(buffer){
-    if(cancelExport){cleanupAudio();state.exporting=false;$("exportBtn").disabled=false;$("progressBox").classList.remove("on");return}
+    if(cancelExport){cleanupAudio();state.exporting=false;$("exportBtn").disabled=false;$("exportBtn").innerHTML="⬇&ensp;Export";$("progressBox").classList.remove("on");showErr("Export cancelled — no new file was made."+keptSuffix());return}
     var src=actx.createBufferSource(); src.buffer=buffer;
     var gain=actx.createGain(); gain.gain.value=1;
     src.connect(gain); gain.connect(dest);
@@ -2364,34 +2598,13 @@ async function prepareAudio(dur){
   return {buffer:buffer,channels:channels,config:config,sampleRate:buffer.sampleRate,muxCodec:muxCodec,label:label};
 }
 
-function finishResult(blob,W,H,fps,frames,framesLabel,note,codecLabel){
-  if(resultURL)URL.revokeObjectURL(resultURL);
-  resultURL=URL.createObjectURL(blob);
-  var fname=fileBase()+W+"x"+H+"-"+fps+"fps.mp4";
-  resultFile=null;
-  try{ resultFile=new File([blob],fname,{type:"video/mp4"}); }catch(e){}
-  var v=$("resultVideo"); v.style.display=""; v.style.aspectRatio=W+"/"+H; v.src=resultURL;
-  $("dlRow").style.display="";
-  var dl=$("downloadBtn"); dl.href=resultURL; dl.setAttribute("download",fname);
-  dl.innerHTML="⬇&ensp;Download MP4 ("+fmtBytes(blob.size)+")";
-  var canShare=false;
-  try{ canShare=!!(resultFile&&navigator.canShare&&navigator.canShare({files:[resultFile]})); }catch(e){}
-  $("shareBtn").hidden=!canShare;
-  $("rFmt").textContent="MP4 · "+(codecLabel||"H.264")+" · "+state.ratio+" · "+W+"×"+H+" · "+fps+"fps";
-  $("rSize").textContent=fmtBytes(blob.size);
-  $("rFrames").textContent=framesLabel;
-  $("rNote").textContent=note;
-  $("resultBox").classList.add("on");
-  $("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-
 async function exportOffline(){
   showErr("");
   setPlaying(false);
   syncLoopTurns();
   state.exporting=true; cancelExport=false;
   $("exportBtn").disabled=true; $("exportBtn").textContent="Rendering one loop…";
-  $("resultBox").classList.remove("on");
+  parkPreviousResult(); /* previous download stays put until this succeeds */
   $("progressBox").classList.add("on");
   var dims=dimsFor(state.res), W=dims.w, H=dims.h, fps=state.fps, dur=state.duration;
   var plan=state.loopPlan, loopFrames=plan.loopFrames, repeats=plan.repeats;
@@ -2694,14 +2907,14 @@ async function exportOffline(){
       :"Rendered the full "+fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+" frames). ";
     if(streamWritable){
       await streamWritable.close(); streamDone=true;
+      /* The new video is safely on disk, so only now does it replace the
+         previous kept render. */
+      var cleared=await vaultClear();
+      unloadPreview();
+      if(resultURL)URL.revokeObjectURL(resultURL);
+      resultURL=""; resultFile=null; resultMeta=null; resultPersisted=false;
       var framesTxt=chunks.toLocaleString()+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps";
-      $("resultVideo").style.display="none";
-      $("dlRow").style.display="none";
-      $("shareBtn").hidden=true;
-      $("rFmt").textContent="MP4 · "+picked.label+" · "+W+"×"+H+" · "+fps+"fps";
-      $("rSize").textContent="~"+fmtBytes(estBytes);
-      $("rFrames").textContent=framesTxt;
-      $("rNote").textContent="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
+      var streamNote="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
         " video, "+turnsTxt+", loops seamlessly) saved straight to "+streamName+" on your device. "+
         loopTxt+
         (hasAudio?"Audio mixed in as "+audio.label+".":"Silent.")+
@@ -2709,28 +2922,54 @@ async function exportOffline(){
         " (loop rendered in "+fmtT(renderedSecs)+")."+
         (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
         (audio&&audio.warning?" "+audio.warning:"");
+      muxer=null; audio=null; audioJob=null;
+      try{canvas.width=1;canvas.height=1;}catch(e){}
+      $("rHead").textContent="Rendered video — saved to your device";
+      $("resultVideo").style.display="none";
+      $("dlRow").style.display="none";
+      $("shareBtn").hidden=true;
+      $("previewBtn").hidden=true;
+      $("rFmt").textContent="MP4 · "+picked.label+" · "+W+"×"+H+" · "+fps+"fps";
+      $("rSize").textContent="~"+fmtBytes(estBytes);
+      $("rFrames").textContent=framesTxt;
+      $("rNote").textContent=streamNote;
+      $("rKept").textContent=cleared
+        ?"This one was saved straight to your device, so there is no kept copy here to download after a refresh — it replaced your previous kept video."
+        :"This one was saved straight to your device, so there is no kept copy of it here to download after a refresh.";
       $("resultBox").classList.add("on");
       $("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
       return;
     }
     var blob=new Blob([muxer.target.buffer],{type:"video/mp4"});
     if(!blob.size)throw new Error("The encoded file came out empty. Try a lower resolution or frame rate.");
-    finishResult(blob,W,H,fps,chunks,
-      chunks.toLocaleString()+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps",
-      "Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames stamped 1/"+fps+"s apart at "+W+"×"+H+
-      " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+
-      (Math.round(plan.loopDur/plan.turnsPerLoop*100)/100)+"s per turn — loops seamlessly). "+
-      loopTxt+
-      (hasAudio?"Audio mixed in as "+audio.label+".":"Silent.")+
-      " Finished in "+fmtT((performance.now()-startAt)/1000)+
-      " (loop rendered in "+fmtT(renderedSecs)+")."+
-      (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
-      (picked.label!=="H.264"?" Encoded as "+picked.label+" because this browser has no H.264 encoder — it plays in Chrome/Android; for iPhone, export in Chrome or Safari for H.264.":"")+
-      (audio&&audio.warning?" "+audio.warning:""),picked.label);
+    var meta={
+      fname:fileBase()+W+"x"+H+"-"+fps+"fps.mp4",type:"video/mp4",w:W,h:H,
+      fmt:"MP4 · "+picked.label+" · "+state.ratio+" · "+W+"×"+H+" · "+fps+"fps",
+      frames:chunks.toLocaleString()+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps",
+      note:"Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames stamped 1/"+fps+"s apart at "+W+"×"+H+
+        " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+
+        (Math.round(plan.loopDur/plan.turnsPerLoop*100)/100)+"s per turn — loops seamlessly). "+
+        loopTxt+
+        (hasAudio?"Audio mixed in as "+audio.label+".":"Silent.")+
+        " Finished in "+fmtT((performance.now()-startAt)/1000)+
+        " (loop rendered in "+fmtT(renderedSecs)+")."+
+        (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
+        (picked.label!=="H.264"?" Encoded as "+picked.label+" because this browser has no H.264 encoder — it plays in Chrome/Android; for iPhone, export in Chrome or Safari for H.264.":"")+
+        (audio&&audio.warning?" "+audio.warning:"")
+    };
+    /* Free the muxer buffer, decoded audio and export canvas before the
+       kept-copy save, so saving never stacks on top of render memory —
+       that spike is what got the page reloaded at the finish line. */
+    muxer=null; audio=null; audioJob=null;
+    try{canvas.width=1;canvas.height=1;}catch(e){}
+    var finishing=finishResult(blob,meta);
+    blob=null;
+    await finishing;
   }catch(e){
     if(streamWritable&&!streamDone){ try{await streamWritable.abort()}catch(e2){} }
-    if(cancelExport||e==="CANCELLED"||(e&&e.name==="AbortError"))showErr("Export cancelled — no file was made.");
-    else showErr((e&&e.message)?e.message:"Export failed in this browser. Try a lower resolution or frame rate.");
+    if(cancelExport||e==="CANCELLED"||(e&&e.name==="AbortError"))
+      showErr("Export cancelled — no new file was made."+keptSuffix());
+    else showErr(((e&&e.message)?e.message:"Export failed in this browser. Try a lower resolution or frame rate.")+keptSuffix());
   }finally{
     if(venc){try{venc.close()}catch(e){}}
     if(aenc){try{aenc.close()}catch(e){}}
@@ -2918,6 +3157,7 @@ function selectBgStyle(i){
 
 refreshControls();
 setPlaying(true);
+restoreSavedRender(); /* last rendered video, still ready to download */
 })();
 </script>
 </body>
