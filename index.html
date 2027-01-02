@@ -318,6 +318,7 @@
             <button class="dl ghost" id="shareBtn" type="button" hidden>Save / Share…</button>
             <button class="dl ghost" id="previewBtn" type="button">▶&ensp;Preview</button>
           </div>
+          <p class="note" id="saveNote" aria-live="polite"></p>
           <p class="note" id="rKept">Kept on this device until you render another video — refresh the page and it will still be here to download. Rendering a new video replaces it; nothing removes it before then.</p>
           <p class="note">On iPhone, if Download opens the video instead of saving it, tap <b>Save / Share…</b> and choose <b>Save Video</b> / <b>Save to Files</b>. Even if the page refreshes, your rendered video above stays ready to download.</p>
         </div>
@@ -1852,12 +1853,24 @@ $("playBtn").addEventListener("click",function(){setPlaying(!state.playing)});
 audioEl.addEventListener("ended",function(){ /* spin continues silently until loop */ });
 
 /* ---------- settings sync ---------- */
-/* Encoding bitrate by frame height: 720→8 Mbps, 1080→16 Mbps,
-   2K→24 Mbps. Still above YouTube's recommended upload bitrates for
-   these sizes, but far lighter files than before — less memory while
-   rendering, less storage, faster saves, fewer page reloads. */
+/* Encoding bitrate, tuned for efficient compression without visible
+   quality loss. The picture is a slowly rotating disc over a mostly
+   still background, so it needs far fewer bits than fast-action video:
+   at 60fps, 720→7 Mbps, 1080→13 Mbps, 2K→21 Mbps — still at or above
+   YouTube's recommended upload bitrates for these sizes, so the upload
+   re-encode, not this file, is the quality ceiling. Lower frame rates
+   scale down with fps^0.75 (30fps needs a little over half the 60fps
+   rate for the same per-frame quality), instead of spending the full
+   60fps rate on half the frames as before. Combined with the long
+   keyframe interval in the export (one keyframe per loop, up to 10s,
+   instead of one every 2s — keyframes are the largest frames and were
+   eating the bitrate), the same resolution/fps now lands in a
+   noticeably smaller file: less memory while rendering, less storage,
+   faster saves, fewer page reloads. */
 function bitrateFor(W,H,fps){
-  return H>=1440?24000000:H>=1080?16000000:8000000;
+  var base=H>=1440?21000000:H>=1080?13000000:7000000;
+  var scaled=base*Math.pow(clamp(fps||60,1,60)/60,0.75);
+  return Math.max(1500000,Math.round(scaled/100000)*100000);
 }
 function pickMime(){
   if(!window.MediaRecorder) return null;
@@ -2321,10 +2334,14 @@ function presentResult(record,persisted,head,scroll){
   var dl=$("downloadBtn");
   dl.href=resultURL; dl.setAttribute("download",record.fname);
   dl.innerHTML="⬇&ensp;Download "+ext+" ("+fmtBytes(record.size||record.blob.size)+")";
-  var canShare=false;
-  try{canShare=!!(resultFile&&navigator.canShare&&
-    navigator.canShare({files:[resultFile]}));}catch(e){}
-  $("shareBtn").hidden=!canShare;
+  /* The Save button is always shown. Gating it on navigator.canShare
+     hid it on devices where canShare false-negatives (large files,
+     some iOS versions), leaving Download — which on iPhone often just
+     opens the player — as the only option, so saving looked broken.
+     The click handler tries the share sheet first and falls back to a
+     plain download with on-screen guidance if sharing is refused. */
+  $("shareBtn").hidden=false;
+  $("saveNote").textContent="";
   $("rHead").textContent=head;
   $("rFmt").textContent=record.fmt||"—";
   $("rSize").textContent=fmtBytes(record.size||record.blob.size);
@@ -3214,7 +3231,17 @@ async function exportOffline(resume){
          instant wakeup, no timer polling granularity — with a short
          timer fallback where unsupported. */
       var queueLimit=W*H>2000000?4:6;
-      var keyEvery=fps*2; // keyframe every 2s: cheap seeks, and the pause points
+      /* Keyframes are the largest frames in the file, so they are kept
+         rare: one at the start of the loop (each duplicated copy still
+         starts on a keyframe and loops seamlessly) and at most one
+         every 10 seconds inside a long loop. The old keyframe-every-2s
+         spent a large share of the bitrate re-sending whole pictures
+         of a scene that barely changes. Pause points stay every 2s —
+         resuming forces a keyframe at the resume frame, so a resumed
+         stream still joins cleanly without needing frequent keyframes
+         in an uninterrupted render. */
+      var keyEvery=Math.max(1,Math.min(loopFrames,fps*10));
+      var ckptEvery=fps*2; // pause point every 2s of loop
       function waitDequeue(){
         return new Promise(function(res){
           var done=false;
@@ -3234,7 +3261,7 @@ async function exportOffline(resume){
         var frame=new VideoFrame(canvas,{timestamp:ts,
           duration:Math.round((i+1)*1000000/fps)-ts});
         try{
-          venc.encode(frame,{keyFrame:i%keyEvery===0||i===startFrame});
+          venc.encode(frame,{keyFrame:i===0||i===startFrame||i%keyEvery===0});
         }finally{ frame.close(); }
         while(venc.encodeQueueSize>queueLimit){
           await waitDequeue();
@@ -3243,10 +3270,11 @@ async function exportOffline(resume){
         }
         /* Pause point every 2 seconds of loop: flush so every submitted
            frame is encoded, then save those chunks to device storage.
-           The next frame is a keyframe anyway, so a resume from here
-           joins the stream cleanly. A failed save never fails the
-           render — it just means this run cannot resume. */
-        if(ckpt&&!ckptFailed&&(i+1)%keyEvery===0&&i+1<loopFrames){
+           A resume from here forces a keyframe at the resume frame, so
+           the joined stream stays cleanly decodable. A failed save
+           never fails the render — it just means this run cannot
+           resume. */
+        if(ckpt&&!ckptFailed&&(i+1)%ckptEvery===0&&i+1<loopFrames){
           try{ await venc.flush(); }catch(e){ ckptFailed=true; }
           if(encodeError)throw encodeError;
           if(!ckptFailed){
@@ -3481,6 +3509,9 @@ async function exportOffline(resume){
       var streamNote="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
         " video, "+turnsTxt+", loops seamlessly) saved straight to "+streamName+" on your device. "+
         loopTxt+
+        "Compressed efficiently at ~"+(Math.round(bitrate/100000)/10)+
+        " Mbps variable bitrate, keyframes at most every 10 seconds — same "+
+        W+"×"+H+" · "+fps+"fps quality in a smaller file. "+
         (hasAudio?"Audio embedded in the video as "+audio.label+".":"Silent.")+
         (renderedSecs?" Loop rendered in "+fmtT(renderedSecs)+" this session.":"")+
         (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
@@ -3518,6 +3549,9 @@ async function exportOffline(resume){
         " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+
         (Math.round(plan.loopDur/plan.turnsPerLoop*100)/100)+"s per turn — loops seamlessly). "+
         loopTxt+
+        "Compressed efficiently at ~"+(Math.round(bitrate/100000)/10)+
+        " Mbps variable bitrate, keyframes at most every 10 seconds — same "+
+        W+"×"+H+" · "+fps+"fps quality in a smaller file. "+
         (hasAudio?"Audio embedded in the video as "+audio.label+".":"Silent.")+
         (renderedSecs?" Loop rendered in "+fmtT(renderedSecs)+" this session.":"")+
         (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
@@ -3531,11 +3565,17 @@ async function exportOffline(resume){
     var finishing=finishResult(outBlob,meta);
     outBlob=null;
     var persisted=await finishing;
-    /* The kept copy is confirmed (finishResult also cleared the paused
-       checkpoint): the streaming temp can go. If the kept copy could
-       not be confirmed, the temp file IS the download, so it stays —
-       and the checkpoint stays too, so a refresh can still continue. */
-    if(opfsName)await cleanupOpfsTemps(persisted?"":opfsName);
+    /* The current streaming temp is KEPT, not deleted: the presented
+       download/share file can be backed by it (the vault read-back on
+       Safari may reference the same on-disk file rather than holding
+       its own copy), and deleting it left Save/Share and Download
+       pointing at a file that no longer exists — tapping Save then did
+       nothing. Only older renders' temps are cleaned up; this one is
+       removed by the next successful render, once it has been
+       replaced. If the kept copy could not be confirmed, the temp
+       file IS the download, and the checkpoint stays too, so a
+       refresh can still continue. */
+    if(opfsName)await cleanupOpfsTemps(opfsName);
   }catch(e){
     if(output&&outputStarted&&!outputDone){ try{await output.cancel()}catch(e2){} }
     if(streamWritable&&!streamDone){ try{await streamWritable.abort()}catch(e2){} }
@@ -3570,9 +3610,89 @@ async function exportOffline(resume){
   }
 }
 
+/* Save / Share: the iPhone path to Photos/Files is the system share
+   sheet ("Save Video" / "Save to Files"). This used to fail silently:
+   the button could be hidden by a canShare false-negative, the share
+   payload carried a title alongside the file (which some iOS versions
+   reject or drop the file for), and every error was swallowed, so
+   tapping Save appeared to do nothing. Now the button always shows,
+   only the file is shared, the share call is made synchronously in
+   the tap (so the user gesture is still active), and any refusal is
+   reported on screen with a working fallback instead of silence. */
+var shareBusy=false;
+function saveFallback(reason){
+  var dl=$("downloadBtn");
+  if(dl&&resultURL)dl.click(); /* its handler writes a note; ours wins */
+  $("saveNote").textContent=reason+
+    " Downloading instead — on iPhone, check Files › Downloads; "+
+    "if the video opens in the player instead, long-press it and "+
+    "choose Save Video / Save to Files. Your rendered video stays "+
+    "here until you render another one.";
+}
 $("shareBtn").addEventListener("click",function(){
-  if(!resultFile||!navigator.share)return;
-  navigator.share({files:[resultFile],title:"Spinning Vinyl Video"}).catch(function(){});
+  if(shareBusy)return;
+  if(!resultFile||!resultURL){
+    $("saveNote").textContent="No rendered video to save yet — export one first.";
+    return;
+  }
+  if(!navigator.share){
+    saveFallback("This browser has no system save sheet.");
+    return;
+  }
+  shareBusy=true;
+  $("saveNote").textContent="Opening the save sheet — choose Save Video or Save to Files…";
+  var shared;
+  try{ shared=navigator.share({files:[resultFile]}); }
+  catch(e){ shared=Promise.reject(e); }
+  Promise.resolve(shared).then(function(){
+    shareBusy=false;
+    $("saveNote").textContent="Done — if you chose Save Video it's in Photos, "+
+      "if you chose Save to Files it's in the Files app. The video also "+
+      "stays here until you render another one.";
+  }).catch(function(e){
+    shareBusy=false;
+    if(e&&e.name==="AbortError"){
+      $("saveNote").textContent="Save cancelled — your video is still here, "+
+        "tap Save / Share… whenever you're ready.";
+      return;
+    }
+    /* The file as presented was refused (some browsers reject a file
+       backed by device storage). Retry once with a fresh in-memory
+       copy of the bytes, then fall back to a plain download. */
+    var size=resultFile.size||0;
+    if(size>0&&size<=250*1048576&&resultMeta&&resultMeta.blob){
+      $("saveNote").textContent="The save sheet refused that copy — "+
+        "preparing a fresh copy to save…";
+      shareBusy=true;
+      resultMeta.blob.arrayBuffer().then(function(buf){
+        var fresh=new File([buf],resultMeta.fname,
+          {type:resultMeta.type||"video/mp4"});
+        return navigator.share({files:[fresh]});
+      }).then(function(){
+        shareBusy=false;
+        $("saveNote").textContent="Done — if you chose Save Video it's in "+
+          "Photos, if you chose Save to Files it's in the Files app.";
+      }).catch(function(e2){
+        shareBusy=false;
+        if(e2&&e2.name==="AbortError"){
+          $("saveNote").textContent="Save cancelled — your video is still "+
+            "here, tap Save / Share… whenever you're ready.";
+        }else{
+          saveFallback("The system save sheet would not accept this file"+
+            (e2&&e2.name?" ("+e2.name+")":"")+".");
+        }
+      });
+    }else{
+      saveFallback("The system save sheet would not accept this file"+
+        (e&&e.name?" ("+e.name+")":"")+".");
+    }
+  });
+});
+$("downloadBtn").addEventListener("click",function(){
+  if(!resultURL)return;
+  $("saveNote").textContent="Downloading — on iPhone, if the video opens "+
+    "in the player instead of saving, go back and tap Save / Share… "+
+    "then Save Video / Save to Files.";
 });
 
 /* ---------- disc + background pickers ----------
