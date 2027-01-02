@@ -133,6 +133,16 @@
   .bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .2s linear}
   .pstat{display:flex;justify-content:space-between;gap:10px;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--mut);margin-top:7px;flex-wrap:wrap}
   .cancelbtn{width:100%;min-height:44px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:800}
+  .resumebox{display:none;margin-top:14px;background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.45);
+    border-radius:14px;padding:13px 14px}
+  .resumebox.on{display:block}
+  .resumebox h2{margin:0 0 5px;font-size:15px;font-weight:900;line-height:1.35}
+  .resumebox p{margin:0;color:var(--mut);font-size:12.5px;line-height:1.55}
+  .resumebox p b{color:var(--ink)}
+  .resumebtns{display:flex;flex-wrap:wrap;gap:9px;margin-top:11px}
+  .resumebtns button{min-height:48px;border-radius:12px;font-weight:900;font-size:15px;padding:9px 14px}
+  .continuebtn{flex:1.6 1 170px;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a0e02}
+  .discardbtn{flex:1 1 120px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
   .result{display:none;margin-top:14px}
   .result.on{display:block}
   .resulthead{margin:0 0 10px;font-size:15px;font-weight:900;line-height:1.35}
@@ -175,7 +185,7 @@
         </div>
         <div class="transport">
           <button class="playbtn" id="playBtn" aria-label="Pause preview">❚❚</button>
-          <p class="formatline" id="formatLine">YouTube 16:9 · Export 3840×2160 · 60fps</p>
+          <p class="formatline" id="formatLine">YouTube 16:9 · Export 1920×1080 · 60fps</p>
         </div>
       </section>
     </div>
@@ -239,14 +249,14 @@
         <div class="sect">
           <div class="ctl">
             <div class="ctl-head"><label for="fpsRange">Frame rate</label><span class="val" id="fpsVal">60 fps</span></div>
-            <input type="range" id="fpsRange" min="0" max="3" step="1" value="2" aria-label="Frames per second">
-            <div class="ticks" aria-hidden="true"><span>24</span><span>30</span><span>60</span><span>90</span></div>
+            <input type="range" id="fpsRange" min="0" max="2" step="1" value="2" aria-label="Frames per second">
+            <div class="ticks" aria-hidden="true"><span>24</span><span>30</span><span>60</span></div>
           </div>
 
           <div class="ctl">
-            <div class="ctl-head"><label for="resRange">Resolution</label><span class="val" id="resVal">4K · 3840×2160</span></div>
-            <input type="range" id="resRange" min="0" max="3" step="1" value="3" aria-label="Resolution">
-            <div class="ticks" aria-hidden="true"><span>720</span><span>1080</span><span>2160</span><span>4K</span></div>
+            <div class="ctl-head"><label for="resRange">Resolution</label><span class="val" id="resVal">1080 · 1920×1080</span></div>
+            <input type="range" id="resRange" min="0" max="2" step="1" value="1" aria-label="Resolution">
+            <div class="ticks" aria-hidden="true"><span>720</span><span>1080</span><span>2K</span></div>
           </div>
 
           <div class="ctl">
@@ -275,13 +285,22 @@
           </div>
         </div>
 
+        <div class="resumebox" id="resumeBox" aria-live="polite">
+          <h2 id="resumeHead">Render paused — progress saved</h2>
+          <p id="resumeText"></p>
+          <div class="resumebtns">
+            <button class="continuebtn" id="continueResumeBtn" type="button">▶&ensp;Continue render</button>
+            <button class="discardbtn" id="discardResumeBtn" type="button">Discard</button>
+          </div>
+        </div>
+
         <button class="exportbtn" id="exportBtn" type="button">Export video</button>
         <div class="err" id="errBox" role="alert"></div>
 
         <div class="progress" id="progressBox" aria-live="polite">
           <div class="bar"><i id="barFill"></i></div>
           <div class="pstat"><span id="pPct">0%</span><span id="pTime">0.0s / 10.0s</span><span id="pFrames">0 frames</span></div>
-          <p class="note" id="pNote">Keep this tab open and the screen on until it finishes.</p>
+          <p class="note" id="pNote">Progress is saved on this device every 2 seconds — if the page refreshes, tap Continue render and it picks up where it stopped.</p>
           <button class="cancelbtn" id="cancelBtn" type="button">Cancel export</button>
         </div>
 
@@ -312,10 +331,10 @@
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var state={
-  img:null, imgName:"", imgId:0, audioFile:null, audioURL:"", audioDur:0,
+  img:null, imgName:"", imgFile:null, imgId:0, audioFile:null, audioURL:"", audioDur:0,
   secPerTurn:5, turns:2, duration:10, dir:1, matchAudio:false,
   loopPlan:{repeats:1,loopDur:10,loopFrames:600,turnsPerLoop:2,bgCycles:1},
-  fps:60, res:3840, ratio:"16:9", bg:"#e8e0d0", bgStyle:1, disc:0.88, design:"prism",
+  fps:60, res:1080, ratio:"16:9", bg:"#e8e0d0", bgStyle:1, disc:0.88, design:"prism",
   imgFit:"fill", imgZoom:1, imgX:0, imgY:0,
   playing:false, t:0, exporting:false
 };
@@ -401,9 +420,10 @@ var RATIOS={"1:1":[1,1],"9:16":[9,16],"16:9":[16,9],"4:5":[4,5],"3:4":[3,4],"21:
 var RATIO_NAMES={"1:1":"1:1 Square","9:16":"9:16 Vertical","16:9":"16:9 Wide","4:5":"4:5 Portrait","3:4":"3:4 Portrait","21:9":"21:9 Cinematic"};
 function ratioWH(){return RATIOS[state.ratio]||[1,1]}
 /* YouTube 16:9 always: the resolution picks the frame height
-   (720=1280x720, 1080=1920x1080, 2160 and 4K=3840x2160). */
+   (720=1280x720, 1080=1920x1080, 2K=2560x1440). Nothing above 2K:
+   bigger frames are what got the page reloaded on phones. */
 function dimsFor(res){
-  var h=Math.min(res,2160), w=Math.round(h*16/9);
+  var h=Math.min(res,1440), w=Math.round(h*16/9);
   w-=w%2; h-=h%2;
   return {w:w,h:h};
 }
@@ -619,6 +639,14 @@ function bgImageFor(style){
   return rec;
 }
 bgImageFor(1); bgImageFor(2);
+/* Drop decoded background plates other than the one in use, so a long
+   browsing session through the 62 backgrounds does not keep every
+   plate's bitmap in memory during an export. They reload on demand. */
+function trimBgImages(keepStyle){
+  Object.keys(bgImages).forEach(function(k){
+    if(Number(k)!==keepStyle)delete bgImages[k];
+  });
+}
 var overlayCache={key:"",canvas:null};
 function smoothstep(a,b,x){ var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
 /* Spectral palette the prism wedges are tinted with, by radius: red at the
@@ -731,7 +759,7 @@ function aoLayer(ctx,cx,cy,r,squash,alpha,rgb){
    Everything except the rotation is static, so it is baked once per
    size/design/look into three cached layers: background + shadow, the
    rotating disc, and the fixed sheen/rim/hole on top. A frame costs
-   three drawImages even at 4K, in preview and export alike. */
+   three drawImages even at 2K, in preview and export alike. */
 function makeCanvas(w,h){
   if(window.OffscreenCanvas){ try{ return new OffscreenCanvas(w,h); }catch(e){} }
   var c=document.createElement("canvas"); c.width=w; c.height=h; return c;
@@ -873,23 +901,6 @@ function discLayers(W,H){
   if(layerCache.key===key&&layerCache.bg)return layerCache;
   var ox=Math.round(W/2-r), oy=Math.round(H/2-r), ccx=ox+r, ccy=oy+r;
   var square=cfg.base==="square";
-  // background + soft ambient occlusion beneath the disc
-  var bg=makeCanvas(W,H), bctx=bg.getContext("2d",{alpha:false});
-  bctx.fillStyle=state.bg; bctx.fillRect(0,0,W,H);
-  if(cfg.glow)aoLayer(bctx,ccx,ccy,r*1.22,0.97,0.30,cfg.glow);
-  if(cfg.fxAmt)aoLayer(bctx,ccx,ccy,r*1.20,0.97,cfg.fxAmt*0.9,cfg.fxRgb);
-  if(square){
-    bctx.save();
-    bctx.shadowColor="rgba(30,22,16,0.38)"; bctx.shadowBlur=r*0.09; bctx.shadowOffsetY=r*0.035;
-    bctx.fillStyle=state.bg;
-    roundRectPath(bctx,ox,oy,D,D,r*0.045); bctx.fill();
-    bctx.restore();
-  }else{
-    var shw=cfg.shadow||1;
-    aoLayer(bctx,ccx,ccy+r*0.055*shw,r*1.16,0.94,0.16*shw);
-    aoLayer(bctx,ccx,ccy+r*0.04*shw, r*1.07,0.96,0.20*shw);
-    aoLayer(bctx,ccx,ccy+r*0.028*shw,r*1.025,0.98,0.30*shw);
-  }
   // rotating layer
   var disc=makeCanvas(D,D), dctx=disc.getContext("2d");
   dctx.imageSmoothingEnabled=true; dctx.imageSmoothingQuality="high";
@@ -956,6 +967,36 @@ function discLayers(W,H){
       ng.addColorStop(0,"rgba("+nb[2]+",0.13)"); ng.addColorStop(1,"rgba("+nb[2]+",0)");
       dctx.fillStyle=ng; dctx.fillRect(-r,-r,D,D);
     });
+  }
+  /* Only the disc layer is built up front — it is all the WebGL renderer
+     needs. The background and glass-top layers below are for the 2D
+     fallback only and are built lazily if WebGL is unavailable, so a
+     normal export never holds those extra full-size canvases in memory. */
+  layerCache={key:key,bg:null,disc:disc,top:null,D:D,ox:ox,oy:oy,ccx:ccx,ccy:ccy,W:W,H:H};
+  return layerCache;
+}
+function fallbackLayers(L){
+  if(L.bg&&L.top)return L;
+  var cfg=designById(state.design);
+  var W=L.W, H=L.H, M=Math.min(W,H), D=L.D, r=D/2;
+  var ox=Math.round(W/2-r), oy=Math.round(H/2-r), ccx=ox+r, ccy=oy+r;
+  var square=cfg.base==="square";
+  // background + soft ambient occlusion beneath the disc
+  var bg=makeCanvas(W,H), bctx=bg.getContext("2d",{alpha:false});
+  bctx.fillStyle=state.bg; bctx.fillRect(0,0,W,H);
+  if(cfg.glow)aoLayer(bctx,ccx,ccy,r*1.22,0.97,0.30,cfg.glow);
+  if(cfg.fxAmt)aoLayer(bctx,ccx,ccy,r*1.20,0.97,cfg.fxAmt*0.9,cfg.fxRgb);
+  if(square){
+    bctx.save();
+    bctx.shadowColor="rgba(30,22,16,0.38)"; bctx.shadowBlur=r*0.09; bctx.shadowOffsetY=r*0.035;
+    bctx.fillStyle=state.bg;
+    roundRectPath(bctx,ox,oy,D,D,r*0.045); bctx.fill();
+    bctx.restore();
+  }else{
+    var shw=cfg.shadow||1;
+    aoLayer(bctx,ccx,ccy+r*0.055*shw,r*1.16,0.94,0.16*shw);
+    aoLayer(bctx,ccx,ccy+r*0.04*shw, r*1.07,0.96,0.20*shw);
+    aoLayer(bctx,ccx,ccy+r*0.028*shw,r*1.025,0.98,0.30*shw);
   }
   // fixed top layer: the glass over the cover — grooves, prism shine and
   // gloss all sit in this layer, above the clean artwork. No centre hole.
@@ -1031,8 +1072,8 @@ function discLayers(W,H){
       tctx.strokeStyle="rgba(60,52,44,0.4)"; tctx.lineWidth=Math.max(1,M*0.0014); tctx.stroke();
     }
   }
-  layerCache={key:key,bg:bg,disc:disc,top:top,D:D,ox:ox,oy:oy,ccx:ccx,ccy:ccy};
-  return layerCache;
+  L.bg=bg; L.top=top;
+  return L;
 }
 /* ---------- WebGL ray-traced glass-over-cover renderer ----------
    The cover/artwork layer underneath is clean and unshaded. Above it
@@ -1724,6 +1765,7 @@ function drawBg2D(ctx,W,H,t){
 function drawDisc(ctx,W,H,t){
   var L=discLayers(W,H);
   if(drawDiscGL(ctx,W,H,t,L,designById(state.design)))return;
+  fallbackLayers(L); /* WebGL unavailable: bake the 2D layers now */
   if(state.bgStyle>0){
     drawBg2D(ctx,W,H,t);
     aoLayer(ctx,L.ccx,L.ccy+L.D*0.03,L.D*0.58,0.96,0.30,"10,8,14");
@@ -1810,14 +1852,12 @@ $("playBtn").addEventListener("click",function(){setPlaying(!state.playing)});
 audioEl.addEventListener("ended",function(){ /* spin continues silently until loop */ });
 
 /* ---------- settings sync ---------- */
-function bitrateCap(res){ return res>=3840?80000000:res>=2160?45000000:res>=1080?20000000:10000000; }
-/* Encoding bitrate is the original fixed table, by long side, for every
-   aspect ratio and frame rate: 720→10 Mbps, 1080→20 Mbps, 2160→45 Mbps,
-   4K→80 Mbps. The speed gains come from pre-rendered layers, redrawing
-   only the disc area, a deeper encoder queue and parallel audio — never
-   from lowering the bitrate, so quality is exactly as before. */
+/* Encoding bitrate by frame height: 720→8 Mbps, 1080→16 Mbps,
+   2K→24 Mbps. Still above YouTube's recommended upload bitrates for
+   these sizes, but far lighter files than before — less memory while
+   rendering, less storage, faster saves, fewer page reloads. */
 function bitrateFor(W,H,fps){
-  return bitrateCap(Math.max(W,H));
+  return H>=1440?24000000:H>=1080?16000000:8000000;
 }
 function pickMime(){
   if(!window.MediaRecorder) return null;
@@ -1925,9 +1965,9 @@ function refreshMeta(){
       " · est. file ~"+fmtBytes(estBytes);
     var warn=estBytes>800000000;
     if(estBytes>1600000000)
-      txt+=" — very large file: it may run out of memory in this browser. Lower resolution/FPS for a smaller file, or use desktop Chrome, which can stream-save big files straight to disk.";
+      txt+=" — very large file: make sure this device has that much free storage. Shorter duration or lower resolution makes a much smaller file.";
     else if(warn)
-      txt+=" — large file: keep this tab open and the screen on while it duplicates and saves.";
+      txt+=" — large file: it streams to device storage while saving, so make sure there is free space.";
     est.textContent=txt;
     est.classList.toggle("durwarn",warn);
   }
@@ -1974,7 +2014,7 @@ $("durationSec").addEventListener("change",durFromInputs);
 
 /* Every choice is a slider: FPS and resolution slide through fixed
    stops, and each slider paints its filled portion via --p. */
-var FPS_STOPS=[24,30,60,90], RES_STOPS=[720,1080,2160,3840];
+var FPS_STOPS=[24,30,60], RES_STOPS=[720,1080,1440];
 function paintRange(el){
   if(!el)return;
   var min=Number(el.min)||0, max=Number(el.max)||100;
@@ -1989,18 +2029,18 @@ Array.prototype.forEach.call(document.querySelectorAll("input[type=range]"),func
 });
 function syncStopSliders(){
   var fi=FPS_STOPS.indexOf(state.fps); if(fi<0)fi=2;
-  var ri=RES_STOPS.indexOf(state.res); if(ri<0)ri=3;
+  var ri=RES_STOPS.indexOf(state.res); if(ri<0)ri=1;
   $("fpsRange").value=fi; $("resRange").value=ri;
   $("fpsVal").textContent=state.fps+" fps";
   var dims=dimsFor(state.res);
-  $("resVal").textContent=(state.res>=3840?"4K":state.res)+" · "+dims.w+"×"+dims.h;
+  $("resVal").textContent=(state.res>=1440?"2K":state.res)+" · "+dims.w+"×"+dims.h;
   paintRange($("fpsRange")); paintRange($("resRange"));
 }
 $("fpsRange").addEventListener("input",function(){
   state.fps=FPS_STOPS[Number(this.value)]||60; refreshMeta();
 });
 $("resRange").addEventListener("input",function(){
-  state.res=RES_STOPS[Number(this.value)]||3840; refreshMeta();
+  state.res=RES_STOPS[Number(this.value)]||1080; refreshMeta();
 });
 
 
@@ -2031,20 +2071,38 @@ $("bgCustom").addEventListener("input",function(){
 /* ---------- uploads ---------- */
 function showErr(msg){ var b=$("errBox"); b.textContent=msg; b.classList.toggle("on",!!msg); }
 function loadImageFile(file){
-  if(!file)return;
-  if(file.type && file.type.indexOf("image/")!==0){showErr("That file is not an image. Choose a PNG, JPG or WebP cover.");return}
-  var url=URL.createObjectURL(file), img=new Image();
-  img.onload=function(){
-    state.img=img; state.imgName=file.name; state.imgId++; showErr("");
-    $("imgBtn").classList.add("has");
-    $("imgInfo").innerHTML='<span class="ok">✓ Cover loaded</span> — '+img.naturalWidth+"×"+img.naturalHeight+"px. Tap to replace.";
-    $("imgName").textContent=file.name; $("imgClear").hidden=false;
-    $("dropmsg").textContent="Drop another image to replace the cover";
-    renderDesignThumbs(); renderBgThumbs();
-    if(!state.playing)setPlaying(true);
-  };
-  img.onerror=function(){showErr("Could not read that image. Try a PNG or JPG.")};
-  img.src=url;
+  if(!file)return Promise.resolve(false);
+  if(file.type && file.type.indexOf("image/")!==0){showErr("That file is not an image. Choose a PNG, JPG or WebP cover.");return Promise.resolve(false)}
+  return new Promise(function(resolve){
+    var url=URL.createObjectURL(file), img=new Image();
+    img.onload=function(){
+      /* A phone photo can decode to 50MB+ of bitmap, but the disc is at
+         most ~1300px across at 2K — keep a 2048px copy for rendering
+         and let the full-size bitmap go. Same picture, far less memory
+         held through the whole export. */
+      var keep=img, ow=img.naturalWidth, oh=img.naturalHeight;
+      var longEdge=Math.max(ow,oh);
+      if(longEdge>2048){
+        try{
+          var sc=2048/longEdge;
+          var cv=makeCanvas(Math.round(ow*sc),Math.round(oh*sc));
+          cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+          keep=cv;
+        }catch(e){}
+      }
+      state.img=keep; state.imgName=file.name||""; state.imgFile=file; state.imgId++; showErr("");
+      $("imgBtn").classList.add("has");
+      $("imgInfo").innerHTML='<span class="ok">✓ Cover loaded</span> — '+ow+"×"+oh+"px. Tap to replace.";
+      $("imgName").textContent=file.name||""; $("imgClear").hidden=false;
+      $("dropmsg").textContent="Drop another image to replace the cover";
+      URL.revokeObjectURL(url);
+      renderDesignThumbs(); renderBgThumbs();
+      if(!state.playing)setPlaying(true);
+      resolve(true);
+    };
+    img.onerror=function(){showErr("Could not read that image. Try a PNG or JPG.");resolve(false)};
+    img.src=url;
+  });
 }
 function loadAudioFile(file){
   if(!file)return;
@@ -2070,7 +2128,7 @@ $("audBtn").addEventListener("click",function(){$("audInput").click()});
 $("imgInput").addEventListener("change",function(){loadImageFile(this.files[0]);this.value=""});
 $("audInput").addEventListener("change",function(){loadAudioFile(this.files[0]);this.value=""});
 $("imgClear").addEventListener("click",function(){
-  state.img=null;state.imgName="";state.imgId++;$("imgBtn").classList.remove("has");
+  state.img=null;state.imgName="";state.imgFile=null;state.imgId++;$("imgBtn").classList.remove("has");
   $("imgInfo").textContent="PNG, JPG or WebP — shown on every disc.";
   $("imgName").textContent="";this.hidden=true;
   $("dropmsg").textContent="Drop a cover image here";
@@ -2104,14 +2162,14 @@ function fileBase(){
 /* ---------- rendered-video vault: the download survives a refresh ----------
    A finished render used to live only in memory as a blob URL, so if the
    page refreshed (or the phone killed and reloaded it under memory
-   pressure from a 4K render) the video was gone before it could be
+   pressure from a big render) the video was gone before it could be
    downloaded. Now every finished render is written to a single slot in
    IndexedDB on this device before its download is shown, and restored
    on page load. The slot is only overwritten once a NEW render has
    fully succeeded — starting, cancelling or failing a render never
    removes the previous video, and the write is one transaction, so an
    interrupted save leaves the previous video intact too.
-   The preview player is never loaded automatically: decoding a 4K file
+   The preview player is never loaded automatically: decoding a big file
    the moment it appears (or on every refresh) is exactly the kind of
    memory spike that gets the page reloaded. Download and Save/Share
    work without it; Preview loads the player only when tapped. */
@@ -2190,6 +2248,28 @@ async function vaultClear(){
       vaultRequest("readwrite",function(s){return s.delete(VAULT_KEY);}),15000);
     return true;
   }catch(e){return false;}
+}
+function vaultTx(mode,fn){
+  return vaultOpen().then(function(db){
+    return new Promise(function(resolve,reject){
+      var tx;
+      try{ tx=db.transaction(VAULT_STORE,mode); fn(tx.objectStore(VAULT_STORE)); }
+      catch(e){ try{db.close();}catch(e2){} reject(e); return; }
+      tx.oncomplete=function(){ try{db.close();}catch(e){} resolve(true); };
+      tx.onerror=function(){ try{db.close();}catch(e){}
+        reject(tx.error||new Error("vault failed")); };
+      tx.onabort=function(){ try{db.close();}catch(e){}
+        reject(tx.error||new Error("vault aborted")); };
+    });
+  });
+}
+function vaultGet(key){
+  return withTimeout(
+    vaultRequest("readonly",function(st){return st.get(key);}),30000);
+}
+function vaultKeys(){
+  return withTimeout(
+    vaultRequest("readonly",function(st){return st.getAllKeys();}),30000);
 }
 function fmtSavedAt(ts){
   try{
@@ -2294,6 +2374,7 @@ async function finishResult(blob,meta){
     }catch(e){}
   }
   presentResult(record,persisted,"Rendered video — ready to download",true);
+  if(persisted)await clearCheckpoint();
   return persisted;
 }
 async function restoreSavedRender(){
@@ -2319,6 +2400,205 @@ function keptSuffix(){
   return resultMeta
     ?" Your previous rendered video is still ready to download below.":"";
 }
+
+/* ---------- paused-render checkpoint: progress survives a refresh ----------
+   While the loop renders, every 2 seconds of finished frames (the
+   encoded chunks, plus the cover, audio and every setting) is saved to
+   this device. If the page refreshes — or the phone kills and reloads
+   it under memory pressure — the render is not lost: on load it shows
+   as paused at the last saved point, and Continue picks up encoding
+   from exactly that frame, then duplicates and saves as normal. The
+   checkpoint is cleared when the finished video is safely kept, when
+   the render is cancelled, or when it is discarded. */
+var CKPT_KEY="checkpoint", CKPT_BATCH_PREFIX="checkpoint-batch-";
+var pendingResumeMeta=null;
+function hideResumeBanner(){
+  pendingResumeMeta=null;
+  $("resumeBox").classList.remove("on");
+}
+async function clearCheckpoint(){
+  hideResumeBanner();
+  try{
+    var keys=await vaultKeys();
+    var mine=keys.filter(function(k){
+      return typeof k==="string"&&k.indexOf("checkpoint")===0;});
+    if(!mine.length)return;
+    await vaultTx("readwrite",function(store){
+      mine.forEach(function(k){store.delete(k);});
+    });
+  }catch(e){}
+}
+function serializeLoopMeta(meta){
+  if(!meta||!meta.decoderConfig)return null;
+  var dc=meta.decoderConfig, desc=null;
+  try{
+    if(dc.description)desc=new Uint8Array(
+      dc.description instanceof ArrayBuffer?dc.description:dc.description.buffer,
+      dc.description.byteOffset||0,dc.description.byteLength);
+  }catch(e){}
+  return {decoderConfig:{codec:dc.codec,description:desc,
+    codedWidth:dc.codedWidth,codedHeight:dc.codedHeight,
+    colorSpace:dc.colorSpace||undefined}};
+}
+function deserializeLoopMeta(saved){
+  if(!saved||!saved.decoderConfig)return null;
+  var dc=saved.decoderConfig, desc=undefined;
+  try{
+    if(dc.description){
+      var u=dc.description instanceof Uint8Array?dc.description
+        :new Uint8Array(dc.description);
+      desc=u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength);
+    }
+  }catch(e){}
+  return {decoderConfig:{codec:dc.codec,description:desc,
+    codedWidth:dc.codedWidth,codedHeight:dc.codedHeight,
+    colorSpace:dc.colorSpace||undefined}};
+}
+function showResumeBanner(meta){
+  if(!meta||!meta.settings||!meta.plan)return;
+  pendingResumeMeta=meta;
+  var plan=meta.plan, s=meta.settings;
+  var pct=plan.loopFrames?Math.floor(meta.nextFrame/plan.loopFrames*100):0;
+  var when=meta.updatedAt?fmtSavedAt(meta.updatedAt):"";
+  $("resumeHead").textContent=
+    meta.phase==="duplicating"
+      ?"Loop finished rendering — saving was interrupted"
+      :meta.nextFrame>0
+        ?"Render paused at "+pct+"% — progress saved"
+        :"Render interrupted — cover, audio and settings saved";
+  $("resumeText").innerHTML=
+    "<b>"+meta.W+"×"+meta.H+" · "+meta.fps+"fps · "+fmtT(meta.dur)+"</b> · "+
+    designById(s.design).name+" · "+(BG_STYLES[s.bgStyle]?BG_STYLES[s.bgStyle].name:"")+
+    (meta.nextFrame>0&&meta.phase!=="duplicating"
+      ?"<br>Loop frame "+meta.nextFrame.toLocaleString()+" of "+
+       plan.loopFrames.toLocaleString()+" already rendered"+
+       (plan.repeats>1?", then duplicated "+plan.repeats+"×":"")+"."
+      :meta.phase==="duplicating"
+        ?"<br>The loop is fully rendered"+(plan.repeats>1
+          ?" — Continue duplicates it "+plan.repeats+"× and saves the video."
+          :" — Continue saves the video.")
+        :"<br>It stopped before the first saved pause point, so Continue restarts the loop with the same cover, audio and settings.")+
+    (when?"<br>Saved "+when+" on this device.":"")+
+    "<br>Tap <b>Continue render</b> to pick up where it stopped, or <b>Discard</b> to change settings and export fresh. Your previous finished video (if any) is untouched either way.";
+  $("resumeBox").classList.add("on");
+}
+async function checkPausedRender(){
+  try{
+    var meta=await vaultGet(CKPT_KEY);
+    if(!meta||meta.v!==1||!meta.settings||!meta.plan)return;
+    if(state.exporting)return;
+    showResumeBanner(meta);
+    setTimeout(function(){
+      $("resumeBox").scrollIntoView({behavior:"smooth",block:"center"});
+    },350);
+  }catch(e){/* no paused render, or storage unavailable */}
+}
+function toFile(blob,name,type){
+  if(!blob)return null;
+  try{
+    if(blob instanceof File&&blob.name)return blob;
+    return new File([blob],name||"file",{type:type||blob.type||""});
+  }catch(e){ return blob; }
+}
+async function loadCheckpointFull(meta){
+  var keys=await vaultKeys();
+  var batchKeys=keys.filter(function(k){
+    return typeof k==="string"&&k.indexOf(CKPT_BATCH_PREFIX)===0;
+  }).sort(function(a,b){
+    return Number(a.slice(CKPT_BATCH_PREFIX.length))-
+           Number(b.slice(CKPT_BATCH_PREFIX.length));
+  });
+  var chunks=[], expect=0;
+  for(var i=0;i<batchKeys.length;i++){
+    var start=Number(batchKeys[i].slice(CKPT_BATCH_PREFIX.length));
+    if(start!==expect)break; /* gap: only the contiguous head is usable */
+    var batch=await vaultGet(batchKeys[i]);
+    if(!batch||!batch.chunks||!batch.chunks.length)break;
+    chunks=chunks.concat(batch.chunks);
+    expect=chunks.length;
+  }
+  if(meta.phase!=="duplicating"&&meta.nextFrame>chunks.length)
+    meta.nextFrame=chunks.length;
+  meta.chunkCount=chunks.length;
+  return {meta:meta,chunks:chunks,loopMeta:deserializeLoopMeta(meta.loopMeta)};
+}
+async function applyResumeSettings(meta){
+  var s=meta.settings;
+  state.fps=s.fps; state.res=s.res;
+  state.secPerTurn=s.secPerTurn; state.duration=s.duration;
+  state.bg=s.bg;
+  var di=0;
+  DESIGNS.forEach(function(d,i){ if(d.id===s.design)di=i; });
+  if(designCarousel)designCarousel.select(di); else state.design=s.design;
+  if(bgCarousel)bgCarousel.select(s.bgStyle); else state.bgStyle=s.bgStyle;
+  var mi=-1;
+  MATTES.forEach(function(m,i){ if(m[0]===s.bg)mi=i; });
+  if(mi>=0){ $("matteRange").value=mi; $("bgName").textContent=MATTES[mi][1]; }
+  else $("bgName").textContent="Custom matte";
+  if(/^#[0-9a-f]{6}$/i.test(s.bg||""))$("bgCustom").value=s.bg;
+  refreshControls();
+  if(meta.coverFile){
+    await loadImageFile(toFile(meta.coverFile,meta.coverName,"image/png"));
+  }else{
+    state.img=null;state.imgName="";state.imgFile=null;state.imgId++;
+    $("imgBtn").classList.remove("has");
+    $("imgInfo").textContent="PNG, JPG or WebP — shown on every disc.";
+    $("imgName").textContent="";$("imgClear").hidden=true;
+    $("dropmsg").textContent="Drop a cover image here";
+    renderDesignThumbs(); renderBgThumbs();
+  }
+  if(meta.audioFile){
+    loadAudioFile(toFile(meta.audioFile,meta.audioName,"audio/mpeg"));
+  }else{
+    state.audioFile=null;state.audioDur=0;
+    try{audioEl.pause();audioEl.removeAttribute("src");}catch(e){}
+    $("audBtn").classList.remove("has");
+    $("audInfo").textContent="MP3, WAV or M4A — optional, or export silent.";
+    $("audName").textContent="";$("audClear").hidden=true;
+  }
+  refreshControls();
+}
+async function continueResume(){
+  if(state.exporting||loadingEncoder||!pendingResumeMeta)return;
+  var meta=pendingResumeMeta;
+  hideResumeBanner();
+  showErr("Loading your paused render…");
+  try{
+    var full=await loadCheckpointFull(meta);
+    await applyResumeSettings(full.meta);
+    var bgRec=bgImageFor(state.bgStyle);
+    if(bgRec&&!bgRec.ready&&!bgRec.failed)await bgRec.promise;
+    if(!canOffline()){
+      showErr("This browser has no frame-by-frame encoder, so the paused render cannot continue here. Your progress is still saved — open this page in a recent Chrome, Edge or Safari and tap Continue render.");
+      showResumeBanner(meta); return;
+    }
+    loadingEncoder=true;
+    $("exportBtn").disabled=true;
+    $("exportBtn").textContent=state.audioFile?"Loading audio encoder…":"Loading encoder…";
+    var ok=await ensureMuxerTimed();
+    loadingEncoder=false;
+    $("exportBtn").disabled=false;
+    $("exportBtn").innerHTML="⬇&ensp;Export";
+    if(!ok){
+      showErr("The encoder library could not be loaded (check your connection). Your paused progress is still saved — tap Continue render to try again.");
+      showResumeBanner(meta); return;
+    }
+    showErr("");
+    exportOffline(full);
+  }catch(e){
+    loadingEncoder=false;
+    $("exportBtn").disabled=false;
+    $("exportBtn").innerHTML="⬇&ensp;Export";
+    showErr("Your paused render could not be loaded from device storage. Tap Continue render to try again, or Discard and export fresh.");
+    showResumeBanner(meta);
+  }
+}
+$("continueResumeBtn").addEventListener("click",function(){continueResume();});
+$("discardResumeBtn").addEventListener("click",function(){
+  clearCheckpoint();
+  showErr("Paused render discarded. Pick your settings and export fresh.");
+});
+
 $("cancelBtn").addEventListener("click",function(){cancelExport=true});
 
 $("exportBtn").addEventListener("click",function(){ exportVideo(); });
@@ -2326,6 +2606,7 @@ $("exportBtn").addEventListener("click",function(){ exportVideo(); });
 var loadingEncoder=false;
 function exportVideo(){
   if(state.exporting||loadingEncoder)return;
+  hideResumeBanner();
   $("cancelBtn").style.display="";
   var bgRec=bgImageFor(state.bgStyle);
   if(bgRec&&!bgRec.ready&&!bgRec.failed){
@@ -2347,7 +2628,7 @@ function exportVideo(){
       if(ok){ exportOffline(); return; }
       exportRealtime("Heads up: the MP4 encoder library could not be loaded (check your connection), so export records in real time"+
         (state.duration>=600?" — a "+fmtT(state.duration)+" video takes "+fmtT(state.duration)+" to record":"")+
-        " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 4K."+
+        " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 2K."+
         (state.audioFile?" Your audio is still recorded into the video.":""));
     });
     return;
@@ -2357,7 +2638,7 @@ function exportVideo(){
   // frames at high settings — say so up front.
   exportRealtime("Heads up: this browser has no frame-by-frame encoder (WebCodecs), so export records in real time"+
     (state.duration>=600?" — a "+fmtT(state.duration)+" video takes "+fmtT(state.duration)+" to record":"")+
-    " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 4K. For the fast render-one-loop-and-duplicate export at an exact frame rate, use a browser with WebCodecs (recent Chrome, Edge or Safari).");
+    " and the saved frame rate may fall below the "+state.fps+"fps you picked, especially at 2K. For the fast render-one-loop-and-duplicate export at an exact frame rate, use a browser with WebCodecs (recent Chrome, Edge or Safari).");
 }
 
 /* Fallback: real-time MediaRecorder capture. Frames are stamped by the
@@ -2388,7 +2669,7 @@ function exportRealtime(warnMsg){
   var actx=null, audioNodes=[], audioIncluded=false;
   var stream;
   try{ stream=canvas.captureStream(fps); }
-  catch(e){ return fail("Your browser refused a "+W+"×"+H+" capture stream. Try 2160 or 1080 resolution."); }
+  catch(e){ return fail("Your browser refused a "+W+"×"+H+" capture stream. Try 1080 resolution."); }
 
   function fail(msg){
     state.exporting=false;
@@ -2417,7 +2698,7 @@ function exportRealtime(warnMsg){
       });
     }catch(e){
       try{ rec=new MediaRecorder(combined); }
-      catch(e2){ return fail("Recording failed to start at "+W+"×"+H+" / "+fps+"fps in this browser. Try 2160 · 60fps or 1080 · 30fps."); }
+      catch(e2){ return fail("Recording failed to start at "+W+"×"+H+" / "+fps+"fps in this browser. Try 1080 · 30fps."); }
     }
     var chunks=[], frames=0, startAt=performance.now(), timer=null, wakeLock=null;
     if(navigator.wakeLock&&navigator.wakeLock.request){
@@ -2647,6 +2928,25 @@ async function pickVideoConfig(W,H,fps,bitrate){
    or the native encoder if the WASM one could not load. The decoded
    samples are fed to the encoder during the duplication phase, trimmed
    or silence-padded to exactly the video duration. */
+/* Decode the uploaded audio file to raw samples. Called once for the
+   preflight check (then released, so the decoded samples — tens of MB
+   for a full song — are not held through the whole loop render) and
+   again when the duplication phase actually encodes it. */
+async function decodeAudioBuffer(){
+  if(!state.audioFile)return null;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  var actx=new AC();
+  try{
+    var raw=await state.audioFile.arrayBuffer();
+    var buffer=await actx.decodeAudioData(raw);
+    try{actx.close()}catch(e){}
+    return buffer;
+  }catch(e){
+    try{actx.close()}catch(e2){}
+    return null;
+  }
+}
 async function prepareAudio(dur){
   if(!state.audioFile)return null;
   var AC=window.AudioContext||window.webkitAudioContext;
@@ -2661,10 +2961,12 @@ async function prepareAudio(dur){
   }
   try{actx.close()}catch(e){}
   var channels=Math.min(2,buffer.numberOfChannels||1);
+  var sampleRate=buffer.sampleRate;
+  buffer=null; /* released: re-decoded when the audio is encoded */
   var MB=window.Mediabunny;
   var quality=new MB.Quality({bitrate:channels>1?320000:192000});
   var can=false, transformRate=0;
-  try{ can=await MB.canEncodeAudio("aac",{numberOfChannels:channels,sampleRate:buffer.sampleRate,quality:quality}); }catch(e){}
+  try{ can=await MB.canEncodeAudio("aac",{numberOfChannels:channels,sampleRate:sampleRate,quality:quality}); }catch(e){}
   if(!can&&buffer.sampleRate!==48000){
     /* The encoder rejects this sample rate: Mediabunny resamples the
        samples to 48 kHz before encoding instead. */
@@ -2688,84 +2990,392 @@ async function prepareAudio(dur){
     await testOut.start();
     var testSample=new MB.AudioSample({
       data:new Float32Array(channels*8192),format:"f32-planar",
-      numberOfChannels:channels,sampleRate:buffer.sampleRate,timestamp:0});
+      numberOfChannels:channels,sampleRate:sampleRate,timestamp:0});
     try{ await testSrc.add(testSample); }finally{ testSample.close(); }
     await testOut.finalize();
   }catch(e){ packets=0; }
   if(!packets)
     return {warning:"Your audio was not included: the AAC encoder could not run in this browser, so the video is silent. The video itself is exact — try exporting again, or in another browser."};
-  return {buffer:buffer,channels:channels,sampleRate:buffer.sampleRate,
+  return {channels:channels,sampleRate:sampleRate,
     transformRate:transformRate,label:"AAC"};
 }
 
-async function exportOffline(){
+/* The finished file streams to device storage (OPFS) while it is
+   duplicated and sealed, instead of being built whole in memory —
+   a multi-hundred-MB buffer plus copies is what got the page reloaded
+   at the finish line. Only where OPFS is unavailable does the file
+   build in memory as before. Temp files are cleaned up after each
+   successful save, keeping at most the current download. */
+async function cleanupOpfsTemps(keepName){
+  try{
+    if(!navigator.storage||!navigator.storage.getDirectory)return;
+    var dir=await navigator.storage.getDirectory();
+    if(!dir.keys)return;
+    for await (var name of dir.keys()){
+      if(typeof name==="string"&&name.indexOf("musixlevi-render-")===0&&
+         name!==keepName){
+        try{await dir.removeEntry(name);}catch(e){}
+      }
+    }
+  }catch(e){}
+}
+
+async function exportOffline(resume){
   showErr("");
   setPlaying(false);
+  hideResumeBanner();
   syncLoopTurns();
   state.exporting=true; cancelExport=false;
-  $("exportBtn").disabled=true; $("exportBtn").textContent="Rendering one loop…";
+  $("exportBtn").disabled=true;
+  $("exportBtn").textContent=resume?"Continuing render…":"Rendering one loop…";
   parkPreviousResult(); /* previous download stays put until this succeeds */
   $("progressBox").classList.add("on");
   var dims=dimsFor(state.res), W=dims.w, H=dims.h, fps=state.fps, dur=state.duration;
   var plan=state.loopPlan, loopFrames=plan.loopFrames, repeats=plan.repeats;
   var totalFrames=loopFrames*repeats;
   var bitrate=bitrateFor(W,H,fps);
-  var estBytes0=bitrate*dur/8;
-  $("pNote").textContent="Fast loop export: rendering one "+fmtT(plan.loopDur)+" loop ("+
-    loopFrames.toLocaleString()+" frames at exactly "+W+"×"+H+" · "+fps+"fps)"+
-    (repeats>1?", then duplicating it "+repeats+"× to make "+fmtT(dur)+" ("+
-      totalFrames.toLocaleString()+" frames)":"")+
-    ", est. file ~"+fmtBytes(estBytes0)+". Keep this tab open and the screen on."+
+  var estBytes=bitrate*dur/8;
+  var startFrame=resume?Math.min(resume.meta.nextFrame||0,loopFrames):0;
+  var resumedPct=loopFrames?Math.floor(startFrame/loopFrames*100):0;
+  var renderShare=repeats>1?0.8:1;
+  /* Free what the export does not need before allocating export-size
+     buffers: other backgrounds' decoded plates, the 2D overlay cache,
+     and the preview canvas backing store (the preview is not drawn
+     while exporting; it resizes itself back afterwards). */
+  trimBgImages(state.bgStyle);
+  overlayCache={key:"",canvas:null};
+  try{preview.width=2;preview.height=2;}catch(e){}
+  $("pNote").textContent=
+    (resume&&startFrame>=loopFrames
+      ?"Loop already rendered — duplicating it"+(repeats>1?" "+repeats+"×":"")+
+       " and saving your "+fmtT(dur)+" video."
+      :resume&&startFrame>0
+        ?"Continuing from saved progress at "+resumedPct+"% — rendering the rest of the "+
+         fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+" frames at exactly "+
+         W+"×"+H+" · "+fps+"fps)"+(repeats>1?", then duplicating it "+repeats+"×":"")+"."
+        :"Rendering one "+fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+
+         " frames at exactly "+W+"×"+H+" · "+fps+"fps)"+
+         (repeats>1?", then duplicating it "+repeats+"× to make "+fmtT(dur)+" ("+
+           totalFrames.toLocaleString()+" frames)":"")+
+         ", est. file ~"+fmtBytes(estBytes)+".")+
+    " Progress is saved on this device every 2 seconds — if the page refreshes, tap Continue render and it picks up where it stopped."+
     (state.audioFile?" Your audio will be embedded in the video as AAC.":"")+
-    (estBytes0>800000000?" This is a large file — you can cancel any time.":"");
-  $("barFill").style.width="0%"; $("pPct").textContent="0%";
-  $("pTime").textContent="Loop 0.0s / "+fmtT(plan.loopDur);
-  $("pFrames").textContent="Loop frame 0 / "+loopFrames.toLocaleString();
+    (estBytes>800000000?" This is a large file — you can cancel any time.":"");
+  var initPct=startFrame/loopFrames*100*renderShare;
+  $("barFill").style.width=initPct+"%";
+  $("pPct").textContent=Math.floor(initPct)+"%";
+  $("pTime").textContent="Loop "+fmtT(startFrame/fps)+" / "+fmtT(plan.loopDur);
+  $("pFrames").textContent="Loop frame "+startFrame.toLocaleString()+" / "+
+    loopFrames.toLocaleString()+(resume&&startFrame>0?" · resumed from saved progress":"");
   var wakeLock=null, venc=null, output=null, outputStarted=false, outputDone=false,
-      streamWritable=null, streamDone=false, streamName="";
-  if(navigator.wakeLock&&navigator.wakeLock.request){
-    navigator.wakeLock.request("screen").then(function(w){wakeLock=w}).catch(function(){});
+      streamWritable=null, streamDone=false, streamName="",
+      opfsHandle=null, opfsWritable=null, opfsName="", canvas=null,
+      ckpt=resume?resume.meta:null, pickerAborted=false;
+  function requestWake(){
+    if(navigator.wakeLock&&navigator.wakeLock.request&&!wakeLock){
+      navigator.wakeLock.request("screen").then(function(w){
+        wakeLock=w;
+        if(w.addEventListener)w.addEventListener("release",function(){wakeLock=null;});
+      }).catch(function(){});
+    }
+  }
+  requestWake();
+  function wakeHandler(){
+    if(document.visibilityState==="visible"&&state.exporting)requestWake();
+  }
+  document.addEventListener("visibilitychange",wakeHandler);
+  /* Encoded loop chunks, restored from the checkpoint when resuming. */
+  var loopChunks=resume?resume.chunks.slice():[];
+  var loopMeta=resume?resume.loopMeta:null;
+  var seenTs={};
+  loopChunks.forEach(function(c){seenTs[c.timestamp]=true;});
+  var savedChunks=loopChunks.length, ckptFailed=false;
+  async function savePausePoint(nextFrame,phase){
+    if(!ckpt||ckptFailed)return;
+    ckpt.nextFrame=nextFrame; ckpt.phase=phase; ckpt.updatedAt=Date.now();
+    ckpt.chunkCount=loopChunks.length;
+    var ser=serializeLoopMeta(loopMeta);
+    if(ser)ckpt.loopMeta=ser;
+    var batch=loopChunks.slice(savedChunks), startIdx=savedChunks;
+    try{
+      await vaultTx("readwrite",function(store){
+        if(batch.length)store.put({start:startIdx,chunks:batch},
+          CKPT_BATCH_PREFIX+startIdx);
+        store.put(ckpt,CKPT_KEY);
+      });
+      savedChunks=loopChunks.length;
+    }catch(e){
+      ckptFailed=true;
+      $("pNote").textContent="Progress could not be saved on this device "+
+        "(storage may be full), so a refresh would restart this render. "+
+        "Keep this tab open and the screen on until it finishes.";
+    }
   }
   try{
-    var estBytes=bitrate*dur/8;
-    // Long exports are allowed. Very large files stream straight to disk
-    // where the browser supports it (desktop Chrome/Edge) instead of being
-    // built in memory; elsewhere the in-memory build is attempted anyway,
-    // with the size warning shown beside Duration.
+    if(resume){
+      var rm=resume.meta;
+      if(rm.W!==W||rm.H!==H||rm.fps!==fps||rm.dur!==dur||
+         rm.plan.loopFrames!==loopFrames||rm.plan.repeats!==repeats)
+        throw new Error("The paused render's settings no longer match, so it cannot continue safely. Discard it below and export fresh.");
+    }
+    /* Very large files on desktop Chrome/Edge can still stream straight
+       to a chosen file; everything else streams to device storage. */
     if(estBytes>900000000&&window.showSaveFilePicker){
       streamName=fileBase()+W+"x"+H+"-"+fps+"fps.mp4";
-      var handle=await window.showSaveFilePicker({
-        suggestedName:streamName,
-        types:[{description:"MP4 video",accept:{"video/mp4":[".mp4"]}}]});
-      streamWritable=await handle.createWritable();
+      try{
+        var handle=await window.showSaveFilePicker({
+          suggestedName:streamName,
+          types:[{description:"MP4 video",accept:{"video/mp4":[".mp4"]}}]});
+        streamWritable=await handle.createWritable();
+      }catch(e){ pickerAborted=true; throw e; }
     }
-    // Overlap the setup work: encoder-config probing and audio decoding run
-    // while the static layers are baked on this thread, instead of serially.
-    var pickedP=pickVideoConfig(W,H,fps,bitrate);
-    var audioP=prepareAudio(dur);
-    var canvas=makeCanvas(W,H);
+    // Overlap the setup work: encoder-config probing and audio preflight
+    // run while the static layers are baked on this thread. On a resume,
+    // the exact encoder config from the checkpoint is reused, so the
+    // already-encoded frames and the new ones form one valid stream.
+    var pickedP;
+    if(resume&&startFrame<loopFrames){
+      pickedP=VideoEncoder.isConfigSupported(resume.meta.config)
+        .then(function(sup){
+          if(!sup||!sup.supported)return null;
+          return {config:resume.meta.config,muxCodec:resume.meta.muxCodec,
+                  label:resume.meta.label};
+        }).catch(function(){return null;});
+    }else if(resume){
+      pickedP=Promise.resolve({config:resume.meta.config,
+        muxCodec:resume.meta.muxCodec,label:resume.meta.label});
+    }else{
+      pickedP=pickVideoConfig(W,H,fps,bitrate);
+    }
+    var audioP=(resume&&resume.meta.audioInfo&&resume.meta.audioInfo.channels)
+      ?Promise.resolve(resume.meta.audioInfo)
+      :(resume&&!resume.meta.audioFile)
+        ?Promise.resolve(null)
+        :prepareAudio(dur);
+    canvas=makeCanvas(W,H);
     var ctx=canvas.getContext("2d",{alpha:false});
     ctx.imageSmoothingEnabled=true; // default "low" quality: fastest rotation sampling
     state.loopPlan=plan;
-    drawDisc(ctx,W,H,0); // bakes the cached layers now, during probing
+    drawDisc(ctx,W,H,startFrame/fps); // bakes the cached layers now, during probing
     var picked=await pickedP;
     if(cancelExport)throw "CANCELLED";
     if(!picked)
-      throw new Error("This device's video encoder cannot encode "+W+"×"+H+" at exactly "+fps+"fps, so nothing was saved at a lower frame rate. Try "+
-        (fps>60?"60fps at this resolution, or "+fps+"fps at 2160":fps+"fps at a lower resolution (2160 or 1080)")+
-        " — that export will still be exact.");
+      throw new Error(resume
+        ?"This device's video encoder no longer accepts the paused render's exact settings, so it cannot continue safely. Discard it below and export fresh."
+        :"This device's video encoder cannot encode "+W+"×"+H+" at exactly "+fps+"fps, so nothing was saved at a lower frame rate. Try "+
+          (fps>30?"30fps at this resolution, or "+fps+"fps at 1080":fps+"fps at 720")+
+          " — that export will still be exact.");
     var audio=await audioP;
     if(cancelExport)throw "CANCELLED";
-    var hasAudio=!!(audio&&audio.buffer);
-    /* Mediabunny muxes the MP4: duplicated video packets on one track,
-       the uploaded audio encoded to AAC and embedded on the other, so
-       the generated video file itself carries the sound. */
+    var hasAudio=!!(audio&&audio.channels);
+    if(!resume){
+      /* First pause point, before any frame renders: cover, audio and
+         every setting, so even an immediate refresh can continue. */
+      ckpt={v:1,createdAt:Date.now(),updatedAt:Date.now(),phase:"rendering",
+        nextFrame:0,chunkCount:0,
+        settings:{design:state.design,bgStyle:state.bgStyle,bg:state.bg,
+          fps:fps,res:state.res,secPerTurn:state.secPerTurn,duration:dur},
+        plan:{repeats:plan.repeats,loopDur:plan.loopDur,loopFrames:loopFrames,
+          turnsPerLoop:plan.turnsPerLoop,bgCycles:plan.bgCycles},
+        W:W,H:H,fps:fps,dur:dur,bitrate:bitrate,
+        config:picked.config,muxCodec:picked.muxCodec,label:picked.label,
+        audioInfo:audio||null,loopMeta:null,
+        coverFile:state.imgFile||null,coverName:state.imgName||"",
+        audioFile:state.audioFile||null,
+        audioName:state.audioFile?(state.audioFile.name||""):""};
+      await clearCheckpoint(); /* supersedes any older paused render */
+      await savePausePoint(0,"rendering");
+      if(cancelExport)throw "CANCELLED";
+    }else if(ckpt){
+      ckpt.audioInfo=audio||null;
+    }
+    var encodeError=null;
+    var renderedSecs=0, padded=0;
+    if(startFrame<loopFrames){
+      venc=new VideoEncoder({
+        output:function(chunk,meta){
+          try{
+            var data=new Uint8Array(chunk.byteLength);
+            chunk.copyTo(data);
+            loopChunks.push({data:data,type:chunk.type,
+              timestamp:chunk.timestamp,
+              duration:chunk.duration||Math.round(1000000/fps)});
+            if(meta&&meta.decoderConfig&&!loopMeta)loopMeta=meta;
+            seenTs[chunk.timestamp]=true;
+          }catch(e){encodeError=e}
+        },
+        error:function(e){encodeError=e}
+      });
+      venc.configure(picked.config);
+      /* Shallow encoder queue: each queued frame is a full raw picture
+         (14MB at 2K), so a deep queue is pure memory pressure. Four
+         frames still keeps the hardware encoder fed while the next
+         frames are drawn. Waiting uses the encoder's dequeue event —
+         instant wakeup, no timer polling granularity — with a short
+         timer fallback where unsupported. */
+      var queueLimit=W*H>2000000?4:6;
+      var keyEvery=fps*2; // keyframe every 2s: cheap seeks, and the pause points
+      function waitDequeue(){
+        return new Promise(function(res){
+          var done=false;
+          function fin(){ if(done)return; done=true;
+            try{venc.removeEventListener("dequeue",fin)}catch(e){} res(); }
+          try{venc.addEventListener("dequeue",fin)}catch(e){}
+          setTimeout(fin,5);
+        });
+      }
+      var startAt=performance.now(), lastUi=startAt;
+      for(var i=startFrame;i<loopFrames;i++){
+        if(cancelExport)throw "CANCELLED";
+        if(encodeError)throw encodeError;
+        state.loopPlan=plan; // in case a control changed mid-export
+        drawDisc(ctx,W,H,i/fps);
+        var ts=Math.round(i*1000000/fps);
+        var frame=new VideoFrame(canvas,{timestamp:ts,
+          duration:Math.round((i+1)*1000000/fps)-ts});
+        try{
+          venc.encode(frame,{keyFrame:i%keyEvery===0||i===startFrame});
+        }finally{ frame.close(); }
+        while(venc.encodeQueueSize>queueLimit){
+          await waitDequeue();
+          if(cancelExport)throw "CANCELLED";
+          if(encodeError)throw encodeError;
+        }
+        /* Pause point every 2 seconds of loop: flush so every submitted
+           frame is encoded, then save those chunks to device storage.
+           The next frame is a keyframe anyway, so a resume from here
+           joins the stream cleanly. A failed save never fails the
+           render — it just means this run cannot resume. */
+        if(ckpt&&!ckptFailed&&(i+1)%keyEvery===0&&i+1<loopFrames){
+          try{ await venc.flush(); }catch(e){ ckptFailed=true; }
+          if(encodeError)throw encodeError;
+          if(!ckptFailed){
+            await savePausePoint(i+1,"rendering");
+            if(cancelExport)throw "CANCELLED";
+            if(!ckptFailed)
+              $("pNote").textContent="Progress saved at "+
+                Math.floor((i+1)/loopFrames*100)+"% — even if the page "+
+                "refreshes now, tap Continue render and it picks up here.";
+          }
+        }
+        // Progress + yield only periodically (~7×/s), never every frame.
+        var now=performance.now();
+        if(now-lastUi>140||i===loopFrames-1){
+          lastUi=now;
+          var pct=(i+1)/loopFrames*100*renderShare;
+          var elapsed=(now-startAt)/1000;
+          var doneHere=i-startFrame+1;
+          var eta=elapsed/doneHere*(loopFrames-i-1);
+          $("barFill").style.width=pct+"%";
+          $("pPct").textContent=Math.floor(pct)+"%";
+          $("pTime").textContent="Loop "+fmtT((i+1)/fps)+" / "+fmtT(plan.loopDur)+
+            (eta>0.5?" · ETA "+fmtT(eta):"");
+          $("pFrames").textContent="Loop frame "+(i+1).toLocaleString()+" / "+
+            loopFrames.toLocaleString()+" · rendering "+
+            (elapsed>0.2?Math.round(doneHere/elapsed):"—")+" fps"+
+            (repeats>1?" · then duplicate "+repeats+"×":"")+" · file exactly "+fps+"fps";
+          await fastYield();
+        }
+      }
+      await venc.flush();
+      if(encodeError)throw encodeError;
+      /* Some encoders resolve flush() before the final output callback
+         fires, or drop the last frame outright. Wait briefly for late
+         chunks; any small shortfall is padded below by copying the
+         nearest encoded chunk, so every duplicated copy still has
+         exactly loopFrames frames at exactly fps. */
+      var waitT0=performance.now();
+      while(loopChunks.length<loopFrames&&performance.now()-waitT0<2000){
+        await sleepMs(25);
+        if(cancelExport)throw "CANCELLED";
+        if(encodeError)throw encodeError;
+      }
+      try{venc.close()}catch(e){} venc=null;
+      if(encodeError)throw encodeError;
+      renderedSecs=(performance.now()-startAt)/1000;
+    }
+    if(!loopChunks.length)
+      throw new Error("The encoder produced no frames at "+W+"×"+H+" · "+fps+"fps. Try a lower resolution or frame rate.");
+    var padLimit=Math.max(10,Math.ceil(loopFrames*0.01));
+    if(loopFrames-loopChunks.length>padLimit)
+      throw new Error("The encoder produced only "+loopChunks.length+" of the "+loopFrames+" loop frames needed for exactly "+fps+"fps at "+W+"×"+H+", so the file would not have been "+fps+"fps. Try a lower resolution or frame rate.");
+    /* Loop fully rendered: save the final pause point before duplicating,
+       so a refresh during duplication/saving resumes straight here. */
+    if(ckpt&&!ckptFailed&&ckpt.phase!=="duplicating"){
+      await savePausePoint(loopFrames,"duplicating");
+      if(cancelExport)throw "CANCELLED";
+    }
+    if(loopChunks.length<loopFrames){
+      var shortfall=loopChunks.length<loopFrames?loopFrames-loopChunks.length:0;
+      var missing=[];
+      for(var mi=0;mi<loopFrames;mi++){
+        if(!seenTs[Math.round(mi*1000000/fps)])missing.push(mi);
+      }
+      var padIdx=missing.length?missing.slice(-shortfall):[];
+      while(padIdx.length<shortfall)padIdx.push(loopFrames-1);
+      $("pFrames").textContent="Encoder returned "+loopChunks.length+" / "+loopFrames+
+        " loop frames — padding the missing "+shortfall+"…";
+      for(var pi=0;pi<padIdx.length;pi++){
+        var pIdx=padIdx[pi];
+        var srcChunk=null, srcPos=loopChunks.length;
+        for(var si=0;si<loopChunks.length;si++){
+          if(loopChunks[si].timestamp<=Math.round(pIdx*1000000/fps)){
+            if(!srcChunk||loopChunks[si].timestamp>=srcChunk.timestamp){
+              srcChunk=loopChunks[si]; srcPos=si+1;
+            }
+          }
+        }
+        if(!srcChunk){ srcChunk=loopChunks[0]; srcPos=1; }
+        var pts=Math.round(pIdx*1000000/fps);
+        loopChunks.splice(srcPos,0,{data:srcChunk.data,
+          type:pIdx===0?"key":"delta",timestamp:pts,
+          duration:Math.round((pIdx+1)*1000000/fps)-pts});
+        padded++;
+      }
+    }
+
+    /* Duplicate the encoded loop to fill the duration. Each copy's
+       chunks keep their encoded bytes and type (so each copy starts
+       with the loop's keyframe) and only their timestamps shift by
+       whole loop lengths. Audio is decoded only now (not held through
+       the render) and encoded alongside, up to each copy's end time,
+       so chunks stay roughly in timestamp order. The file streams to
+       device storage as it is built. */
+    $("exportBtn").textContent=repeats>1?"Duplicating loop "+repeats+"×…":"Saving…";
+    $("pNote").textContent="Loop rendered and saved — duplicating it"+
+      (repeats>1?" "+repeats+"×":"")+" and sealing the file"+
+      (hasAudio?", with your audio embedded as AAC":"")+
+      ". If the page refreshes now, Continue render resumes from the finished loop.";
+    var audioBuffer=null;
+    if(hasAudio){
+      audioBuffer=await decodeAudioBuffer();
+      if(cancelExport)throw "CANCELLED";
+      if(!audioBuffer){
+        hasAudio=false;
+        audio={warning:"Your audio could not be decoded for embedding here, so the video is silent. WAV or MP3 works best."};
+      }else{
+        audio.channels=Math.min(2,audioBuffer.numberOfChannels||1);
+        audio.sampleRate=audioBuffer.sampleRate;
+      }
+    }
     var MB=window.Mediabunny;
-    var target=streamWritable
-      ? new MB.StreamTarget(streamWritable,{chunked:true})
-      : new MB.BufferTarget();
+    var target=null, targetIsBuffer=false;
+    if(streamWritable){
+      target=new MB.StreamTarget(streamWritable,{chunked:true});
+    }else{
+      try{
+        if(navigator.storage&&navigator.storage.getDirectory){
+          var dir=await navigator.storage.getDirectory();
+          opfsName="musixlevi-render-"+Date.now()+".mp4";
+          opfsHandle=await dir.getFileHandle(opfsName,{create:true});
+          opfsWritable=await opfsHandle.createWritable();
+          target=new MB.StreamTarget(opfsWritable,{chunked:true});
+        }
+      }catch(e){ opfsHandle=null; opfsWritable=null; opfsName=""; target=null; }
+      if(!target){ target=new MB.BufferTarget(); targetIsBuffer=true; }
+    }
     output=new MB.Output({
-      format:new MB.Mp4OutputFormat({fastStart:streamWritable?false:"in-memory"}),
+      format:new MB.Mp4OutputFormat({fastStart:targetIsBuffer?"in-memory":false}),
       target:target
     });
     var vsrc=new MB.EncodedVideoPacketSource(picked.muxCodec);
@@ -2780,20 +3390,13 @@ async function exportOffline(){
       output.addAudioTrack(asrc);
     }
     await output.start(); outputStarted=true;
-    var encodeError=null;
-
-    /* Audio is encoded once over the full duration (it does not loop)
-       during the duplication phase, fed up to the video timestamp just
-       duplicated, so audio and video packets reach the muxer roughly in
-       timestamp order. Samples past the end of the uploaded file are
-       silence, so the embedded track always spans the whole video. */
     var audioJob=null;
     if(hasAudio){
       var totalSamples=Math.round(dur*audio.sampleRate);
       var chanData=[];
-      for(var ch=0;ch<audio.channels;ch++)chanData.push(audio.buffer.getChannelData(ch));
+      for(var ch=0;ch<audio.channels;ch++)chanData.push(audioBuffer.getChannelData(ch));
       var ACHUNK=8192, nextSample=0;
-      var audioBuf=new Float32Array(audio.channels*ACHUNK); // reused, AudioSample copies it
+      var audioBuf=new Float32Array(audio.channels*ACHUNK);
       audioJob={
         encodeUpToAsync:async function(sec){
           var targetS=Math.min(totalSamples,Math.round(sec*audio.sampleRate));
@@ -2818,161 +3421,20 @@ async function exportOffline(){
         }
       };
     }
-
-    /* Encoded loop chunks are stored (bytes copied out) instead of being
-       muxed straight away, so the same encoded loop can be duplicated
-       into the file repeats times with timestamp offsets. */
-    var loopChunks=[], loopMeta=null, seenTs={};
-    venc=new VideoEncoder({
-      output:function(chunk,meta){
-        try{
-          var data=new Uint8Array(chunk.byteLength);
-          chunk.copyTo(data);
-          loopChunks.push({data:data,type:chunk.type,
-            timestamp:chunk.timestamp,
-            duration:chunk.duration||Math.round(1000000/fps)});
-          if(meta&&meta.decoderConfig&&!loopMeta)loopMeta=meta;
-          seenTs[chunk.timestamp]=true;
-        }catch(e){encodeError=e}
-      },
-      error:function(e){encodeError=e}
-    });
-    venc.configure(picked.config);
-    /* Throughput-tuned backpressure: a deeper queue keeps the (hardware)
-       encoder fed while the next frames are drawn, instead of the old
-       queue-of-2 that serialised drawing and encoding. Depth scales down
-       with frame size to bound memory (a 4K frame is ~33MB raw). Waiting
-       uses the encoder's dequeue event — instant wakeup, no timer polling
-       granularity — with a short timer fallback where unsupported. */
-    var queueLimit=W*H>6000000?6:(W*H>2000000?10:16);
-    var keyEvery=fps*2; // keyframe every 2s: cheap seeks, few costly I-frames
-    function waitDequeue(){
-      return new Promise(function(res){
-        var done=false;
-        function fin(){ if(done)return; done=true;
-          try{venc.removeEventListener("dequeue",fin)}catch(e){} res(); }
-        try{venc.addEventListener("dequeue",fin)}catch(e){}
-        setTimeout(fin,5);
-      });
-    }
-    var startAt=performance.now(), lastUi=startAt;
-    // Rendering the loop is the main cost; duplicating it afterwards is
-    // just copying encoded bytes, so it gets the last slice of the bar.
-    var renderShare=repeats>1?0.8:1;
-    for(var i=0;i<loopFrames;i++){
-      if(cancelExport)throw "CANCELLED";
-      if(encodeError)throw encodeError;
-      state.loopPlan=plan; // in case a control changed mid-export
-      drawDisc(ctx,W,H,i/fps);
-      var ts=Math.round(i*1000000/fps);
-      var frame=new VideoFrame(canvas,{timestamp:ts,
-        duration:Math.round((i+1)*1000000/fps)-ts});
-      try{ venc.encode(frame,{keyFrame:i%keyEvery===0}); }finally{ frame.close(); }
-      while(venc.encodeQueueSize>queueLimit){
-        await waitDequeue();
-        if(cancelExport)throw "CANCELLED";
-        if(encodeError)throw encodeError;
-      }
-      // Progress + yield only periodically (~7×/s), never every frame.
-      var now=performance.now();
-      if(now-lastUi>140||i===loopFrames-1){
-        lastUi=now;
-        var pct=(i+1)/loopFrames*100*renderShare;
-        var elapsed=(now-startAt)/1000;
-        var eta=elapsed/(i+1)*(loopFrames-i-1);
-        $("barFill").style.width=pct+"%";
-        $("pPct").textContent=Math.floor(pct)+"%";
-        $("pTime").textContent="Loop "+fmtT((i+1)/fps)+" / "+fmtT(plan.loopDur)+
-          (eta>0.5?" · ETA "+fmtT(eta):"");
-        $("pFrames").textContent="Loop frame "+(i+1).toLocaleString()+" / "+
-          loopFrames.toLocaleString()+" · rendering "+
-          (elapsed>0.2?Math.round((i+1)/elapsed):"—")+" fps"+
-          (repeats>1?" · then duplicate "+repeats+"×":"")+" · file exactly "+fps+"fps";
-        await fastYield();
-      }
-    }
-    await venc.flush();
-    if(encodeError)throw encodeError;
-    // Some encoders (notably iOS Safari at 4K·90) resolve flush() before the
-    // final output callback fires, or drop the last frame outright — that is
-    // how a 900-frame export came back with 899. Wait briefly for late
-    // chunks first, then pad any small shortfall in the stored loop by
-    // copying the nearest encoded chunk at the missing timestamp, so every
-    // duplicated copy still has exactly loopFrames frames at exactly fps.
-    // A finished loop is never thrown away over a frame or two.
-    async function waitForChunks(){
-      var t0=performance.now();
-      while(loopChunks.length<loopFrames&&performance.now()-t0<2000){
-        await sleepMs(25);
-        if(cancelExport)throw "CANCELLED";
-        if(encodeError)throw encodeError;
-      }
-    }
-    await waitForChunks();
-    try{venc.close()}catch(e){} venc=null;
-    if(encodeError)throw encodeError;
-    if(!loopChunks.length)
-      throw new Error("The encoder produced no frames at "+W+"\u00d7"+H+" \u00b7 "+fps+"fps. Try a lower resolution or frame rate.");
-    var padded=0, padLimit=Math.max(10,Math.ceil(loopFrames*0.01));
-    if(loopFrames-loopChunks.length>padLimit)
-      throw new Error("The encoder produced only "+loopChunks.length+" of the "+loopFrames+" loop frames needed for exactly "+fps+"fps at "+W+"\u00d7"+H+", so the file would not have been "+fps+"fps. Try a lower resolution or frame rate.");
-    if(loopChunks.length<loopFrames){
-      var shortfall=loopFrames-loopChunks.length, missing=[];
-      for(var mi=0;mi<loopFrames;mi++){
-        if(!seenTs[Math.round(mi*1000000/fps)])missing.push(mi);
-      }
-      var padIdx=missing.length?missing.slice(-shortfall):[];
-      while(padIdx.length<shortfall)padIdx.push(loopFrames-1);
-      $("pFrames").textContent="Encoder returned "+loopChunks.length+" / "+loopFrames+
-        " loop frames \u2014 padding the missing "+shortfall+"\u2026";
-      for(var pi=0;pi<padIdx.length;pi++){
-        var pIdx=padIdx[pi];
-        // Copy the nearest earlier chunk (the usual dropped-last-frame
-        // case repeats the previous frame for one frame), or the first
-        // chunk if frame 0 itself is missing.
-        var srcChunk=null, srcPos=loopChunks.length;
-        for(var si=0;si<loopChunks.length;si++){
-          if(loopChunks[si].timestamp<=Math.round(pIdx*1000000/fps)){
-            if(!srcChunk||loopChunks[si].timestamp>=srcChunk.timestamp){
-              srcChunk=loopChunks[si]; srcPos=si+1;
-            }
-          }
-        }
-        if(!srcChunk){ srcChunk=loopChunks[0]; srcPos=1; }
-        var pts=Math.round(pIdx*1000000/fps);
-        loopChunks.splice(srcPos,0,{data:srcChunk.data,
-          type:pIdx===0?"key":"delta",timestamp:pts,
-          duration:Math.round((pIdx+1)*1000000/fps)-pts});
-        padded++;
-      }
-    }
-    var renderedSecs=(performance.now()-startAt)/1000;
-
-    /* Duplicate the encoded loop to fill the duration. Each copy's
-       chunks keep their encoded bytes and type (so each copy starts
-       with the loop's keyframe) and only their timestamps shift by
-       whole loop lengths. Audio encodes alongside, up to each copy's
-       end time, so chunks stay roughly in timestamp order. */
-    $("exportBtn").textContent=repeats>1?"Duplicating loop "+repeats+"\u00d7\u2026":"Saving\u2026";
     var loopDurUs=Math.round(loopFrames*1000000/fps);
     var chunks=0, firstTs=null, lastTs=null, lastDupUi=0, pendingAdds=[];
     for(var copy=0;copy<repeats;copy++){
       if(cancelExport)throw "CANCELLED";
-      if(encodeError)throw encodeError;
       var offset=copy*loopDurUs;
       for(var ci=0;ci<loopChunks.length;ci++){
         var lc=loopChunks[ci], dupTs=lc.timestamp+offset;
-        /* Same encoded bytes, shifted timestamp: the duplicated packet
-           shares the loop chunk's data, nothing is re-encoded. Adds are
-           awaited in batches to respect muxer backpressure without
-           serialising every frame. */
         pendingAdds.push(vsrc.add(
           new MB.EncodedPacket(lc.data,lc.type,dupTs/1000000,lc.duration/1000000),
           chunks===0?loopMeta:undefined));
         chunks++;
         if(firstTs===null||dupTs<firstTs)firstTs=dupTs;
         if(lastTs===null||dupTs>lastTs)lastTs=dupTs;
-        if(pendingAdds.length>=240){
+        if(pendingAdds.length>=60){
           await Promise.all(pendingAdds); pendingAdds=[];
           if(cancelExport)throw "CANCELLED";
         }
@@ -2987,14 +3449,15 @@ async function exportOffline(){
         $("pPct").textContent=Math.floor(dupPct)+"%";
         $("pTime").textContent=fmtT(Math.min(dur,(copy+1)*plan.loopDur))+" / "+fmtT(dur);
         $("pFrames").textContent=(repeats>1
-          ?"Duplicated loop copy "+(copy+1)+" / "+repeats+" \u00b7 "
+          ?"Duplicated loop copy "+(copy+1)+" / "+repeats+" · "
           :"")+"frame "+chunks.toLocaleString()+" / "+totalFrames.toLocaleString()+
-          " \u00b7 file exactly "+fps+"fps";
+          " · file exactly "+fps+"fps";
         await fastYield();
       }
     }
     loopChunks=null; // free the stored loop before sealing the file
-    if(audioJob)await audioJob.finish(); // last audio samples, then seal the file
+    if(audioJob)await audioJob.finish();
+    audioJob=null; audioBuffer=null;
     await output.finalize(); outputDone=true;
     var measuredFps=(chunks>1&&lastTs>firstTs)?(chunks-1)/((lastTs-firstTs)/1000000):fps;
     var totalTurns=plan.turnsPerLoop*repeats;
@@ -3003,25 +3466,26 @@ async function exportOffline(){
       ?"Rendered one "+fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+
         " frames) once and duplicated it "+repeats+"×. "
       :"Rendered the full "+fmtT(plan.loopDur)+" loop ("+loopFrames.toLocaleString()+" frames). ";
+    if(resume&&startFrame>0)
+      loopTxt+="Continued from saved progress at "+resumedPct+"% after the page refreshed. ";
+    var framesTxt=chunks.toLocaleString()+" · "+
+      (Math.abs(measuredFps-Math.round(measuredFps))<0.01
+        ?Math.round(measuredFps):measuredFps.toFixed(2))+" fps";
     if(streamWritable){
       streamDone=true; /* finalize() already closed the file stream */
-      /* The new video is safely on disk, so only now does it replace the
-         previous kept render. */
       var cleared=await vaultClear();
+      await clearCheckpoint();
       unloadPreview();
       if(resultURL)URL.revokeObjectURL(resultURL);
       resultURL=""; resultFile=null; resultMeta=null; resultPersisted=false;
-      var framesTxt=chunks.toLocaleString()+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps";
       var streamNote="Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames ("+fmtT(totalFrames/fps)+
         " video, "+turnsTxt+", loops seamlessly) saved straight to "+streamName+" on your device. "+
         loopTxt+
         (hasAudio?"Audio embedded in the video as "+audio.label+".":"Silent.")+
-        " Finished in "+fmtT((performance.now()-startAt)/1000)+
-        " (loop rendered in "+fmtT(renderedSecs)+")."+
+        (renderedSecs?" Loop rendered in "+fmtT(renderedSecs)+" this session.":"")+
         (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
         (audio&&audio.warning?" "+audio.warning:"");
-      output=null; audio=null; audioJob=null;
-      try{canvas.width=1;canvas.height=1;}catch(e){}
+      output=null; audio=null;
       $("rHead").textContent="Rendered video — saved to your device";
       $("resultVideo").style.display="none";
       $("dlRow").style.display="none";
@@ -3038,40 +3502,67 @@ async function exportOffline(){
       $("resultBox").scrollIntoView({behavior:"smooth",block:"nearest"});
       return;
     }
-    var blob=new Blob([target.buffer],{type:"video/mp4"});
-    if(!blob.size)throw new Error("The encoded file came out empty. Try a lower resolution or frame rate.");
+    var outBlob=null;
+    if(opfsHandle){
+      outBlob=await opfsHandle.getFile();
+    }else{
+      outBlob=new Blob([target.buffer],{type:"video/mp4"});
+    }
+    if(!outBlob||!outBlob.size)
+      throw new Error("The encoded file came out empty. Try a lower resolution or frame rate.");
     var meta={
       fname:fileBase()+W+"x"+H+"-"+fps+"fps.mp4",type:"video/mp4",w:W,h:H,
       fmt:"MP4 · "+picked.label+" · "+state.ratio+" · "+W+"×"+H+" · "+fps+"fps",
-      frames:chunks.toLocaleString()+" · "+(Math.abs(measuredFps-Math.round(measuredFps))<0.01?Math.round(measuredFps):measuredFps.toFixed(2))+" fps",
+      frames:framesTxt,
       note:"Done: exactly "+fps+"fps — "+chunks.toLocaleString()+" frames stamped 1/"+fps+"s apart at "+W+"×"+H+
         " ("+fmtT(totalFrames/fps)+" video, "+turnsTxt+" at "+
         (Math.round(plan.loopDur/plan.turnsPerLoop*100)/100)+"s per turn — loops seamlessly). "+
         loopTxt+
         (hasAudio?"Audio embedded in the video as "+audio.label+".":"Silent.")+
-        " Finished in "+fmtT((performance.now()-startAt)/1000)+
-        " (loop rendered in "+fmtT(renderedSecs)+")."+
+        (renderedSecs?" Loop rendered in "+fmtT(renderedSecs)+" this session.":"")+
         (padded?" The encoder dropped "+padded+" loop frame"+(padded>1?"s":"")+", padded by copying the nearest frame to keep the count exact.":"")+
         (picked.label!=="H.264"?" Encoded as "+picked.label+" because this browser has no H.264 encoder — it plays in Chrome/Android; for iPhone, export in Chrome or Safari for H.264.":"")+
         (audio&&audio.warning?" "+audio.warning:"")
     };
-    /* Free the muxer buffer, decoded audio and export canvas before the
-       kept-copy save, so saving never stacks on top of render memory —
-       that spike is what got the page reloaded at the finish line. */
-    output=null; audio=null; audioJob=null;
+    /* Free the muxer and export canvas before the kept-copy save, so
+       saving never stacks on top of render memory. */
+    output=null; audio=null; target=null;
     try{canvas.width=1;canvas.height=1;}catch(e){}
-    var finishing=finishResult(blob,meta);
-    blob=null;
-    await finishing;
+    var finishing=finishResult(outBlob,meta);
+    outBlob=null;
+    var persisted=await finishing;
+    /* The kept copy is confirmed (finishResult also cleared the paused
+       checkpoint): the streaming temp can go. If the kept copy could
+       not be confirmed, the temp file IS the download, so it stays —
+       and the checkpoint stays too, so a refresh can still continue. */
+    if(opfsName)await cleanupOpfsTemps(persisted?"":opfsName);
   }catch(e){
     if(output&&outputStarted&&!outputDone){ try{await output.cancel()}catch(e2){} }
     if(streamWritable&&!streamDone){ try{await streamWritable.abort()}catch(e2){} }
-    if(cancelExport||e==="CANCELLED"||(e&&e.name==="AbortError"))
+    if(opfsWritable&&!outputDone){ try{await opfsWritable.abort()}catch(e2){} }
+    if(cancelExport||e==="CANCELLED"){
+      await clearCheckpoint();
       showErr("Export cancelled — no new file was made."+keptSuffix());
-    else showErr(((e&&e.message)?e.message:"Export failed in this browser. Try a lower resolution or frame rate.")+keptSuffix());
+    }else if(pickerAborted){
+      showErr("Export not started — no file was chosen."+
+        (ckpt&&!ckptFailed?" Your paused progress is still saved below.":keptSuffix()));
+      if(ckpt&&!ckptFailed)showResumeBanner(ckpt);
+    }else{
+      showErr(((e&&e.message)?e.message:"Export failed in this browser. Try a lower resolution or frame rate.")+
+        keptSuffix()+
+        (ckpt&&!ckptFailed
+          ?" Your progress up to the last saved pause point is kept — tap Continue render below to pick up where it stopped."
+          :""));
+      if(ckpt&&!ckptFailed)showResumeBanner(ckpt);
+    }
   }finally{
+    document.removeEventListener("visibilitychange",wakeHandler);
     if(venc){try{venc.close()}catch(e){}}
     if(wakeLock){try{wakeLock.release()}catch(e){}}
+    if(canvas){try{canvas.width=1;canvas.height=1;}catch(e){}}
+    if(typeof glState!=="undefined"&&glState&&glState.canvas){
+      try{glState.canvas.width=2;glState.canvas.height=2;}catch(e){}
+    }
     state.exporting=false;
     $("exportBtn").disabled=false; $("exportBtn").innerHTML="⬇&ensp;Export";
     $("progressBox").classList.remove("on");
@@ -3256,6 +3747,7 @@ function selectBgStyle(i){
 refreshControls();
 setPlaying(true);
 restoreSavedRender(); /* last rendered video, still ready to download */
+checkPausedRender(); /* a render interrupted by a refresh, ready to continue */
 })();
 </script>
 </body>
